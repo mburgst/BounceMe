@@ -1,23 +1,33 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  defaultExportSettings, elementTypes, exportData, exportFormats, resolveElementType,
-  type ActualElementType, type ElementType, type ExportFormat, type ExportSettings,
+  defaultExportSettings,
+  elementTypes,
+  exportData,
+  exportFormats,
+  resolveElementType,
+  type ActualElementType,
+  type ElementType,
+  type ExportFormat,
+  type ExportSettings,
 } from '../src/lib/export/index.ts';
 
 const MIN = -2_147_483_648;
 const MAX = 2_147_483_647;
 
-function output(
-  values: ArrayLike<number>, format: ExportFormat, hex = false, elementType: ElementType = 'auto',
-) {
+function output(values: ArrayLike<number>, format: ExportFormat, hex = false, elementType: ElementType = 'auto') {
   return exportData(values, { format, numberBase: hex ? 'hex' : 'decimal', elementType });
 }
 
 test('export catalogs cover ten formats and all six type choices; defaults are independent', () => {
-  assert.deepEqual(exportFormats.map(option => option.id),
-    ['kick', 'csv', 'turbo', 'acme', 'dasm', 'masm', 'c', 'java', 'javascript', 'binary']);
-  assert.deepEqual(elementTypes.map(option => option.id), ['auto', 'uint8', 'int8', 'uint16', 'int16', 'int32']);
+  assert.deepEqual(
+    exportFormats.map(option => option.id),
+    ['kick', 'csv', 'turbo', 'acme', 'dasm', 'masm', 'c', 'java', 'javascript', 'binary'],
+  );
+  assert.deepEqual(
+    elementTypes.map(option => option.id),
+    ['auto', 'uint8', 'int8', 'uint16', 'int16', 'int32'],
+  );
   assert.ok([...exportFormats, ...elementTypes].every(option => option.label.length > 0));
   const a = defaultExportSettings();
   const b = defaultExportSettings();
@@ -28,10 +38,18 @@ test('export catalogs cover ten formats and all six type choices; defaults are i
 
 test('Auto chooses the smallest type that holds the complete signed or unsigned range', () => {
   const cases: [number[], ActualElementType][] = [
-    [[0, 255], 'uint8'], [[0, 256], 'uint16'], [[0, 65_535], 'uint16'],
-    [[0, 65_536], 'int32'], [[-128, 127], 'int8'], [[-129, 127], 'int16'],
-    [[-1, 255], 'int16'], [[-32_768, 32_767], 'int16'], [[-32_769, 32_767], 'int32'],
-    [[-1, 65_535], 'int32'], [[MIN, MAX], 'int32'], [[-0], 'uint8'],
+    [[0, 255], 'uint8'],
+    [[0, 256], 'uint16'],
+    [[0, 65_535], 'uint16'],
+    [[0, 65_536], 'int32'],
+    [[-128, 127], 'int8'],
+    [[-129, 127], 'int16'],
+    [[-1, 255], 'int16'],
+    [[-32_768, 32_767], 'int16'],
+    [[-32_769, 32_767], 'int32'],
+    [[-1, 65_535], 'int32'],
+    [[MIN, MAX], 'int32'],
+    [[-0], 'uint8'],
   ];
   for (const [values, expected] of cases) {
     assert.equal(resolveElementType(values), expected);
@@ -42,19 +60,29 @@ test('Auto chooses the smallest type that holds the complete signed or unsigned 
 
 test('explicit element types reject overflow and signedness mismatches for every format', () => {
   const cases: [ActualElementType, number][] = [
-    ['uint8', -1], ['uint8', 256], ['int8', -129], ['int8', 128],
-    ['uint16', -1], ['uint16', 65_536], ['int16', -32_769], ['int16', 32_768],
-    ['int32', MIN - 1], ['int32', MAX + 1],
+    ['uint8', -1],
+    ['uint8', 256],
+    ['int8', -129],
+    ['int8', 128],
+    ['uint16', -1],
+    ['uint16', 65_536],
+    ['int16', -32_769],
+    ['int16', 32_768],
+    ['int32', MIN - 1],
+    ['int32', MAX + 1],
   ];
   for (const [type, value] of cases) {
     assert.throws(() => resolveElementType([0, value], type), RangeError);
     for (const { id } of exportFormats) {
-      assert.throws(() => output([0, value], id, true, type), error => {
-        assert.ok(error instanceof RangeError);
-        assert.match(error.message, /index 1/);
-        assert.ok(error.message.includes(String(value)));
-        return true;
-      });
+      assert.throws(
+        () => output([0, value], id, true, type),
+        error => {
+          assert.ok(error instanceof RangeError);
+          assert.match(error.message, /index 1/);
+          assert.ok(error.message.includes(String(value)));
+          return true;
+        },
+      );
     }
   }
 });
@@ -69,15 +97,29 @@ test('noninteger, nonfinite, missing and nonnumeric samples cannot be silently c
 });
 
 test('empty, malformed and invalid-settings inputs are rejected', () => {
-  const badValues: unknown[] = [null, undefined, '123', {}, { length: -1 }, { length: 1.5 },
-    { length: Infinity }, { length: NaN }, { length: 2_147_483_648 }];
+  const badValues: unknown[] = [
+    null,
+    undefined,
+    '123',
+    {},
+    { length: -1 },
+    { length: 1.5 },
+    { length: Infinity },
+    { length: NaN },
+    { length: 2_147_483_648 },
+  ];
   for (const value of badValues) {
     assert.throws(() => output(value as ArrayLike<number>, 'csv'));
   }
   assert.throws(() => output([], 'csv'), /no values/i);
-  for (const settings of [null, undefined, {}, { ...defaultExportSettings(), format: 'unknown' },
+  for (const settings of [
+    null,
+    undefined,
+    {},
+    { ...defaultExportSettings(), format: 'unknown' },
     { ...defaultExportSettings(), numberBase: 'octal' },
-    { ...defaultExportSettings(), elementType: 'uint32' }]) {
+    { ...defaultExportSettings(), elementType: 'uint32' },
+  ]) {
     assert.throws(() => exportData([0], settings as ExportSettings), TypeError);
   }
   assert.throws(() => resolveElementType([0], 'invalid' as ElementType), TypeError);
@@ -112,15 +154,17 @@ for (const [type, values, expected] of binaryCases) {
 }
 
 test('binary preview is bounded, accurately describes its type, and preserves the complete file', () => {
-  const result = output(Array.from({ length: 1000 }, (_, index) => index), 'binary');
+  const result = output(
+    Array.from({ length: 1000 }, (_, index) => index),
+    'binary',
+  );
   assert.equal(result.bytes.length, 2000);
   assert.ok(result.text.startsWith('1000 elements · UInt16 · 2000 bytes · little-endian\n\n'));
   assert.ok(result.text.length < 2000);
   assert.match(result.text, /1744 additional bytes/);
   assert.deepEqual([...result.bytes.slice(-2)], [231, 3]);
   const small = output([-1, 0, 127], 'binary');
-  assert.equal(small.text,
-    '3 elements · Int8 · 3 bytes · little-endian\n\n00000000  FF 00 7F\n');
+  assert.equal(small.text, '3 elements · Int8 · 3 bytes · little-endian\n\n00000000  FF 00 7F\n');
 });
 
 // Golden texts retained from the corrected C# exporter; these expectations do
@@ -168,10 +212,16 @@ test('assembler widths and hexadecimal dialects hold across 16-bit and 32-bit bo
 });
 
 test('C declares fixed-width signedness and portable signed minimum literals', () => {
-  assert.equal(output([0, 255], 'c', true).text,
-    '#include <stdint.h>\n\nstatic const uint8_t sineTable[] = {\n    0x00, 0xFF\n};\n');
+  assert.equal(
+    output([0, 255], 'c', true).text,
+    '#include <stdint.h>\n\nstatic const uint8_t sineTable[] = {\n    0x00, 0xFF\n};\n',
+  );
   for (const [type, expected] of [
-    ['uint8', 'uint8_t'], ['int8', 'int8_t'], ['uint16', 'uint16_t'], ['int16', 'int16_t'], ['int32', 'int32_t'],
+    ['uint8', 'uint8_t'],
+    ['int8', 'int8_t'],
+    ['uint16', 'uint16_t'],
+    ['int16', 'int16_t'],
+    ['int32', 'int32_t'],
   ] as const) {
     assert.ok(output([0], 'c', false, type).text.includes(`static const ${expected} sineTable[]`));
   }
@@ -224,9 +274,11 @@ test('Java chunked initialization preserves 4097 and 12000 values in decimal and
     for (const hexadecimal of [false, true]) {
       const result = output(values, 'java', hexadecimal);
       assert.ok(result.text.startsWith(`int[] sineTable = new int[${count}];\n{\n`));
-      const chunks = [...result.text.matchAll(/^        "([0-9A-Fa-f,\-]+)"[,]?$/gm)].map(match => match[1]!);
+      const chunks = [...result.text.matchAll(/^ {8}"([0-9A-Fa-f,-]+)",?$/gm)].map(match => match[1]!);
       assert.equal(chunks.length, Math.ceil(count / 512));
-      const restored = chunks.flatMap(chunk => chunk.split(',').map(token => Number.parseInt(token, hexadecimal ? 16 : 10)));
+      const restored = chunks.flatMap(chunk =>
+        chunk.split(',').map(token => Number.parseInt(token, hexadecimal ? 16 : 10)),
+      );
       assert.deepEqual(restored, [...values]);
       assert.ok(chunks.every(chunk => new TextEncoder().encode(chunk).length < 65535));
       assert.match(result.text, new RegExp(`Integer\\.parseInt\\(sineTableValue, ${hexadecimal ? 16 : 10}\\)`));
@@ -237,8 +289,18 @@ test('Java chunked initialization preserves 4097 and 12000 values in decimal and
 
 test('line chunking preserves commas, elements and directives across the 16-element boundary', () => {
   const values = Array.from({ length: 17 }, (_, index) => index);
-  assert.equal(output(values, 'acme').text.split('\n').filter(line => line.includes('!byte')).length, 2);
-  assert.equal(output(values, 'kick').text.split('\n').filter(line => line.startsWith('.eval')).length, 2);
+  assert.equal(
+    output(values, 'acme')
+      .text.split('\n')
+      .filter(line => line.includes('!byte')).length,
+    2,
+  );
+  assert.equal(
+    output(values, 'kick')
+      .text.split('\n')
+      .filter(line => line.startsWith('.eval')).length,
+    2,
+  );
   assert.equal(output(values, 'csv').text, '0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16\n');
   for (const format of ['c', 'java', 'javascript'] as const) {
     const text = output(values, format).text;

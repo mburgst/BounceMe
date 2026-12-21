@@ -48,7 +48,11 @@ function phasePosition(value: number): number {
 
 /** Invalid text stays untouched; valid decimal input advances by the requested step. */
 export function stepDecimalInput(
-  raw: string, delta: number, minimum = -Infinity, maximum = Infinity, integer = false,
+  raw: string,
+  delta: number,
+  minimum = -Infinity,
+  maximum = Infinity,
+  integer = false,
 ): string | undefined {
   const value = parseDecimalInput(raw);
   if (value === undefined || !Number.isFinite(value) || !Number.isFinite(delta)) return undefined;
@@ -59,9 +63,7 @@ export function stepDecimalInput(
 }
 
 /** Project a field onto a slider without changing the original text or its precision. */
-export function sliderPosition(
-  raw: string, minimum: number, maximum: number, wrapPhase = false,
-): number {
+export function sliderPosition(raw: string, minimum: number, maximum: number, wrapPhase = false): number {
   const value = parseDecimalInput(raw);
   if (value === undefined || !Number.isFinite(value)) return minimum;
   return wrapPhase ? phasePosition(value) : Math.min(maximum, Math.max(minimum, value));
@@ -69,7 +71,11 @@ export function sliderPosition(
 
 /** Pointer interaction uses the slider's configured resolution, then wraps phases. */
 export function sliderInputValue(
-  raw: string, minimum: number, maximum: number, step: number, wrapPhase = false,
+  raw: string,
+  minimum: number,
+  maximum: number,
+  step: number,
+  wrapPhase = false,
 ): string | undefined {
   const value = parseDecimalInput(raw);
   if (value === undefined || !Number.isFinite(value) || !Number.isFinite(step) || step <= 0) return undefined;

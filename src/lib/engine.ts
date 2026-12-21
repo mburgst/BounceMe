@@ -1,9 +1,13 @@
 import type { GenerationResult, GeneratorSettings } from './core';
 import type { ExportSettings } from './export';
 import { EngineWorkerError } from './engine-errors';
-import { generationSettingsKey, type EngineSnapshot, type EngineRequest, type EngineResponse } from './engine-task';
+import {
+  generationSettingsKey,
+  type EngineSnapshot,
+  type EngineRequest,
+  type EngineResponse,
+} from './engine-task';
 import { restoreEngineSnapshot } from './engine-transport';
-export type { EngineSnapshot } from './engine-task';
 
 export interface Engine {
   update(settings: GeneratorSettings, exportSettings: ExportSettings): Promise<EngineSnapshot>;
@@ -28,19 +32,21 @@ function aborted(message: string): Error {
 
 /** Terminating obsolete work keeps large tables from blocking newer edits. */
 export function createEngine(
-  factory: () => WorkerPort = () => new Worker(new URL('./engine.worker.ts', import.meta.url), { type: 'module' })
+  factory: () => WorkerPort = () => new Worker(new URL('./engine.worker.ts', import.meta.url), { type: 'module' }),
 ): Engine {
   let worker: WorkerPort | undefined;
   let nextId = 0;
   let destroyed = false;
   let received: { generationId: number; key: string; generation: GenerationResult } | undefined;
-  let pending: {
-    id: number;
-    key: string;
-    pointCount: number;
-    resolve: (value: EngineSnapshot) => void;
-    reject: (reason: Error) => void;
-  } | undefined;
+  let pending:
+    | {
+        id: number;
+        key: string;
+        pointCount: number;
+        resolve: (value: EngineSnapshot) => void;
+        reject: (reason: Error) => void;
+      }
+    | undefined;
 
   function stopWorker() {
     worker?.terminate();
@@ -65,7 +71,8 @@ export function createEngine(
       const current = pending;
       pending = undefined;
       try {
-        if (!data || data.id !== current.id || typeof data.ok !== 'boolean') throw new Error('Invalid worker response.');
+        if (!data || data.id !== current.id || typeof data.ok !== 'boolean')
+          throw new Error('Invalid worker response.');
         if (!data.ok) {
           if (typeof data.error !== 'string' || !data.error) throw new Error('Invalid worker error response.');
           // A reported calculation/export rejection leaves the last delivered
@@ -82,10 +89,17 @@ export function createEngine(
             throw new Error('The worker referenced a missing or mismatched generation.');
           }
         } else {
-          if (data.generationId !== (received?.generationId ?? 0) + 1 || !generation ||
-              ![generation.values, generation.absoluteValues, generation.pattern1Values, generation.pattern2Values]
-                .every(values => values instanceof Int32Array && values.length === current.pointCount) ||
-              generation.startValue !== generation.absoluteValues[0]) {
+          if (
+            data.generationId !== (received?.generationId ?? 0) + 1 ||
+            !generation ||
+            ![
+              generation.values,
+              generation.absoluteValues,
+              generation.pattern1Values,
+              generation.pattern2Values,
+            ].every(values => values instanceof Int32Array && values.length === current.pointCount) ||
+            generation.startValue !== generation.absoluteValues[0]
+          ) {
             throw new Error('The worker returned invalid generation data.');
           }
           received = { generationId: data.generationId, key: current.key, generation };
@@ -94,7 +108,9 @@ export function createEngine(
       } catch (error) {
         stopWorker();
         const detail = error instanceof Error ? error.message : String(error);
-        current.reject(new EngineWorkerError(`The calculation result could not be read: ${detail}`, { cause: error }));
+        current.reject(
+          new EngineWorkerError(`The calculation result could not be read: ${detail}`, { cause: error }),
+        );
       }
     };
     created.onerror = () => {
@@ -102,7 +118,11 @@ export function createEngine(
       const current = pending;
       pending = undefined;
       stopWorker();
-      current?.reject(new EngineWorkerError('The calculation worker stopped unexpectedly. Please try again. If the problem continues, reload the page and check that the worker file is accessible.'));
+      current?.reject(
+        new EngineWorkerError(
+          'The calculation worker stopped unexpectedly. Please try again. If the problem continues, reload the page and check that the worker file is accessible.',
+        ),
+      );
     };
     created.onmessageerror = () => {
       if (worker !== created) return;
@@ -125,14 +145,27 @@ export function createEngine(
           // Svelte state may be proxied. Snapshot the scalar settings into plain
           // objects before structured cloning; retain NaN for proper validation.
           const plainSettings: GeneratorSettings = {
-            ...settings, pattern1: { ...settings.pattern1 }, pattern2: { ...settings.pattern2 }
+            ...settings,
+            pattern1: { ...settings.pattern1 },
+            pattern2: { ...settings.pattern2 },
           };
-          pending = { id, key: generationSettingsKey(plainSettings), pointCount: plainSettings.pointCount, resolve, reject };
+          pending = {
+            id,
+            key: generationSettingsKey(plainSettings),
+            pointCount: plainSettings.pointCount,
+            resolve,
+            reject,
+          };
           getWorker().postMessage({ id, settings: plainSettings, exportSettings: { ...exportSettings } });
         } catch (error) {
           pending = undefined;
           stopWorker();
-          reject(new EngineWorkerError('The calculation worker could not be started or reached. Please try again. If the problem continues, reload the page and check that the worker file is accessible.', { cause: error }));
+          reject(
+            new EngineWorkerError(
+              'The calculation worker could not be started or reached. Please try again. If the problem continues, reload the page and check that the worker file is accessible.',
+              { cause: error },
+            ),
+          );
         }
       });
     },
@@ -143,6 +176,6 @@ export function createEngine(
       destroyed = true;
       cancelPending('The calculation has stopped.');
       stopWorker();
-    }
+    },
   };
 }

@@ -11,7 +11,7 @@ export function sinHarmonic(phase: number, harmonic: Harmonic, radians: number):
   const position = phase % period;
   if (position === 0 || position === period / 2) return 0;
   if (position === period / 4) return 1;
-  if (position === 3 * period / 4) return -1;
+  if (position === (3 * period) / 4) return -1;
   return Math.sin(radians);
 }
 
@@ -20,6 +20,6 @@ export function cosHarmonic(phase: number, harmonic: Harmonic, radians: number):
   const position = phase % period;
   if (position === 0) return 1;
   if (position === period / 2) return -1;
-  if (position === period / 4 || position === 3 * period / 4) return 0;
+  if (position === period / 4 || position === (3 * period) / 4) return 0;
   return Math.cos(radians);
 }

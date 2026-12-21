@@ -1,6 +1,18 @@
-import { generate, validateSettings, type GeneratorSettings, type GenerationResult, type PatternSettings } from './core';
+import {
+  generate,
+  validateSettings,
+  type GeneratorSettings,
+  type GenerationResult,
+  type PatternSettings,
+} from './core';
 import { outputValues } from './core/generator';
-import { BINARY_PREVIEW_BYTES, exportWithRange, exportText, type ExportSettings, type ExportResult } from './export';
+import {
+  BINARY_PREVIEW_BYTES,
+  exportWithRange,
+  exportText,
+  type ExportSettings,
+  type ExportResult,
+} from './export';
 
 export const TEXT_PREVIEW_LIMIT = 8192;
 
@@ -80,10 +92,13 @@ export class EngineSession {
       const current = previous.generation;
       const sameOutput = previous.output === output;
       if (sameOutput && previous.delta === delta) return current;
-      const absoluteValues = sameOutput ? current.absoluteValues
+      const absoluteValues = sameOutput
+        ? current.absoluteValues
         : (output === 'a' ? current.pattern1Values : current.pattern2Values).slice();
       generation = {
-        ...current, absoluteValues, startValue: absoluteValues[0]!,
+        ...current,
+        absoluteValues,
+        startValue: absoluteValues[0]!,
         values: outputValues(absoluteValues, delta),
       };
     }
@@ -101,12 +116,22 @@ export class EngineSession {
       : TEXT_PREVIEW_LIMIT;
     const previewSampleCount = Math.min(count, limit);
     const previewLimited = count > limit;
-    const previewText = !exported.isBinary && previewLimited
-      ? exportText(generation.values.subarray(0, TEXT_PREVIEW_LIMIT), {
-          ...exportSettings, elementType: exported.actualElementType
-        })
-      : exported.text;
-    return { generation, exported, previewText, previewLimited, previewSampleCount,
-      computeMs: performance.now() - started, min, max };
+    const previewText =
+      !exported.isBinary && previewLimited
+        ? exportText(generation.values.subarray(0, TEXT_PREVIEW_LIMIT), {
+            ...exportSettings,
+            elementType: exported.actualElementType,
+          })
+        : exported.text;
+    return {
+      generation,
+      exported,
+      previewText,
+      previewLimited,
+      previewSampleCount,
+      computeMs: performance.now() - started,
+      min,
+      max,
+    };
   }
 }

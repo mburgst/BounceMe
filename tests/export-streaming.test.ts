@@ -3,8 +3,11 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
-  exportData, exportFormats, exportText,
-  type ActualElementType, type ExportSettings,
+  exportData,
+  exportFormats,
+  exportText,
+  type ActualElementType,
+  type ExportSettings,
 } from '../src/lib/export';
 
 interface ReferenceCase {
@@ -23,9 +26,9 @@ interface ReferenceCase {
   previewSha256: string;
 }
 
-const reference = JSON.parse(readFileSync(
-  new URL('./reference/export-streaming-reference.json', import.meta.url), 'utf8',
-)) as { baselineVersion: string; baselineCommit: string; cases: ReferenceCase[] };
+const reference = JSON.parse(
+  readFileSync(new URL('./reference/export-streaming-reference.json', import.meta.url), 'utf8'),
+) as { baselineVersion: string; baselineCommit: string; cases: ReferenceCase[] };
 
 function digest(value: string | Uint8Array): string {
   return createHash('sha256').update(value).digest('hex');
@@ -39,7 +42,7 @@ function valuesFor(item: ReferenceCase): Int32Array {
   }
   return item.id.includes('/uint16/')
     ? Int32Array.from({ length: item.count }, (_, index) => (index * 73) % 65536)
-    : Int32Array.from({ length: item.count }, (_, index) => (index * 73) % 256 - 128);
+    : Int32Array.from({ length: item.count }, (_, index) => ((index * 73) % 256) - 128);
 }
 
 test('bounded export encoding preserves 26 captured pre-refactor files, texts, previews and metadata', () => {
@@ -57,7 +60,10 @@ test('bounded export encoding preserves 26 captured pre-refactor files, texts, p
     assert.equal(digest(result.bytes), item.bytesSha256, item.id);
     assert.equal(result.text.length, item.textCharacters, item.id);
     assert.equal(digest(result.text), item.textSha256, item.id);
-    const preview = exportText(values.subarray(0, 8192), { ...item.settings, elementType: result.actualElementType });
+    const preview = exportText(values.subarray(0, 8192), {
+      ...item.settings,
+      elementType: result.actualElementType,
+    });
     assert.equal(preview.length, item.previewCharacters, item.id);
     assert.equal(digest(preview), item.previewSha256, item.id);
   }
@@ -66,7 +72,7 @@ test('bounded export encoding preserves 26 captured pre-refactor files, texts, p
 test('source previews share formatting and validation without allocating encoded bytes', context => {
   const encode = context.mock.method(TextEncoder.prototype, 'encode');
   const encodeInto = context.mock.method(TextEncoder.prototype, 'encodeInto');
-  const values = Int32Array.from({ length: 8192 }, (_, index) => (index * 73) % 256 - 128);
+  const values = Int32Array.from({ length: 8192 }, (_, index) => ((index * 73) % 256) - 128);
   for (const { id: format } of exportFormats) {
     if (format === 'binary') continue;
     for (const numberBase of ['decimal', 'hex'] as const) {
@@ -97,7 +103,9 @@ test('lazy direct export text remains independent of sample changes and mutated 
     joins++;
     return originalJoin.call(this, separator);
   };
-  context.after(() => { Array.prototype.join = originalJoin; });
+  context.after(() => {
+    Array.prototype.join = originalJoin;
+  });
   const text = result.text;
   assert.equal(digest(text), item.textSha256);
   const firstAccessJoins = joins;
@@ -135,6 +143,14 @@ test('bounded source encoding preserves UTF-8 sizes and malformed-surrogate repl
   assert.ok(expected.length > 65536);
   const result = exportData(values, settings);
   assert.deepEqual(result.bytes, new TextEncoder().encode(expected));
-  assert.equal(result.bytes.buffer.byteLength, result.bytes.byteLength, 'The final buffer has no unused capacity.');
-  assert.equal(result.text, expected, 'Direct text retains the original UTF-16 string, independently of UTF-8 replacement.');
+  assert.equal(
+    result.bytes.buffer.byteLength,
+    result.bytes.byteLength,
+    'The final buffer has no unused capacity.',
+  );
+  assert.equal(
+    result.text,
+    expected,
+    'Direct text retains the original UTF-16 string, independently of UTF-8 replacement.',
+  );
 });

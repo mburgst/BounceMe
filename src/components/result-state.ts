@@ -19,11 +19,19 @@ export interface RequestedResult {
  * are exposed only for the fully matching, successful request.
  */
 export function selectCurrentResults(
-  completed: CompletedCalculation | null, requested: RequestedResult,
+  completed: CompletedCalculation | null,
+  requested: RequestedResult,
 ): { waveform: EngineSnapshot | null; exported: EngineSnapshot | null } {
-  const waveform = completed && requested.generationKey && requested.requestKey &&
-    completed.generationKey === requested.generationKey ? completed.snapshot : null;
-  const exported = waveform && completed!.requestKey === requested.requestKey &&
-    !requested.pending && !requested.failed ? waveform : null;
+  const waveform =
+    completed &&
+    requested.generationKey &&
+    requested.requestKey &&
+    completed.generationKey === requested.generationKey
+      ? completed.snapshot
+      : null;
+  const exported =
+    waveform && completed!.requestKey === requested.requestKey && !requested.pending && !requested.failed
+      ? waveform
+      : null;
   return { waveform, exported };
 }

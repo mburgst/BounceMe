@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.13 — December 21, 2026
+
+- Separate export settings and range validation from file encoding. Move waveform analysis and the user guide into dedicated modules.
+- Check TypeScript, Svelte and JavaScript with ESLint, Knip and Prettier in the [verification workflow](../README.md#development). Remove unused declarations and enforce stricter compiler checks.
+- Development tools now require Node.js 22.18+ on the 22.x line or 24.11 and later. The static website still runs entirely in the browser.
+
 ## 2.0.12 — December 21, 2026
 
 - Check each published release against its tagged changelog, download the public ZIP, verify its SHA-256 checksum and test the extracted site in Chromium. [Rerun the check](../README.md#checking-a-published-release) for a specific tag from GitHub Actions.

@@ -34,7 +34,9 @@ interface AppScript {
 }
 
 const componentUrl = new URL('../src/App.svelte', import.meta.url);
-const AppLogic = await clientScript<AppScript>(componentUrl, `
+const AppLogic = await clientScript<AppScript>(
+  componentUrl,
+  `
   export function testRead() {
     return { form, pending, working, canExport, errorMessage, completed, result, exportResult,
       canRetry, copying, actionMessage };
@@ -47,7 +49,8 @@ const AppLogic = await clientScript<AppScript>(componentUrl, `
   export function testRetry() { retryCalculation(); }
   export function testReset() { reset(); }
   export function testCopy() { return copy(); }
-`);
+`,
+);
 
 class ControlledWorker implements WorkerPort {
   onmessage: WorkerPort['onmessage'] = null;
@@ -59,8 +62,12 @@ class ControlledWorker implements WorkerPort {
   private session = new EngineSession();
   private transferred: GenerationTransferState | undefined;
 
-  postMessage(message: EngineRequest) { this.messages.push(structuredClone(message)); }
-  terminate() { this.terminated = true; }
+  postMessage(message: EngineRequest) {
+    this.messages.push(structuredClone(message));
+  }
+  terminate() {
+    this.terminated = true;
+  }
 
   respond() {
     const request = this.messages.at(-1)!;
@@ -86,11 +93,16 @@ function mount(context: TestContext) {
   Object.defineProperty(globalThis, 'Worker', {
     configurable: true,
     value: class extends ControlledWorker {
-      constructor() { super(); workers.push(this); }
+      constructor() {
+        super();
+        workers.push(this);
+      }
     },
   });
   let app!: AppScript;
-  const stop = effect_root(() => { app = AppLogic(undefined, {}); });
+  const stop = effect_root(() => {
+    app = AppLogic(undefined, {});
+  });
   flush();
   let destroyed = false;
   function unmount() {
@@ -106,14 +118,37 @@ function mount(context: TestContext) {
     context.mock.timers.reset();
   });
   return {
-    app, workers, unmount,
-    editForm(changes: Partial<FormDraft>) { app.testEditForm(changes); flush(); },
-    editExport(changes: Partial<ExportSettings>) { app.testEditExport(changes); flush(); },
-    editPattern(index: 0 | 1, changes: Partial<FormDraft['pattern1']>) { app.testEditPattern(index, changes); flush(); },
-    retry() { app.testRetry(); flush(); },
-    reset() { app.testReset(); flush(); },
-    tick(milliseconds: number) { context.mock.timers.tick(milliseconds); flush(); },
-    async settle() { await Promise.resolve(); flush(); },
+    app,
+    workers,
+    unmount,
+    editForm(changes: Partial<FormDraft>) {
+      app.testEditForm(changes);
+      flush();
+    },
+    editExport(changes: Partial<ExportSettings>) {
+      app.testEditExport(changes);
+      flush();
+    },
+    editPattern(index: 0 | 1, changes: Partial<FormDraft['pattern1']>) {
+      app.testEditPattern(index, changes);
+      flush();
+    },
+    retry() {
+      app.testRetry();
+      flush();
+    },
+    reset() {
+      app.testReset();
+      flush();
+    },
+    tick(milliseconds: number) {
+      context.mock.timers.tick(milliseconds);
+      flush();
+    },
+    async settle() {
+      await Promise.resolve();
+      flush();
+    },
   };
 }
 
@@ -431,10 +466,16 @@ test('ineffective noise edits keep current asynchronous clipboard feedback', asy
   let finish!: () => void;
   let copied = '';
   const replacements = {
-    navigator: { clipboard: { writeText(text: string) {
-      copied = text;
-      return new Promise<void>(resolve => { finish = resolve; });
-    } } },
+    navigator: {
+      clipboard: {
+        writeText(text: string) {
+          copied = text;
+          return new Promise<void>(resolve => {
+            finish = resolve;
+          });
+        },
+      },
+    },
     isSecureContext: true,
   };
   for (const [key, value] of Object.entries(replacements)) {
@@ -460,10 +501,26 @@ test('ineffective noise edits keep current asynchronous clipboard feedback', asy
 test('cycle aliases preserve in-flight and ready noisy calculations while retaining the raw draft', async context => {
   const view = mount(context);
   view.editForm({ minimum: '-255', maximum: '255', mix: true, delta: true });
-  view.editPattern(0, { patternId: 'DenseFunction', phases: '1', phaseShift: '-17.125',
-    startPercent: '13', endPercent: '87', randomize: true, randomPercent: '37.5', seed: '-42' });
-  view.editPattern(1, { patternId: 'MolarTooth', phases: '2', phaseShift: '45.125',
-    startPercent: '83', endPercent: '11', randomize: true, randomPercent: '21', seed: '2147483647' });
+  view.editPattern(0, {
+    patternId: 'DenseFunction',
+    phases: '1',
+    phaseShift: '-17.125',
+    startPercent: '13',
+    endPercent: '87',
+    randomize: true,
+    randomPercent: '37.5',
+    seed: '-42',
+  });
+  view.editPattern(1, {
+    patternId: 'MolarTooth',
+    phases: '2',
+    phaseShift: '45.125',
+    startPercent: '83',
+    endPercent: '11',
+    randomize: true,
+    randomPercent: '21',
+    seed: '2147483647',
+  });
   view.tick(120);
   const worker = view.workers[0]!;
   view.editPattern(0, { phases: '2.57e2' });

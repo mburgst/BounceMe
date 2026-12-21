@@ -50,7 +50,9 @@ export function releaseNotes(markdown, tag, repository) {
     `[Full changelog](${changelog})`,
     '## Download',
     `[Download ${zip}](${base}/releases/download/${tag}/${zip}). Extract the archive and serve the folder containing \`index.html\` over HTTP or HTTPS. No build step is required.`,
-  ].filter(Boolean).join('\n\n');
+  ]
+    .filter(Boolean)
+    .join('\n\n');
   return { body, hasChanges: Boolean(changes) };
 }
 
@@ -60,7 +62,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const markdown = readFileSync(new URL('../docs/CHANGELOG.md', import.meta.url), 'utf8');
   const { body, hasChanges } = releaseNotes(markdown, tag, process.env.GITHUB_REPOSITORY || 'mburgst/BounceMe');
   if (!hasChanges) {
-    console.error(`::warning file=docs/CHANGELOG.md::No changes recorded for ${tag}. Linking the tagged changelog instead.`);
+    console.error(
+      `::warning file=docs/CHANGELOG.md::No changes recorded for ${tag}. Linking the tagged changelog instead.`,
+    );
   }
   console.log(body);
 }

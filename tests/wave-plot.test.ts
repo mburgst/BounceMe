@@ -11,18 +11,23 @@ interface PlotScript {
 }
 
 const componentUrl = new URL('../src/components/WavePlot.svelte', import.meta.url);
-const PlotLogic = await clientScript<PlotScript>(componentUrl, `
+const PlotLogic = await clientScript<PlotScript>(
+  componentUrl,
+  `
   export function testAttach(nextHost: HTMLDivElement, nextCanvas: HTMLCanvasElement) { host = nextHost; canvas = nextCanvas; }
   export function testValues(next: Int32Array | null) { values = next; }
   export function testCompact(next: boolean) { compact = next; }
   export function testColor(next: string) { color = next; }
   export function testCachedSource() { return cached?.source; }
-`);
+`,
+);
 
 class Gradient {
   stops: Array<[number, string]> = [];
   constructor(readonly coordinates: number[]) {}
-  addColorStop(offset: number, color: string) { this.stops.push([offset, color]); }
+  addColorStop(offset: number, color: string) {
+    this.stops.push([offset, color]);
+  }
 }
 
 type PathCommand = Array<string | number>;
@@ -61,29 +66,62 @@ class RecordingContext {
     this.frames.at(-1)!.push(structuredClone({ ...command, transform: this.transform }));
   }
   private fillColor() {
-    return typeof this.fillStyle === 'string' ? this.fillStyle
+    return typeof this.fillStyle === 'string'
+      ? this.fillStyle
       : { coordinates: this.fillStyle.coordinates, stops: this.fillStyle.stops };
   }
-  setTransform(...values: number[]) { this.transform = values; }
+  setTransform(...values: number[]) {
+    this.transform = values;
+  }
   clearRect(...rectangle: number[]) {
     this.frames.push([]);
     this.record({ operation: 'clear', rectangle });
   }
-  setLineDash(values: number[]) { this.dash = values.slice(); }
-  beginPath() { this.path = []; }
-  moveTo(...values: number[]) { this.path.push(['move', ...values]); }
-  lineTo(...values: number[]) { this.path.push(['line', ...values]); }
-  closePath() { this.path.push(['close']); }
-  arc(...values: number[]) { this.path.push(['arc', ...values]); }
-  createLinearGradient(...coordinates: number[]) { return new Gradient(coordinates); }
-  stroke() {
-    this.record({ operation: 'stroke', path: this.path, color: this.strokeStyle,
-      width: this.lineWidth, cap: this.lineCap, join: this.lineJoin, dash: this.dash });
+  setLineDash(values: number[]) {
+    this.dash = values.slice();
   }
-  fill() { this.record({ operation: 'fill', path: this.path, color: this.fillColor() }); }
+  beginPath() {
+    this.path = [];
+  }
+  moveTo(...values: number[]) {
+    this.path.push(['move', ...values]);
+  }
+  lineTo(...values: number[]) {
+    this.path.push(['line', ...values]);
+  }
+  closePath() {
+    this.path.push(['close']);
+  }
+  arc(...values: number[]) {
+    this.path.push(['arc', ...values]);
+  }
+  createLinearGradient(...coordinates: number[]) {
+    return new Gradient(coordinates);
+  }
+  stroke() {
+    this.record({
+      operation: 'stroke',
+      path: this.path,
+      color: this.strokeStyle,
+      width: this.lineWidth,
+      cap: this.lineCap,
+      join: this.lineJoin,
+      dash: this.dash,
+    });
+  }
+  fill() {
+    this.record({ operation: 'fill', path: this.path, color: this.fillColor() });
+  }
   fillText(text: string, ...position: number[]) {
-    this.record({ operation: 'text', text, position, color: this.fillColor(),
-      font: this.font, align: this.textAlign, baseline: this.textBaseline });
+    this.record({
+      operation: 'text',
+      text,
+      position,
+      color: this.fillColor(),
+      font: this.font,
+      align: this.textAlign,
+      baseline: this.textBaseline,
+    });
   }
 }
 
@@ -97,11 +135,25 @@ class RecordingCanvas {
   constructor(private readonly resetEveryDraw = false) {}
   // The reference forces both dimension assignments on every draw, reproducing
   // the previous unconditional-reset behavior without copying the drawing code.
-  get width() { return this.resetEveryDraw ? -1 : this.bitmapWidth; }
-  set width(value: number) { this.widthWrites++; this.bitmapWidth = value; this.context.reset(); }
-  get height() { return this.resetEveryDraw ? -1 : this.bitmapHeight; }
-  set height(value: number) { this.heightWrites++; this.bitmapHeight = value; this.context.reset(); }
-  getContext() { return this.context; }
+  get width() {
+    return this.resetEveryDraw ? -1 : this.bitmapWidth;
+  }
+  set width(value: number) {
+    this.widthWrites++;
+    this.bitmapWidth = value;
+    this.context.reset();
+  }
+  get height() {
+    return this.resetEveryDraw ? -1 : this.bitmapHeight;
+  }
+  set height(value: number) {
+    this.heightWrites++;
+    this.bitmapHeight = value;
+    this.context.reset();
+  }
+  getContext() {
+    return this.context;
+  }
 }
 
 function harness(context: TestContext, width = 800, height = 223, ratio = 3) {
@@ -111,15 +163,25 @@ function harness(context: TestContext, width = 800, height = 223, ratio = 3) {
   const observers: Observer[] = [];
   const browser = {
     devicePixelRatio: ratio,
-    addEventListener(_type: string, callback: () => void) { listeners.add(callback); },
-    removeEventListener(_type: string, callback: () => void) { listeners.delete(callback); },
+    addEventListener(_type: string, callback: () => void) {
+      listeners.add(callback);
+    },
+    removeEventListener(_type: string, callback: () => void) {
+      listeners.delete(callback);
+    },
   };
   class Observer {
     disconnected = false;
-    constructor(private readonly callback: () => void) { observers.push(this); }
+    constructor(private readonly callback: () => void) {
+      observers.push(this);
+    }
     observe() {}
-    disconnect() { this.disconnected = true; }
-    deliver() { if (!this.disconnected) this.callback(); }
+    disconnect() {
+      this.disconnected = true;
+    }
+    deliver() {
+      if (!this.disconnected) this.callback();
+    }
   }
   Object.defineProperty(globalThis, 'window', { configurable: true, value: browser });
   Object.defineProperty(globalThis, 'ResizeObserver', { configurable: true, value: Observer });
@@ -149,10 +211,23 @@ function harness(context: TestContext, width = 800, height = 223, ratio = 3) {
     else Reflect.deleteProperty(globalThis, 'ResizeObserver');
   });
   return {
-    actual: plots[0]!, reference: plots[1]!, listeners, observers, unmount,
-    values(values: Int32Array | null) { plots.forEach(plot => plot.script.testValues(values)); flush(); },
-    compact(compact: boolean) { plots.forEach(plot => plot.script.testCompact(compact)); flush(); },
-    color(color: string) { plots.forEach(plot => plot.script.testColor(color)); flush(); },
+    actual: plots[0]!,
+    reference: plots[1]!,
+    listeners,
+    observers,
+    unmount,
+    values(values: Int32Array | null) {
+      plots.forEach(plot => plot.script.testValues(values));
+      flush();
+    },
+    compact(compact: boolean) {
+      plots.forEach(plot => plot.script.testCompact(compact));
+      flush();
+    },
+    color(color: string) {
+      plots.forEach(plot => plot.script.testColor(color));
+      flush();
+    },
     resize(nextWidth: number, nextHeight: number, nextRatio = browser.devicePixelRatio) {
       plots.forEach(plot => Object.assign(plot.host, { clientWidth: nextWidth, clientHeight: nextHeight }));
       browser.devicePixelRatio = nextRatio;
@@ -160,8 +235,11 @@ function harness(context: TestContext, width = 800, height = 223, ratio = 3) {
       flush();
     },
     equivalent() {
-      assert.deepEqual(plots[0]!.canvas.context.frames, plots[1]!.canvas.context.frames,
-        'effective drawing commands and state match the previous reset-on-every-draw behavior');
+      assert.deepEqual(
+        plots[0]!.canvas.context.frames,
+        plots[1]!.canvas.context.frames,
+        'effective drawing commands and state match the previous reset-on-every-draw behavior',
+      );
       for (const frame of plots[0]!.canvas.context.frames) {
         assert.equal(frame.filter(command => command.operation === 'clear').length, 1);
       }
@@ -179,7 +257,11 @@ test('data-only plot redraws preserve drawing commands while avoiding redundant 
     view.values(Int32Array.from(values));
   }
   view.equivalent();
-  assert.deepEqual([actual.widthWrites, actual.heightWrites], [1, 1], 'no dimension writes on four data-only redraws');
+  assert.deepEqual(
+    [actual.widthWrites, actual.heightWrites],
+    [1, 1],
+    'no dimension writes on four data-only redraws',
+  );
   assert.deepEqual([reference.widthWrites, reference.heightWrites], [5, 5], 'eight redundant writes are avoided');
   assert.equal(actual.context.frames.length, 5, 'initial draw plus one explicit clear per redraw');
 });
@@ -207,13 +289,25 @@ test('real size and DPR changes resize only changed dimensions and hidden/remove
   const view = harness(context, 400, 223, 1);
   const canvas = view.actual.canvas;
   view.resize(500, 223);
-  assert.deepEqual([canvas.bitmapWidth, canvas.bitmapHeight, canvas.widthWrites, canvas.heightWrites], [500, 223, 2, 1]);
+  assert.deepEqual(
+    [canvas.bitmapWidth, canvas.bitmapHeight, canvas.widthWrites, canvas.heightWrites],
+    [500, 223, 2, 1],
+  );
   view.resize(500, 245);
-  assert.deepEqual([canvas.bitmapWidth, canvas.bitmapHeight, canvas.widthWrites, canvas.heightWrites], [500, 245, 2, 2]);
+  assert.deepEqual(
+    [canvas.bitmapWidth, canvas.bitmapHeight, canvas.widthWrites, canvas.heightWrites],
+    [500, 245, 2, 2],
+  );
   view.resize(500, 245, 2);
-  assert.deepEqual([canvas.bitmapWidth, canvas.bitmapHeight, canvas.widthWrites, canvas.heightWrites], [1000, 490, 3, 3]);
+  assert.deepEqual(
+    [canvas.bitmapWidth, canvas.bitmapHeight, canvas.widthWrites, canvas.heightWrites],
+    [1000, 490, 3, 3],
+  );
   view.resize(500, 245, 4);
-  assert.deepEqual([canvas.bitmapWidth, canvas.bitmapHeight, canvas.widthWrites, canvas.heightWrites], [1500, 735, 4, 4]);
+  assert.deepEqual(
+    [canvas.bitmapWidth, canvas.bitmapHeight, canvas.widthWrites, canvas.heightWrites],
+    [1500, 735, 4, 4],
+  );
   const visibleFrames = canvas.context.frames.length;
   view.resize(500, 245, 3.5);
   assert.equal(canvas.context.frames.length, visibleFrames, 'DPR remains capped at three');

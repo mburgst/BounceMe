@@ -4,7 +4,11 @@ import { createHash } from 'node:crypto';
 import { defaultSettings, type GenerationResult } from '../src/lib/core';
 import { defaultExportSettings, exportFormats } from '../src/lib/export';
 import { EngineSession, TEXT_PREVIEW_LIMIT } from '../src/lib/engine-task';
-import { prepareEngineResponse, restoreEngineSnapshot, type GenerationTransferState } from '../src/lib/engine-transport';
+import {
+  prepareEngineResponse,
+  restoreEngineSnapshot,
+  type GenerationTransferState,
+} from '../src/lib/engine-transport';
 
 test('all export formats and bases retain exact text, bytes and metadata after a real transfer', () => {
   const settings = { ...defaultSettings(), pointCount: TEXT_PREVIEW_LIMIT + 1, minimum: -128, maximum: 127 };
@@ -22,11 +26,17 @@ test('all export formats and bases retain exact text, bytes and metadata after a
       const previousGeneration = receivedGeneration;
       assert.equal(Object.hasOwn(prepared.response.snapshot.exported, 'text'), false, label);
       assert.equal(prepared.transfer.length, previous ? 1 : 5, label);
-      assert.equal(prepared.transfer.reduce((total, buffer) => total + buffer.byteLength, 0),
-        expected.bytes.byteLength + (previous ? 0 : settings.pointCount * 16), label);
+      assert.equal(
+        prepared.transfer.reduce((total, buffer) => total + buffer.byteLength, 0),
+        expected.bytes.byteLength + (previous ? 0 : settings.pointCount * 16),
+        label,
+      );
 
       const reply = structuredClone(prepared.response, { transfer: prepared.transfer });
-      assert.ok(prepared.transfer.every(buffer => buffer.byteLength === 0), label);
+      assert.ok(
+        prepared.transfer.every(buffer => buffer.byteLength === 0),
+        label,
+      );
       assert.equal(prepared.state.generation.values.length, settings.pointCount, label);
       assert.equal(Object.hasOwn(reply.snapshot.exported, 'text'), false, label);
       receivedGeneration = reply.snapshot.generation ?? receivedGeneration;
@@ -51,11 +61,18 @@ test('all export formats and bases retain exact text, bytes and metadata after a
 test('complete text previews and binary hex dumps do not decode the export bytes', context => {
   const decode = context.mock.method(TextDecoder.prototype, 'decode');
   for (const [format, pointCount] of [
-    ['csv', 1], ['c', TEXT_PREVIEW_LIMIT], ['binary', 1], ['binary', TEXT_PREVIEW_LIMIT + 1],
+    ['csv', 1],
+    ['c', TEXT_PREVIEW_LIMIT],
+    ['binary', 1],
+    ['binary', TEXT_PREVIEW_LIMIT + 1],
   ] as const) {
-    const snapshot = new EngineSession().run({ ...defaultSettings(), pointCount }, {
-      ...defaultExportSettings(), format,
-    });
+    const snapshot = new EngineSession().run(
+      { ...defaultSettings(), pointCount },
+      {
+        ...defaultExportSettings(),
+        format,
+      },
+    );
     const expected = snapshot.exported.text;
     const prepared = prepareEngineResponse(1, snapshot);
     const reply = structuredClone(prepared.response, { transfer: prepared.transfer });
@@ -68,9 +85,13 @@ test('complete text previews and binary hex dumps do not decode the export bytes
 });
 
 test('long UTF-8 source is decoded only on first full-text access and cached thereafter', context => {
-  const snapshot = new EngineSession().run({ ...defaultSettings(), pointCount: TEXT_PREVIEW_LIMIT + 1 }, {
-    ...defaultExportSettings(), format: 'javascript',
-  });
+  const snapshot = new EngineSession().run(
+    { ...defaultSettings(), pointCount: TEXT_PREVIEW_LIMIT + 1 },
+    {
+      ...defaultExportSettings(),
+      format: 'javascript',
+    },
+  );
   // Include multibyte characters to exercise UTF-8 reconstruction beyond numeric ASCII.
   const expected = '// Waveform π · 波 · 🎵\n' + snapshot.exported.text;
   snapshot.exported.text = expected;
@@ -97,11 +118,15 @@ test('long UTF-8 source is decoded only on first full-text access and cached the
 });
 
 test('preparing a reply never reads the full source string', () => {
-  const snapshot = new EngineSession().run({ ...defaultSettings(), pointCount: TEXT_PREVIEW_LIMIT + 1 },
-    defaultExportSettings());
+  const snapshot = new EngineSession().run(
+    { ...defaultSettings(), pointCount: TEXT_PREVIEW_LIMIT + 1 },
+    defaultExportSettings(),
+  );
   Object.defineProperty(snapshot.exported, 'text', {
     enumerable: true,
-    get() { throw new Error('The full text must not be read while preparing a transfer.'); },
+    get() {
+      throw new Error('The full text must not be read while preparing a transfer.');
+    },
   });
   const prepared = prepareEngineResponse(1, snapshot);
   const reply = structuredClone(prepared.response, { transfer: prepared.transfer });
@@ -111,21 +136,40 @@ test('preparing a reply never reads the full source string', () => {
 
 test('a maximum-size export uses bounded encoding and omits its 12,750,012-character string from transport', context => {
   const settings = {
-    ...defaultSettings(), pointCount: 999999, minimum: -999999, maximum: 999999, delta: true,
+    ...defaultSettings(),
+    pointCount: 999999,
+    minimum: -999999,
+    maximum: 999999,
+    delta: true,
   };
   Object.assign(settings.pattern1, { patternId: 'Square', phases: 499999 });
   const encode = context.mock.method(TextEncoder.prototype, 'encode');
   const encodeInto = context.mock.method(TextEncoder.prototype, 'encodeInto');
   const snapshot = new EngineSession().run(settings, { format: 'kick', numberBase: 'hex', elementType: 'auto' });
-  assert.equal(encode.mock.callCount(), 0, 'Neither a full source string nor a discarded preview buffer is encoded.');
+  assert.equal(
+    encode.mock.callCount(),
+    0,
+    'Neither a full source string nor a discarded preview buffer is encoded.',
+  );
   assert.ok(encodeInto.mock.callCount() > 1);
-  assert.ok(encodeInto.mock.calls.every(call => call.arguments[0]!.length <= 65536), 'Every encoding group is bounded.');
-  assert.equal(encodeInto.mock.calls.reduce((sum, call) => sum + call.result!.written, 0), 12_750_012);
+  assert.ok(
+    encodeInto.mock.calls.every(call => call.arguments[0]!.length <= 65536),
+    'Every encoding group is bounded.',
+  );
+  assert.equal(
+    encodeInto.mock.calls.reduce((sum, call) => sum + call.result!.written, 0),
+    12_750_012,
+  );
   assert.equal(typeof Object.getOwnPropertyDescriptor(snapshot.exported, 'text')?.get, 'function');
-  assert.equal(createHash('sha256').update(snapshot.exported.bytes).digest('hex'),
-    'b625302f5c237cb64973b13a555ef8d577c3723b55feb9781870cd5c665f4148', 'Exact pre-refactor maximum export bytes.');
-  assert.equal(createHash('sha256').update(snapshot.previewText).digest('hex'),
-    'de185b91082f0fc512b302d330a8dd4a0240ccef5e7806b494c6a3115ffaa7b9');
+  assert.equal(
+    createHash('sha256').update(snapshot.exported.bytes).digest('hex'),
+    'b625302f5c237cb64973b13a555ef8d577c3723b55feb9781870cd5c665f4148',
+    'Exact pre-refactor maximum export bytes.',
+  );
+  assert.equal(
+    createHash('sha256').update(snapshot.previewText).digest('hex'),
+    'de185b91082f0fc512b302d330a8dd4a0240ccef5e7806b494c6a3115ffaa7b9',
+  );
   const expectedText = snapshot.exported.text;
   const expectedByteCount = snapshot.exported.bytes.byteLength;
   const prepared = prepareEngineResponse(1, snapshot);
@@ -133,8 +177,10 @@ test('a maximum-size export uses bounded encoding and omits its 12,750,012-chara
   assert.equal(expectedByteCount, 12_750_012);
   assert.equal(snapshot.previewText.length, 104_471);
   assert.equal(Object.hasOwn(prepared.response.snapshot.exported, 'text'), false);
-  assert.equal(prepared.transfer.reduce((total, buffer) => total + buffer.byteLength, 0),
-    expectedByteCount + settings.pointCount * 16);
+  assert.equal(
+    prepared.transfer.reduce((total, buffer) => total + buffer.byteLength, 0),
+    expectedByteCount + settings.pointCount * 16,
+  );
 
   const reply = structuredClone(prepared.response, { transfer: prepared.transfer });
   assert.equal(snapshot.exported.bytes.byteLength, 0, 'the full byte buffer is transferred');

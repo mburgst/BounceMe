@@ -18,9 +18,7 @@ export function roundToEven(value: number): number {
   if (!Number.isFinite(value)) throw new RangeError('Cannot round a non-finite number.');
   const lower = Math.floor(value);
   const fraction = value - lower;
-  const rounded = fraction < 0.5 ? lower
-    : fraction > 0.5 ? lower + 1
-    : lower % 2 === 0 ? lower : lower + 1;
+  const rounded = fraction < 0.5 ? lower : fraction > 0.5 ? lower + 1 : lower % 2 === 0 ? lower : lower + 1;
   return rounded === 0 ? 0 : rounded;
 }
 
@@ -70,7 +68,8 @@ export function generate(settings: GeneratorSettings): GenerationResult {
   // Qualified samples have an exact unit raw value or a proven muted midpoint. This conservative
   // band covers the bounded percentage/scaling operations and decimal input
   // conversion. It only selects exact verification; it never snaps a value.
-  const verificationBand = 64 * Number.EPSILON * Math.max(1, Math.abs(settings.minimum), Math.abs(settings.maximum));
+  const verificationBand =
+    64 * Number.EPSILON * Math.max(1, Math.abs(settings.minimum), Math.abs(settings.maximum));
   for (let i = 0; i < count; i++) {
     const a = first.sample(i);
     const b = second.sample(i);
@@ -81,7 +80,9 @@ export function generate(settings: GeneratorSettings): GenerationResult {
     // doubles. Averaging already rounded previews is not equivalent.
     absoluteValues[i] = settings.mix
       ? quantize((a + b) / 2, settings.minimum, settings.maximum, mixed, verificationBand)
-      : settings.activePattern === 0 ? pattern1Values[i]! : pattern2Values[i]!;
+      : settings.activePattern === 0
+        ? pattern1Values[i]!
+        : pattern2Values[i]!;
   }
 
   const values = outputValues(absoluteValues, settings.delta);
@@ -124,7 +125,10 @@ function createPatternSampler(settings: PatternSettings, output: GeneratorSettin
     if (inverted) fraction = 1 - fraction;
     const value = guardRange(output.minimum + outputSpan * fraction, output.minimum, output.maximum, scaledSource);
     return {
-      sample: (index: number): number => { exact?.select(index, 0, 0); return value; },
+      sample: (index: number): number => {
+        exact?.select(index, 0, 0);
+        return value;
+      },
       exact,
     };
   }
@@ -136,9 +140,10 @@ function createPatternSampler(settings: PatternSettings, output: GeneratorSettin
   const envelopeSource = `Envelope for '${definition.id}'`;
   // Integer cycle counts that are multiples of the sample count return to the
   // same phase at every sample. Noise and the envelope still advance below.
-  const constantRaw = settings.phases % count === 0
-    ? guardRange(definition.evaluate(shift), definition.rawMinimum, definition.rawMaximum, patternSource)
-    : undefined;
+  const constantRaw =
+    settings.phases % count === 0
+      ? guardRange(definition.evaluate(shift), definition.rawMinimum, definition.rawMaximum, patternSource)
+      : undefined;
 
   const sample = (i: number): number => {
     let phase = shift;
@@ -156,9 +161,12 @@ function createPatternSampler(settings: PatternSettings, output: GeneratorSettin
 
     // STYLE scales the raw waveform around its natural zero, which need not be
     // the center of an asymmetric range. EndPercent includes the final sample.
-    const percent = count === 1 || i === 0 ? settings.startPercent
-      : i === count - 1 ? settings.endPercent
-      : settings.startPercent + (settings.endPercent - settings.startPercent) * i / (count - 1);
+    const percent =
+      count === 1 || i === 0
+        ? settings.startPercent
+        : i === count - 1
+          ? settings.endPercent
+          : settings.startPercent + ((settings.endPercent - settings.startPercent) * i) / (count - 1);
     raw *= percent / 100;
     raw = guardRange(raw, effectiveMinimum, effectiveMaximum, envelopeSource);
 
@@ -169,8 +177,13 @@ function createPatternSampler(settings: PatternSettings, output: GeneratorSettin
   return { sample, exact };
 }
 
-function quantize(value: number, minimum: number, maximum: number,
-  exact?: ExactRounding, verificationBand = 0): number {
+function quantize(
+  value: number,
+  minimum: number,
+  maximum: number,
+  exact?: ExactRounding,
+  verificationBand = 0,
+): number {
   const bounded = guardRange(value, minimum, maximum, 'Output');
   if (exact?.available && Math.abs(bounded - (Math.floor(bounded) + 0.5)) <= verificationBand) {
     return exact.round(bounded);

@@ -17,9 +17,9 @@ test('zero-offset harmonics return analytic sine and cosine values at exact axes
   const sine = [0, 1, 0, -1];
   const cosine = [1, 0, -1, 0];
   for (const harmonic of harmonics) {
-    for (let quadrant = 0; quadrant * 45 / harmonic < 180; quadrant++) {
-      const phase = quadrant * 45 / harmonic;
-      const t = phase * Math.PI / 90;
+    for (let quadrant = 0; (quadrant * 45) / harmonic < 180; quadrant++) {
+      const phase = (quadrant * 45) / harmonic;
+      const t = (phase * Math.PI) / 90;
       const radians = harmonic === 0.5 ? t / 2 : harmonic * t;
       assert.equal(sinHarmonic(phase, harmonic, radians), sine[quadrant % 4]);
       assert.equal(cosHarmonic(phase, harmonic, radians), cosine[quadrant % 4]);
@@ -29,12 +29,12 @@ test('zero-offset harmonics return analytic sine and cosine values at exact axes
 
 test('immediately neighboring harmonic phases retain their original trigonometric values', () => {
   for (const harmonic of harmonics) {
-    for (let quadrant = 0; quadrant * 45 / harmonic <= 180; quadrant++) {
-      const axis = quadrant * 45 / harmonic;
+    for (let quadrant = 0; (quadrant * 45) / harmonic <= 180; quadrant++) {
+      const axis = (quadrant * 45) / harmonic;
       for (const direction of [-1, 1] as const) {
         const phase = adjacentPositive(axis, direction);
         if (phase < 0 || phase >= 180) continue;
-        const t = phase * Math.PI / 90;
+        const t = (phase * Math.PI) / 90;
         const radians = harmonic === 0.5 ? t / 2 : harmonic * t;
         assert.equal(sinHarmonic(phase, harmonic, radians), Math.sin(radians));
         assert.equal(cosHarmonic(phase, harmonic, radians), Math.cos(radians));
@@ -54,7 +54,7 @@ test('immediately neighboring harmonic phases retain their original trigonometri
       const phase = adjacentPositive(index * 5.625, direction);
       if (phase >= 180) continue;
       for (const [id, original] of originals) {
-        assert.equal(getPattern(id).evaluate(phase), original(phase * Math.PI / 90), `${id}, ${phase}`);
+        assert.equal(getPattern(id).evaluate(phase), original((phase * Math.PI) / 90), `${id}, ${phase}`);
       }
     }
   }
@@ -90,8 +90,10 @@ test('the nonzero-offset Blunted peak formula retains its original evaluation', 
   const pattern = getPattern('BonusFxBluntedPeak');
   for (let index = 0; index < 32; index++) {
     const phase = index * 5.625;
-    const t = phase * Math.PI / 90;
-    assert.equal(pattern.evaluate(phase),
-      -Math.cos(2 * t + 3.8) * Math.cos(t + 1.9) + Math.cos(t + 1.9) + Math.cos(2 * t + 3.8));
+    const t = (phase * Math.PI) / 90;
+    assert.equal(
+      pattern.evaluate(phase),
+      -Math.cos(2 * t + 3.8) * Math.cos(t + 1.9) + Math.cos(t + 1.9) + Math.cos(2 * t + 3.8),
+    );
   }
 });

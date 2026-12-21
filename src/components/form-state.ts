@@ -59,11 +59,18 @@ export function createForm(settings: GeneratorSettings = defaultSettings()): For
 /** Use a decimal point without grouping; missing/junk values never fall back to old data. */
 export function parseForm(form: FormDraft): FormValidation {
   const errors: Record<string, string> = {};
-  function number(raw: string, key: string, label: string, integer: boolean,
-    minimum = -Infinity, maximum = Infinity): number {
+  function number(
+    raw: string,
+    key: string,
+    label: string,
+    integer: boolean,
+    minimum = -Infinity,
+    maximum = Infinity,
+  ): number {
     const value = parseDecimalInput(raw);
     if (value === undefined) {
-      errors[key] = `${label}: Enter a valid number. Use a decimal point for fractions and no thousands separators.`;
+      errors[key] =
+        `${label}: Enter a valid number. Use a decimal point for fractions and no thousands separators.`;
       return 0;
     }
     if (!Number.isFinite(value)) {
@@ -71,7 +78,8 @@ export function parseForm(form: FormDraft): FormValidation {
     } else if (integer && (!isWholeDecimalInput(raw) || !Number.isInteger(value))) {
       errors[key] = `${label}: Enter a whole number.`;
     } else if (value < minimum || value > maximum) {
-      errors[key] = `${label}: Enter a value from ${numberFormat.format(minimum)} to ${numberFormat.format(maximum)}.`;
+      errors[key] =
+        `${label}: Enter a value from ${numberFormat.format(minimum)} to ${numberFormat.format(maximum)}.`;
     }
     return value;
   }
@@ -82,8 +90,14 @@ export function parseForm(form: FormDraft): FormValidation {
     }
     return {
       patternId: draft.patternId,
-      phases: number(draft.phases, `${key}.phases`, `${label} · Cycles`, true,
-        limits.minimumPhaseCount, limits.maximumPhaseCount),
+      phases: number(
+        draft.phases,
+        `${key}.phases`,
+        `${label} · Cycles`,
+        true,
+        limits.minimumPhaseCount,
+        limits.maximumPhaseCount,
+      ),
       phaseShift: number(draft.phaseShift, `${key}.phaseShift`, `${label} · Phase shift`, false),
       startPercent: number(draft.startPercent, `${key}.startPercent`, `${label} · Start amplitude`, false, 0, 100),
       endPercent: number(draft.endPercent, `${key}.endPercent`, `${label} · End amplitude`, false, 0, 100),
@@ -95,13 +109,29 @@ export function parseForm(form: FormDraft): FormValidation {
   }
 
   const pointCount = number(form.pointCount, 'pointCount', 'Number of values', true, 1, limits.maximumPointCount);
-  const minimum = number(form.minimum, 'minimum', 'Minimum', true, limits.minimumOutputValue, limits.maximumOutputValue);
-  const maximum = number(form.maximum, 'maximum', 'Maximum', true, limits.minimumOutputValue, limits.maximumOutputValue);
+  const minimum = number(
+    form.minimum,
+    'minimum',
+    'Minimum',
+    true,
+    limits.minimumOutputValue,
+    limits.maximumOutputValue,
+  );
+  const maximum = number(
+    form.maximum,
+    'maximum',
+    'Maximum',
+    true,
+    limits.minimumOutputValue,
+    limits.maximumOutputValue,
+  );
   if (!errors.minimum && !errors.maximum && minimum > maximum) {
     errors.maximum = 'Maximum: Must be greater than or equal to the minimum.';
   }
   const settings: GeneratorSettings = {
-    pointCount, minimum, maximum,
+    pointCount,
+    minimum,
+    maximum,
     pattern1: pattern(form.pattern1, 'pattern1', 'Pattern A'),
     pattern2: pattern(form.pattern2, 'pattern2', 'Pattern B'),
     mix: form.mix,

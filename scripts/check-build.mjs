@@ -7,7 +7,7 @@ async function files(directory) {
   const result = [];
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const name = path.join(directory, entry.name);
-    if (entry.isDirectory()) result.push(...await files(name));
+    if (entry.isDirectory()) result.push(...(await files(name)));
     else result.push(name);
   }
   return result;
@@ -21,8 +21,11 @@ const expectedFiles = {
 for (const [asset, source] of Object.entries(expectedFiles)) {
   const expected = await readFile(new URL('../' + source, import.meta.url), 'utf8');
   const actual = await readFile(path.join(root, asset), 'utf8');
-  assert.equal(actual.replaceAll('\r\n', '\n').trim(), expected.replaceAll('\r\n', '\n').trim(),
-    `Update the attribution file for ${source}`);
+  assert.equal(
+    actual.replaceAll('\r\n', '\n').trim(),
+    expected.replaceAll('\r\n', '\n').trim(),
+    `Update the attribution file for ${source}`,
+  );
 }
 const html = await readFile(path.join(root, 'index.html'), 'utf8');
 const references = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(match => match[1]);
@@ -37,7 +40,10 @@ for (const reference of references) {
   checkedReferences++;
 }
 const scripts = entries.filter(name => name.endsWith('.js'));
-assert.ok(scripts.some(name => /engine\.worker-/.test(path.basename(name))), 'Missing bundled calculation worker');
+assert.ok(
+  scripts.some(name => /engine\.worker-/.test(path.basename(name))),
+  'Missing bundled calculation worker',
+);
 for (const script of scripts) {
   const source = await readFile(script, 'utf8');
   for (const match of source.matchAll(/new URL\(\s*["'`]([^"'`]+)["'`]\s*,\s*import\.meta\.url\s*\)/g)) {
@@ -49,9 +55,25 @@ for (const script of scripts) {
     checkedReferences++;
   }
 }
-assert.equal(entries.filter(name => /\.(?:wasm|dll|pdb)$/i.test(name)).length, 0,
-  'This is a pure JavaScript build: .NET and WASM runtime files must not be included.');
+assert.equal(
+  entries.filter(name => /\.(?:wasm|dll|pdb)$/i.test(name)).length,
+  0,
+  'This is a pure JavaScript build: .NET and WASM runtime files must not be included.',
+);
 let bytes = 0;
 for (const name of entries) bytes += (await stat(name)).size;
-console.log(JSON.stringify({ status: 'passed', assets: entries.length, scripts: scripts.length,
-  checkedReferences, bytes, externalRuntimeDependencies: 0, dotnetOrWasmFiles: 0 }, null, 2));
+console.log(
+  JSON.stringify(
+    {
+      status: 'passed',
+      assets: entries.length,
+      scripts: scripts.length,
+      checkedReferences,
+      bytes,
+      externalRuntimeDependencies: 0,
+      dotnetOrWasmFiles: 0,
+    },
+    null,
+    2,
+  ),
+);

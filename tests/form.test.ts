@@ -92,11 +92,36 @@ test('nonfinite numbers and fractional integer fields cannot enter the generator
     invalid(form, 'pattern1.phaseShift');
   }
   const cases: [string, (form: FormDraft) => void][] = [
-    ['pointCount', form => { form.pointCount = '1.5'; }],
-    ['minimum', form => { form.minimum = '-0.5'; }],
-    ['maximum', form => { form.maximum = '255.25'; }],
-    ['pattern1.phases', form => { form.pattern1.phases = '0.5'; }],
-    ['pattern1.seed', form => { form.pattern1.seed = '10.5'; }],
+    [
+      'pointCount',
+      form => {
+        form.pointCount = '1.5';
+      },
+    ],
+    [
+      'minimum',
+      form => {
+        form.minimum = '-0.5';
+      },
+    ],
+    [
+      'maximum',
+      form => {
+        form.maximum = '255.25';
+      },
+    ],
+    [
+      'pattern1.phases',
+      form => {
+        form.pattern1.phases = '0.5';
+      },
+    ],
+    [
+      'pattern1.seed',
+      form => {
+        form.pattern1.seed = '10.5';
+      },
+    ],
   ];
   for (const [key, change] of cases) {
     const form = createForm();
@@ -107,13 +132,48 @@ test('nonfinite numbers and fractional integer fields cannot enter the generator
 
 test('integer validation uses the typed decimal value before floating-point rounding', () => {
   const cases: [string, (form: FormDraft) => void][] = [
-    ['pointCount', form => { form.pointCount = '1.0000000000000001'; }],
-    ['pointCount', form => { form.pointCount = '999999.00000000001'; }],
-    ['minimum', form => { form.minimum = '-0.0000000000000000000000000001'; }],
-    ['maximum', form => { form.maximum = '255.0000000000000001'; }],
-    ['pattern1.phases', form => { form.pattern1.phases = '1.0000000000000001'; }],
-    ['pattern1.seed', form => { form.pattern1.seed = '2147483647.00000001'; }],
-    ['pattern2.seed', form => { form.pattern2.seed = '-2147483648.00000001'; }],
+    [
+      'pointCount',
+      form => {
+        form.pointCount = '1.0000000000000001';
+      },
+    ],
+    [
+      'pointCount',
+      form => {
+        form.pointCount = '999999.00000000001';
+      },
+    ],
+    [
+      'minimum',
+      form => {
+        form.minimum = '-0.0000000000000000000000000001';
+      },
+    ],
+    [
+      'maximum',
+      form => {
+        form.maximum = '255.0000000000000001';
+      },
+    ],
+    [
+      'pattern1.phases',
+      form => {
+        form.pattern1.phases = '1.0000000000000001';
+      },
+    ],
+    [
+      'pattern1.seed',
+      form => {
+        form.pattern1.seed = '2147483647.00000001';
+      },
+    ],
+    [
+      'pattern2.seed',
+      form => {
+        form.pattern2.seed = '-2147483648.00000001';
+      },
+    ],
   ];
   for (const [key, change] of cases) {
     const form = createForm();
@@ -132,10 +192,30 @@ test('integer validation uses the typed decimal value before floating-point roun
 
 test('underflowing nonzero text cannot silently become a zero seed, phase or amplitude', () => {
   const cases: [string, (form: FormDraft) => void][] = [
-    ['pattern1.seed', form => { form.pattern1.seed = '1e-400'; }],
-    ['pattern1.phaseShift', form => { form.pattern1.phaseShift = '-1e-400'; }],
-    ['pattern1.startPercent', form => { form.pattern1.startPercent = '1e-400'; }],
-    ['pattern2.randomPercent', form => { form.pattern2.randomPercent = '-1e-400'; }],
+    [
+      'pattern1.seed',
+      form => {
+        form.pattern1.seed = '1e-400';
+      },
+    ],
+    [
+      'pattern1.phaseShift',
+      form => {
+        form.pattern1.phaseShift = '-1e-400';
+      },
+    ],
+    [
+      'pattern1.startPercent',
+      form => {
+        form.pattern1.startPercent = '1e-400';
+      },
+    ],
+    [
+      'pattern2.randomPercent',
+      form => {
+        form.pattern2.randomPercent = '-1e-400';
+      },
+    ],
   ];
   for (const [key, change] of cases) {
     const form = createForm();
@@ -185,7 +265,12 @@ test('an invalid inactive pattern blocks a new calculation even when mixing is o
 
 test('signed 32-bit seed endpoints and zero are accepted, with overflow rejected', () => {
   const form = createForm();
-  for (const [text, expected] of [['-2147483648', -2147483648], ['+2147483647', 2147483647], ['0', 0], ['-1', -1]] as const) {
+  for (const [text, expected] of [
+    ['-2147483648', -2147483648],
+    ['+2147483647', 2147483647],
+    ['0', 0],
+    ['-1', -1],
+  ] as const) {
     form.pattern1.seed = text;
     assert.equal(valid(form).pattern1.seed, expected);
   }

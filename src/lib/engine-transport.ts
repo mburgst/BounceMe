@@ -13,7 +13,9 @@ export interface GenerationTransferState {
  * no generation arrays, preserving the main thread's plot caches.
  */
 export function prepareEngineResponse(
-  id: number, snapshot: EngineSnapshot, previous?: GenerationTransferState,
+  id: number,
+  snapshot: EngineSnapshot,
+  previous?: GenerationTransferState,
 ): {
   response: Extract<EngineResponse, { ok: true }>;
   transfer: ArrayBuffer[];
@@ -21,17 +23,23 @@ export function prepareEngineResponse(
 } {
   const changed = !previous || previous.generation !== snapshot.generation;
   const generationId = changed ? (previous?.generationId ?? 0) + 1 : previous.generationId;
-  const generation = changed ? {
-    ...snapshot.generation,
-    values: snapshot.generation.values.slice(),
-    absoluteValues: snapshot.generation.absoluteValues.slice(),
-    pattern1Values: snapshot.generation.pattern1Values.slice(),
-    pattern2Values: snapshot.generation.pattern2Values.slice(),
-  } : null;
-  const transfer: ArrayBuffer[] = generation ? [
-    generation.values.buffer, generation.absoluteValues.buffer,
-    generation.pattern1Values.buffer, generation.pattern2Values.buffer,
-  ] : [];
+  const generation = changed
+    ? {
+        ...snapshot.generation,
+        values: snapshot.generation.values.slice(),
+        absoluteValues: snapshot.generation.absoluteValues.slice(),
+        pattern1Values: snapshot.generation.pattern1Values.slice(),
+        pattern2Values: snapshot.generation.pattern2Values.slice(),
+      }
+    : null;
+  const transfer: ArrayBuffer[] = generation
+    ? [
+        generation.values.buffer,
+        generation.absoluteValues.buffer,
+        generation.pattern1Values.buffer,
+        generation.pattern2Values.buffer,
+      ]
+    : [];
   // exportData creates an independent ArrayBuffer, never a shared buffer.
   transfer.push(snapshot.exported.bytes.buffer as ArrayBuffer);
   // The transferred bytes already contain the complete text export. Only the
@@ -46,7 +54,9 @@ export function prepareEngineResponse(
 }
 
 function restoreExportResult(
-  exported: EngineTransportSnapshot['exported'], previewText: string, previewLimited: boolean,
+  exported: EngineTransportSnapshot['exported'],
+  previewText: string,
+  previewLimited: boolean,
 ): ExportResult {
   const bytes = exported.bytes;
   // Binary text is a bounded hex dump. Complete text previews also need no
@@ -54,14 +64,19 @@ function restoreExportResult(
   let text = exported.isBinary || !previewLimited ? previewText : undefined;
   return {
     ...exported,
-    get text() { return text ??= new TextDecoder().decode(bytes); },
-    set text(value: string) { text = value; },
+    get text() {
+      return (text ??= new TextDecoder().decode(bytes));
+    },
+    set text(value: string) {
+      text = value;
+    },
   };
 }
 
 /** Preserve the public snapshot API without eagerly duplicating a long source. */
 export function restoreEngineSnapshot(
-  snapshot: EngineTransportSnapshot, generation: GenerationResult,
+  snapshot: EngineTransportSnapshot,
+  generation: GenerationResult,
 ): EngineSnapshot {
   return {
     ...snapshot,

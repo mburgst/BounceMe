@@ -19,7 +19,9 @@ function fixture(ref = tag) {
   const markdown = changelog.replace('3.0.1', version);
   const { body } = releaseNotes(markdown, ref, repo);
   const release = {
-    tag_name: ref, draft: false, published_at: '2026-12-21T12:00:00Z',
+    tag_name: ref,
+    draft: false,
+    published_at: '2026-12-21T12:00:00Z',
     prerelease: version.split('+')[0].includes('-'),
     assets: [{ name, state: 'uploaded', digest, size: bytes.length, browser_download_url: url }],
     body: (body + '\n\nSHA-256 `' + sha256 + '`\n').replaceAll('\n', '\r\n'),
@@ -56,8 +58,14 @@ test('rejects missing changelog entries, stale text, broken links and incorrect 
 test('requires a single uploaded website ZIP with the correct URL and build digest', () => {
   const { release } = fixture();
   const [asset] = release.assets;
-  for (const assets of [[], [asset, asset], [{ ...asset, name: 'source.zip' }], [{ ...asset, state: 'new' }],
-    [{ ...asset, browser_download_url: 'https://example.org/unrelated.zip' }], [{ ...asset, digest: null }]]) {
+  for (const assets of [
+    [],
+    [asset, asset],
+    [{ ...asset, name: 'source.zip' }],
+    [{ ...asset, state: 'new' }],
+    [{ ...asset, browser_download_url: 'https://example.org/unrelated.zip' }],
+    [{ ...asset, digest: null }],
+  ]) {
     assert.throws(() => checkRelease({ ...release, assets }, changelog, tag, repo));
   }
   assert.throws(() => checkRelease(release, changelog, tag, repo, 'sha256:' + different), /build artifact/);

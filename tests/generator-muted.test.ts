@@ -52,7 +52,11 @@ test('zero endpoints and a single sample qualify without freezing the other enve
 
   const varyingMix = muted('DenseFunction', 5);
   varyingMix.pattern2.endPercent = 17;
-  assert.deepEqual([...generate(varyingMix).values], [4, 6, 6, 8, 8], 'The muted first sampler still advances the shared exact-mixing index.');
+  assert.deepEqual(
+    [...generate(varyingMix).values],
+    [4, 6, 6, 8, 8],
+    'The muted first sampler still advances the shared exact-mixing index.',
+  );
 });
 
 test('positive subnormal amplitudes and nonzero noisy samples retain their existing precision scope', () => {
@@ -63,10 +67,20 @@ test('positive subnormal amplitudes and nonzero noisy samples retain their exist
   assert.deepEqual([...generate(settings).values], [4, 5, 5, 5]);
   settings.pointCount = 1;
   Object.assign(settings.pattern1, { startPercent: Number.MIN_VALUE, endPercent: 0 });
-  assert.deepEqual([...generate(settings).values], [5], 'An unused zero end amplitude cannot mute a nonzero single sample.');
+  assert.deepEqual(
+    [...generate(settings).values],
+    [5],
+    'An unused zero end amplitude cannot mute a nonzero single sample.',
+  );
 
   const noisy = muted('Square', 3);
-  Object.assign(noisy.pattern1, { phaseShift: 0, endPercent: 100, randomize: true, randomPercent: 100, seed: -1013904242 });
+  Object.assign(noisy.pattern1, {
+    phaseShift: 0,
+    endPercent: 100,
+    randomize: true,
+    randomPercent: 100,
+    seed: -1013904242,
+  });
   // The second PRNG state is exactly zero. At positive amplitude, its noisy
   // raw cancellation must not be mistaken for a pre-noise exact unit sample.
   const result = generate(noisy);
@@ -77,33 +91,58 @@ test('positive subnormal amplitudes and nonzero noisy samples retain their exist
 test('all symmetric catalog bounds preserve exact muted mixing with noise, inversion and deltas', () => {
   const symmetric = patterns.filter(pattern => pattern.rawMinimum === -pattern.rawMaximum);
   assert.equal(symmetric.length, 37);
-  const ranges = [[-100, 100], [0, 200], [-200, 0]];
+  const ranges = [
+    [-100, 100],
+    [0, 200],
+    [-200, 0],
+  ];
   let cases = 0;
   for (let patternIndex = 0; patternIndex < symmetric.length; patternIndex++) {
-    for (const randomPercent of [0, 37.5, 100]) for (const invert of [false, true]) for (const swap of [false, true]) {
-      const settings = muted(symmetric[patternIndex]!.id, 5);
-      [settings.minimum, settings.maximum] = ranges[patternIndex % ranges.length]! as [number, number];
-      settings.delta = randomPercent === 37.5;
-      Object.assign(settings.pattern1, { phases: 3, invert, randomize: true, randomPercent, seed: -2147483648 });
-      settings.pattern2.endPercent = 17;
-      if (swap) [settings.pattern1, settings.pattern2] = [settings.pattern2, settings.pattern1];
-      const distance = BigInt(settings.pointCount - 1);
-      const span = BigInt(settings.maximum - settings.minimum);
-      const expected: number[] = [];
-      const other: number[] = [];
-      for (let index = 0; index < settings.pointCount; index++) {
-        const amplitude = 9n * (distance - BigInt(index)) + 17n * BigInt(index);
-        expected.push(exactRound(BigInt(settings.minimum) * 400n * distance + span * (200n * distance + amplitude), 400n * distance));
-        other.push(exactRound(BigInt(settings.minimum) * 200n * distance + span * (100n * distance + amplitude), 200n * distance));
-      }
-      const result = generate(settings);
-      const midpoint = exactRound(BigInt(settings.minimum + settings.maximum), 2n);
-      assert.deepEqual([...result.pattern1Values], swap ? other : Array(5).fill(midpoint));
-      assert.deepEqual([...result.pattern2Values], swap ? Array(5).fill(midpoint) : other);
-      assert.deepEqual([...result.absoluteValues], expected);
-      assert.deepEqual([...result.values], settings.delta ? expected.map((value, i) => i ? value - expected[i - 1]! : value) : expected);
-      cases++;
-    }
+    for (const randomPercent of [0, 37.5, 100])
+      for (const invert of [false, true])
+        for (const swap of [false, true]) {
+          const settings = muted(symmetric[patternIndex]!.id, 5);
+          [settings.minimum, settings.maximum] = ranges[patternIndex % ranges.length]! as [number, number];
+          settings.delta = randomPercent === 37.5;
+          Object.assign(settings.pattern1, {
+            phases: 3,
+            invert,
+            randomize: true,
+            randomPercent,
+            seed: -2147483648,
+          });
+          settings.pattern2.endPercent = 17;
+          if (swap) [settings.pattern1, settings.pattern2] = [settings.pattern2, settings.pattern1];
+          const distance = BigInt(settings.pointCount - 1);
+          const span = BigInt(settings.maximum - settings.minimum);
+          const expected: number[] = [];
+          const other: number[] = [];
+          for (let index = 0; index < settings.pointCount; index++) {
+            const amplitude = 9n * (distance - BigInt(index)) + 17n * BigInt(index);
+            expected.push(
+              exactRound(
+                BigInt(settings.minimum) * 400n * distance + span * (200n * distance + amplitude),
+                400n * distance,
+              ),
+            );
+            other.push(
+              exactRound(
+                BigInt(settings.minimum) * 200n * distance + span * (100n * distance + amplitude),
+                200n * distance,
+              ),
+            );
+          }
+          const result = generate(settings);
+          const midpoint = exactRound(BigInt(settings.minimum + settings.maximum), 2n);
+          assert.deepEqual([...result.pattern1Values], swap ? other : Array(5).fill(midpoint));
+          assert.deepEqual([...result.pattern2Values], swap ? Array(5).fill(midpoint) : other);
+          assert.deepEqual([...result.absoluteValues], expected);
+          assert.deepEqual(
+            [...result.values],
+            settings.delta ? expected.map((value, i) => (i ? value - expected[i - 1]! : value)) : expected,
+          );
+          cases++;
+        }
   }
   assert.equal(cases, 444);
 });
@@ -121,8 +160,11 @@ test('muting asymmetric bounds preserves their natural-zero level and noise-expa
 
 test('fully muted shortcuts preserve validation and independent result arrays', () => {
   for (const changes of [
-    { phaseShift: Infinity }, { seed: 2147483648 }, { randomPercent: NaN },
-    { patternId: 'unknown' }, { endPercent: 101 },
+    { phaseShift: Infinity },
+    { seed: 2147483648 },
+    { randomPercent: NaN },
+    { patternId: 'unknown' },
+    { endPercent: 101 },
   ]) {
     const settings = muted();
     Object.assign(settings.pattern1, changes);

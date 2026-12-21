@@ -3,15 +3,35 @@ import assert from 'node:assert/strict';
 import { createActionTracker, observeCurrentAction } from '../src/components/action-state';
 
 test('current clipboard completion reports success or its original failure', async () => {
-  assert.deepEqual(await observeCurrentAction(async () => {}, () => true), { ok: true });
+  assert.deepEqual(
+    await observeCurrentAction(
+      async () => {},
+      () => true,
+    ),
+    { ok: true },
+  );
   const error = new Error('Clipboard access was denied.');
-  assert.deepEqual(await observeCurrentAction(async () => { throw error; }, () => true), { ok: false, error });
+  assert.deepEqual(
+    await observeCurrentAction(
+      async () => {
+        throw error;
+      },
+      () => true,
+    ),
+    { ok: false, error },
+  );
 });
 
 test('late clipboard success does not describe the table selected after an edit or reset', async () => {
   let version = 1;
   let finish!: () => void;
-  const pending = observeCurrentAction(() => new Promise<void>(resolve => { finish = resolve; }), () => version === 1);
+  const pending = observeCurrentAction(
+    () =>
+      new Promise<void>(resolve => {
+        finish = resolve;
+      }),
+    () => version === 1,
+  );
   version++;
   finish();
   assert.equal(await pending, null);
@@ -20,7 +40,13 @@ test('late clipboard success does not describe the table selected after an edit 
 test('late clipboard denial is handled without replacing feedback for the current table', async () => {
   let current = true;
   let fail!: (reason: Error) => void;
-  const pending = observeCurrentAction(() => new Promise<void>((_, reject) => { fail = reject; }), () => current);
+  const pending = observeCurrentAction(
+    () =>
+      new Promise<void>((_, reject) => {
+        fail = reject;
+      }),
+    () => current,
+  );
   current = false;
   fail(new Error('The old permission request was denied.'));
   assert.equal(await pending, null);
@@ -31,9 +57,13 @@ for (const completion of ['success', 'denial'] as const) {
     const actions = createActionTracker();
     let finish!: () => void;
     let fail!: (reason: Error) => void;
-    let message = '';
+    let message: string;
     const copy = observeCurrentAction(
-      () => new Promise<void>((resolve, reject) => { finish = resolve; fail = reject; }),
+      () =>
+        new Promise<void>((resolve, reject) => {
+          finish = resolve;
+          fail = reject;
+        }),
       actions.begin(),
     ).then(outcome => {
       if (outcome) message = outcome.ok ? 'Copied.' : 'Copy failed.';
@@ -54,7 +84,11 @@ test('reset at the same settings invalidates pending feedback and a later action
   let finish!: () => void;
   const oldIsCurrent = actions.begin();
   const pending = observeCurrentAction(
-    () => new Promise<void>(resolve => { finish = resolve; }), oldIsCurrent,
+    () =>
+      new Promise<void>(resolve => {
+        finish = resolve;
+      }),
+    oldIsCurrent,
   );
   actions.invalidate();
   actions.invalidate();

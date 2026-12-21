@@ -19,15 +19,28 @@
   }
 
   let {
-    id, label, value = $bindable(''), min, max, step = 1, integer = true,
-    slider = false, sliderMin = 0, sliderMax = 100, wrapPhase = false, unit, help, error,
+    id,
+    label,
+    value = $bindable(''),
+    min,
+    max,
+    step = 1,
+    integer = true,
+    slider = false,
+    sliderMin = 0,
+    sliderMax = 100,
+    wrapPhase = false,
+    unit,
+    help,
+    error,
   }: Props = $props();
 
   const sliderValue = $derived(sliderPosition(value, sliderMin, sliderMax, wrapPhase));
-  const sliderFill = $derived((sliderValue - sliderMin) / (sliderMax - sliderMin) * 100);
-  const descriptions = $derived([
-    help ? `${id}-help` : '', unit ? `${id}-unit` : '', error ? `${id}-error` : '',
-  ].filter(Boolean).join(' ') || undefined);
+  const sliderFill = $derived(((sliderValue - sliderMin) / (sliderMax - sliderMin)) * 100);
+  const descriptions = $derived(
+    [help ? `${id}-help` : '', unit ? `${id}-unit` : '', error ? `${id}-error` : ''].filter(Boolean).join(' ') ||
+      undefined,
+  );
 
   function stepValue(event: KeyboardEvent) {
     if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
@@ -40,8 +53,7 @@
 
   function slide(event: Event) {
     const input = event.currentTarget as HTMLInputElement;
-    const next = sliderInputValue(input.value,
-      sliderMin, sliderMax, step, wrapPhase);
+    const next = sliderInputValue(input.value, sliderMin, sliderMax, step, wrapPhase);
     if (next !== undefined) {
       input.value = next;
       value = next;
@@ -49,15 +61,23 @@
   }
 
   function stepSlider(event: KeyboardEvent) {
-    const direction = event.key === 'ArrowRight' || event.key === 'ArrowUp' || event.key === 'PageUp' ? 1
-      : event.key === 'ArrowLeft' || event.key === 'ArrowDown' || event.key === 'PageDown' ? -1 : 0;
+    const direction =
+      event.key === 'ArrowRight' || event.key === 'ArrowUp' || event.key === 'PageUp'
+        ? 1
+        : event.key === 'ArrowLeft' || event.key === 'ArrowDown' || event.key === 'PageDown'
+          ? -1
+          : 0;
     let next: string | undefined;
     if (event.key === 'Home') next = String(sliderMin);
     else if (event.key === 'End') next = String(sliderMax);
     else if (direction) {
       const multiplier = event.shiftKey || event.key.startsWith('Page') ? 10 : 1;
-      next = stepDecimalInput(String(sliderValue), direction * step * multiplier,
-        wrapPhase ? undefined : sliderMin, wrapPhase ? undefined : sliderMax);
+      next = stepDecimalInput(
+        String(sliderValue),
+        direction * step * multiplier,
+        wrapPhase ? undefined : sliderMin,
+        wrapPhase ? undefined : sliderMax,
+      );
     }
     if (next === undefined) return;
     event.preventDefault();
@@ -103,6 +123,8 @@
     </div>
   </div>
   {#if help}<span class="sr-only" id={`${id}-help`}>{help}</span>{/if}
-  {#if unit}<span class="sr-only" id={`${id}-unit`}>{unit === '%' ? 'Unit: percent.' : `Unit: ${unit}.`}</span>{/if}
+  {#if unit}<span class="sr-only" id={`${id}-unit`}>
+      {unit === '%' ? 'Unit: percent.' : `Unit: ${unit}.`}
+    </span>{/if}
   {#if error}<p class="field-error" id={`${id}-error`}>{error}</p>{/if}
 </div>

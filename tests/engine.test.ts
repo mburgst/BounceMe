@@ -2,7 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { defaultSettings } from '../src/lib/core';
 import { defaultExportSettings, exportData } from '../src/lib/export';
-import { EngineSession, TEXT_PREVIEW_LIMIT, type EngineSnapshot, type EngineRequest, type EngineResponse } from '../src/lib/engine-task';
+import {
+  EngineSession,
+  TEXT_PREVIEW_LIMIT,
+  type EngineRequest,
+  type EngineResponse,
+} from '../src/lib/engine-task';
 import { createEngine, type WorkerPort } from '../src/lib/engine';
 import { prepareEngineResponse, type GenerationTransferState } from '../src/lib/engine-transport';
 
@@ -73,15 +78,35 @@ test('active noise, nonzero subnormal amounts and waveform edits still invalidat
   const settings = defaultSettings();
   let previous = session.run(settings, defaultExportSettings());
   for (const change of [
-    () => { settings.pattern1.randomize = true; settings.pattern1.randomPercent = Number.MIN_VALUE; },
-    () => { settings.pattern1.seed = -42; },
-    () => { settings.pattern1.randomPercent = 37; },
-    () => { settings.pattern1.seed = -43; },
-    () => { settings.pattern2.randomize = true; settings.pattern2.randomPercent = 23; },
-    () => { settings.pattern2.seed = 7; },
-    () => { settings.pattern1.patternId = 'Square'; },
-    () => { settings.pattern1.startPercent = 74; },
-    () => { settings.pattern2.endPercent = 49; },
+    () => {
+      settings.pattern1.randomize = true;
+      settings.pattern1.randomPercent = Number.MIN_VALUE;
+    },
+    () => {
+      settings.pattern1.seed = -42;
+    },
+    () => {
+      settings.pattern1.randomPercent = 37;
+    },
+    () => {
+      settings.pattern1.seed = -43;
+    },
+    () => {
+      settings.pattern2.randomize = true;
+      settings.pattern2.randomPercent = 23;
+    },
+    () => {
+      settings.pattern2.seed = 7;
+    },
+    () => {
+      settings.pattern1.patternId = 'Square';
+    },
+    () => {
+      settings.pattern1.startPercent = 74;
+    },
+    () => {
+      settings.pattern2.endPercent = 49;
+    },
   ]) {
     change();
     const next = session.run(settings, defaultExportSettings());
@@ -117,9 +142,13 @@ test('bounded text preview keeps full output and full-data type', () => {
   assert.equal(snapshot.previewSampleCount, TEXT_PREVIEW_LIMIT);
   assert.equal(snapshot.previewLimited, true);
   assert.equal(snapshot.exported.actualElementType, 'uint16');
-  assert.equal(snapshot.previewText, exportData(snapshot.generation.values.subarray(0, TEXT_PREVIEW_LIMIT), {
-    ...options, elementType: 'uint16'
-  }).text);
+  assert.equal(
+    snapshot.previewText,
+    exportData(snapshot.generation.values.subarray(0, TEXT_PREVIEW_LIMIT), {
+      ...options,
+      elementType: 'uint16',
+    }).text,
+  );
   assert.equal(snapshot.exported.text, exportData(snapshot.generation.values, options).text);
   assert.ok(snapshot.exported.text.length > snapshot.previewText.length);
 });
@@ -133,7 +162,8 @@ test('binary preview is limited but every little-endian byte is exported', () =>
   assert.equal(snapshot.previewSampleCount, 128);
   assert.equal(snapshot.previewLimited, true);
   const bytes = new DataView(snapshot.exported.bytes.buffer);
-  for (let i = 0; i < settings.pointCount; i++) assert.equal(bytes.getUint16(i * 2, true), snapshot.generation.values[i]);
+  for (let i = 0; i < settings.pointCount; i++)
+    assert.equal(bytes.getUint16(i * 2, true), snapshot.generation.values[i]);
 });
 
 test('invalid input or incompatible type cannot return an old export; correction recovers', () => {
@@ -141,9 +171,15 @@ test('invalid input or incompatible type cannot return an old export; correction
   const settings = defaultSettings();
   const first = session.run(settings, defaultExportSettings());
   assert.throws(() => session.run({ ...settings, pointCount: NaN }, defaultExportSettings()));
-  assert.throws(() => session.run({ ...settings, minimum: 256, maximum: 500 }, {
-    ...defaultExportSettings(), elementType: 'uint8'
-  }));
+  assert.throws(() =>
+    session.run(
+      { ...settings, minimum: 256, maximum: 500 },
+      {
+        ...defaultExportSettings(),
+        elementType: 'uint8',
+      },
+    ),
+  );
   const valid = session.run({ ...settings, minimum: 256, maximum: 500 }, defaultExportSettings());
   assert.equal(valid.exported.actualElementType, 'uint16');
   assert.ok(valid.generation.values.every(x => x >= 256 && x <= 500));
@@ -156,7 +192,10 @@ test('a single zero sample and constant negative values have valid statistics', 
   assert.equal(zero.min, 0);
   assert.equal(zero.max, 0);
   assert.equal(zero.previewSampleCount, 1);
-  const constant = new EngineSession().run({ ...settings, pointCount: 9, minimum: -10, maximum: -10 }, defaultExportSettings());
+  const constant = new EngineSession().run(
+    { ...settings, pointCount: 9, minimum: -10, maximum: -10 },
+    defaultExportSettings(),
+  );
   assert.equal(constant.min, -10);
   assert.equal(constant.max, -10);
 });
@@ -167,9 +206,15 @@ class FakeWorker implements WorkerPort {
   onmessageerror: WorkerPort['onmessageerror'] = null;
   messages: EngineRequest[] = [];
   terminated = false;
-  postMessage(message: EngineRequest) { this.messages.push(message); }
-  terminate() { this.terminated = true; }
-  send(data: EngineResponse) { this.onmessage?.({ data } as MessageEvent<EngineResponse>); }
+  postMessage(message: EngineRequest) {
+    this.messages.push(message);
+  }
+  terminate() {
+    this.terminated = true;
+  }
+  send(data: EngineResponse) {
+    this.onmessage?.({ data } as MessageEvent<EngineResponse>);
+  }
 }
 
 function harness() {
@@ -280,8 +325,10 @@ function deliver(worker: FakeWorker, session: EngineSession, previous?: Generati
   const prepared = prepareEngineResponse(request.id, snapshot, previous);
   const buffers = [...prepared.transfer];
   const generationBytes = prepared.response.snapshot.generation
-    ? Object.values(prepared.response.snapshot.generation)
-      .reduce((sum: number, value) => sum + (value instanceof Int32Array ? value.byteLength : 0), 0)
+    ? Object.values(prepared.response.snapshot.generation).reduce(
+        (sum: number, value) => sum + (value instanceof Int32Array ? value.byteLength : 0),
+        0,
+      )
     : 0;
   const response = structuredClone(prepared.response, { transfer: prepared.transfer });
   worker.send(response);
@@ -319,7 +366,10 @@ test('real transferred replies preserve the worker cache and reuse UI arrays for
   const initial = deliver(workers[0]!, session);
   const first = await firstPromise;
   assert.equal(initial.generationBytes, settings.pointCount * 4 * Int32Array.BYTES_PER_ELEMENT);
-  assert.ok(initial.buffers.every(buffer => buffer.byteLength === 0), 'all sent buffers are detached');
+  assert.ok(
+    initial.buffers.every(buffer => buffer.byteLength === 0),
+    'all sent buffers are detached',
+  );
   assert.equal(initial.state.generation.values.length, settings.pointCount, 'worker generation remains attached');
   assert.notEqual(first.generation.values, initial.state.generation.values);
   assert.deepEqual(first.exported, exportData(first.generation.values, defaultExportSettings()));
@@ -381,14 +431,24 @@ test('export errors retain the transport and corrected output reuses the complet
   assert.equal(workers.length, 1, 'calculation errors keep a recoverable worker');
   assert.equal(recovered.response.generationId, 1, 'the last delivered generation stays paired after the error');
   assert.equal(recovered.generationBytes, 0);
-  assert.equal(recovered.state.generation, initial.state.generation, 'valid worker calculation can still be reused');
+  assert.equal(
+    recovered.state.generation,
+    initial.state.generation,
+    'valid worker calculation can still be reused',
+  );
   assert.equal(result.generation, first.generation, 'the unchanged UI arrays stay reusable');
   assert.deepEqual(result.generation.values, first.generation.values);
   engine.destroy();
 });
 
 test('missing, mismatched and malformed generation replies reject instead of reusing incorrect arrays', async () => {
-  for (const variant of ['missing-first', 'wrong-id', 'different-settings', 'bad-length', 'omitted-generation'] as const) {
+  for (const variant of [
+    'missing-first',
+    'wrong-id',
+    'different-settings',
+    'bad-length',
+    'omitted-generation',
+  ] as const) {
     const { engine, workers } = harness();
     const session = new EngineSession();
     const settings = defaultSettings();
@@ -402,11 +462,18 @@ test('missing, mismatched and malformed generation replies reject instead of reu
     const worker = workers[0]!;
     const id = worker.messages.at(-1)!.id;
     const snapshot = new EngineSession().run(requestSettings, defaultExportSettings());
-    const generation = variant === 'bad-length'
-      ? { ...snapshot.generation, values: new Int32Array(1) }
-      : variant === 'omitted-generation' ? undefined : null;
-    worker.send({ id, ok: true, generationId: variant === 'wrong-id' ? 99 : variant === 'bad-length' ? 2 : 1,
-      snapshot: { ...snapshot, generation } } as EngineResponse);
+    const generation =
+      variant === 'bad-length'
+        ? { ...snapshot.generation, values: new Int32Array(1) }
+        : variant === 'omitted-generation'
+          ? undefined
+          : null;
+    worker.send({
+      id,
+      ok: true,
+      generationId: variant === 'wrong-id' ? 99 : variant === 'bad-length' ? 2 : 1,
+      snapshot: { ...snapshot, generation },
+    } as EngineResponse);
     await assert.rejects(pending, /generation/i, variant);
     assert.equal(worker.terminated, true, variant);
     const retry = engine.update(settings, defaultExportSettings());

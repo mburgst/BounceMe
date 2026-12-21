@@ -1,7 +1,7 @@
-import type { ExportResult } from './index';
+import type { ExportResult } from './settings';
 
 const ENCODING_CHUNK_CHARACTERS = 64 * 1024;
-const NON_ASCII = /[^\x00-\x7f]/;
+const NON_ASCII = /\P{ASCII}/u;
 
 export interface TextSource {
   parts: string[];
@@ -20,8 +20,13 @@ function utf8Length(text: string): number {
     const code = text.charCodeAt(index);
     if (code < 0x80) length++;
     else if (code < 0x800) length += 2;
-    else if (code >= 0xd800 && code <= 0xdbff && index + 1 < text.length
-      && text.charCodeAt(index + 1) >= 0xdc00 && text.charCodeAt(index + 1) <= 0xdfff) {
+    else if (
+      code >= 0xd800 &&
+      code <= 0xdbff &&
+      index + 1 < text.length &&
+      text.charCodeAt(index + 1) >= 0xdc00 &&
+      text.charCodeAt(index + 1) <= 0xdfff
+    ) {
       length += 4;
       index++;
     } else length += 3;
@@ -32,15 +37,16 @@ function utf8Length(text: string): number {
 /** Encode bounded row groups directly into one exact-size final buffer. */
 export function encodeSource(source: TextSource): { bytes: Uint8Array; text?: string } {
   const separatorCount = source.parts.length - 1;
-  const characterCount = source.parts.reduce((total, part) => total + part.length, 1)
-    + separatorCount * source.separator.length;
+  const characterCount =
+    source.parts.reduce((total, part) => total + part.length, 1) + separatorCount * source.separator.length;
   const encoder = new TextEncoder();
   if (characterCount <= ENCODING_CHUNK_CHARACTERS) {
     const text = joinSource(source);
     return { text, bytes: encoder.encode(text) };
   }
-  const byteCount = source.parts.reduce((total, part) => total + utf8Length(part), 1)
-    + separatorCount * utf8Length(source.separator);
+  const byteCount =
+    source.parts.reduce((total, part) => total + utf8Length(part), 1) +
+    separatorCount * utf8Length(source.separator);
   const bytes = new Uint8Array(byteCount);
   let offset = 0;
   let groupCharacters = 0;
@@ -68,7 +74,9 @@ export function encodeSource(source: TextSource): { bytes: Uint8Array; text?: st
 }
 
 export function textResult(
-  bytes: Uint8Array, text: string | undefined, source: TextSource | undefined,
+  bytes: Uint8Array,
+  text: string | undefined,
+  source: TextSource | undefined,
   metadata: Omit<ExportResult, 'text' | 'bytes'>,
 ): ExportResult {
   if (text !== undefined) return { text, bytes, ...metadata };
@@ -83,7 +91,10 @@ export function textResult(
       }
       return text;
     },
-    set text(value: string) { text = value; source = undefined; },
+    set text(value: string) {
+      text = value;
+      source = undefined;
+    },
     bytes,
     ...metadata,
   };

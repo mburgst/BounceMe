@@ -5,7 +5,11 @@ import { EngineSession } from '../src/lib/engine-task.ts';
 import { exportData, exportText } from '../src/lib/export/index.ts';
 
 const settings = {
-  ...defaultSettings(), pointCount: 999999, minimum: -30000, maximum: 30000, mix: true,
+  ...defaultSettings(),
+  pointCount: 999999,
+  minimum: -30000,
+  maximum: 30000,
+  mix: true,
 };
 Object.assign(settings.pattern1, { phases: 17, randomize: true, randomPercent: 13, seed: -42 });
 Object.assign(settings.pattern2, { patternId: 'Oscilloscope', phases: 11 });

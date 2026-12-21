@@ -19,7 +19,7 @@ The ten formats cover Kick Assembler, Turbo Assembler, ACME, DASM, TASM/MASM, C/
 
 ## Development
 
-Use Node.js 24 with npm. The project also supports Node.js 22.12+ on the 22.x line and newer releases from 24 onward. Direct dependency versions and the npm lockfile are committed.
+Use Node.js 24.11+ with npm. The lint tooling also supports Node.js 22.18+ on the 22.x line. Direct dependency versions and the npm lockfile are committed.
 
 ```sh
 git clone https://github.com/mburgst/BounceMe.git
@@ -32,7 +32,9 @@ Open the local address printed by Vite. Add `-- --host 0.0.0.0` to the developme
 
 | Command | What it does |
 | --- | --- |
-| `npm run verify` | Check Svelte and TypeScript, run Node tests and mathematical boundary cases, build and inspect the static site |
+| `npm run lint` | Check JavaScript, TypeScript and Svelte with ESLint and find unused files, exports and dependencies with Knip |
+| `npm run format` | Format source files, scripts and tests with Prettier |
+| `npm run verify` | Run lint and formatting checks, check Svelte and TypeScript, run Node tests and mathematical boundary cases, build and inspect the static site |
 | `npm run build` | Generate the website in `dist/` |
 | `npm run preview` | Serve the built website locally |
 | `npm run test:browser` | Test the built site under `/BounceMe/` with Playwright |

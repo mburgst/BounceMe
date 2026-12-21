@@ -11,16 +11,18 @@ const extracted = target === '--site';
 if (extracted && (!directory || !version)) throw new Error('Expected --site <directory> <version>');
 const remote = extracted ? undefined : target;
 const expectedVersion = extracted ? version : metadata.version;
-const server = remote ? null : await preview({
-  ...(extracted && {
-    root: dirname(resolve(directory)),
-    configFile: false,
-    publicDir: false,
-    build: { outDir: resolve(directory) },
-  }),
-  base: '/BounceMe/',
-  preview: { host: '127.0.0.1', port: 0, open: false },
-});
+const server = remote
+  ? null
+  : await preview({
+      ...(extracted && {
+        root: dirname(resolve(directory)),
+        configFile: false,
+        publicDir: false,
+        build: { outDir: resolve(directory) },
+      }),
+      base: '/BounceMe/',
+      preview: { host: '127.0.0.1', port: 0, open: false },
+    });
 const url = remote ?? `http://127.0.0.1:${server.httpServer.address().port}/BounceMe/`;
 let browser;
 try {
@@ -69,12 +71,12 @@ try {
 
   await count.fill('0');
   await page.getByRole('alert').waitFor();
-  assert.ok(await download.isDisabled() && await copy.isDisabled());
+  assert.ok((await download.isDisabled()) && (await copy.isDisabled()));
   await count.fill('8193');
   await page.locator('#pattern1-pattern').selectOption('Square');
   await format.selectOption('csv');
   await ready();
-  const expected = Array.from({ length: 8193 }, (_, i) => i < 4097 ? 255 : 0);
+  const expected = Array.from({ length: 8193 }, (_, i) => (i < 4097 ? 255 : 0));
   assert.equal(await data.inputValue(), expected.slice(0, 8192).join(',') + '\n');
   assert.equal((await save('.csv')).toString(), expected.join(',') + '\n');
 

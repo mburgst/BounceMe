@@ -25,14 +25,22 @@ export function checkRelease(release, markdown, tag, repository, expectedDigest 
   assert.ok(hasChanges, `No changelog entry for ${tag}`);
   const sha256 = asset.digest.slice('sha256:'.length);
   const notes = (release.body || '').replaceAll('\r\n', '\n').trimEnd();
-  assert.equal(notes, body + '\n\nSHA-256 `' + sha256 + '`', 'Release notes differ from the tagged changelog, links or SHA-256');
+  assert.equal(
+    notes,
+    body + '\n\nSHA-256 `' + sha256 + '`',
+    'Release notes differ from the tagged changelog, links or SHA-256',
+  );
   assert.ok(notes.includes(`](${url})`), 'Missing public download link');
   return { url, size: asset.size, sha256 };
 }
 
 export function checkDownload(bytes, expected) {
   assert.equal(bytes.length, expected.size, 'Wrong ZIP size');
-  assert.equal(createHash('sha256').update(bytes).digest('hex'), expected.sha256, 'Downloaded ZIP failed SHA-256 check');
+  assert.equal(
+    createHash('sha256').update(bytes).digest('hex'),
+    expected.sha256,
+    'Downloaded ZIP failed SHA-256 check',
+  );
 }
 
 // Newly published releases and their asset redirects can take a moment to propagate.
@@ -57,7 +65,8 @@ async function main(tag, output) {
   assert.match(tag, versionTag, 'Invalid version tag');
   const repository = process.env.GITHUB_REPOSITORY || 'mburgst/BounceMe';
   const headers = process.env.GH_TOKEN ? { Authorization: `Bearer ${process.env.GH_TOKEN}` } : {};
-  const api = async path => JSON.parse((await get(`https://api.github.com/repos/${repository}/${path}`, headers)).toString());
+  const api = async path =>
+    JSON.parse((await get(`https://api.github.com/repos/${repository}/${path}`, headers)).toString());
 
   const { sha } = await api(`commits/refs/tags/${tag}`);
   if (process.env.EXPECTED_COMMIT) assert.equal(sha, process.env.EXPECTED_COMMIT, 'Tag moved after publication');

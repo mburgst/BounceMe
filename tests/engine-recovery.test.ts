@@ -19,8 +19,12 @@ class ControlledWorker implements WorkerPort {
     this.messages.push(message);
   }
 
-  terminate() { this.terminated = true; }
-  send(data: unknown) { this.onmessage?.({ data } as MessageEvent<EngineResponse>); }
+  terminate() {
+    this.terminated = true;
+  }
+  send(data: unknown) {
+    this.onmessage?.({ data } as MessageEvent<EngineResponse>);
+  }
 }
 
 const settings = { ...defaultSettings(), pointCount: 4 };

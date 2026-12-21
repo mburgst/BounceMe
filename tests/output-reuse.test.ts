@@ -16,8 +16,14 @@ test('delta, tab and mix transitions agree with fresh calculations and preserve 
     let previous = session.run(settings, binary);
     let transfer = prepareEngineResponse(1, previous);
     for (const [mix, activePattern, delta] of [
-      [false, 0, true], [false, 1, true], [false, 0, false], [true, 0, false],
-      [true, 1, true], [true, 1, false], [false, 1, false], [false, 0, true],
+      [false, 0, true],
+      [false, 1, true],
+      [false, 0, false],
+      [true, 0, false],
+      [true, 1, true],
+      [true, 1, false],
+      [false, 1, false],
+      [false, 0, true],
     ] as const) {
       const original = structuredClone(previous.generation);
       const enteringMix = mix && !settings.mix;
@@ -80,6 +86,8 @@ test('binary preview encodes only the displayed prefix and validates the entire 
   const invalid = new Float64Array(513);
   invalid[512] = 0.25;
   assert.throws(() => exportText(invalid, binary), /index 512/);
-  assert.throws(() => exportText(new Int32Array(513).fill(256, 512),
-    { ...binary, elementType: 'uint8' }), /index 512/);
+  assert.throws(
+    () => exportText(new Int32Array(513).fill(256, 512), { ...binary, elementType: 'uint8' }),
+    /index 512/,
+  );
 });

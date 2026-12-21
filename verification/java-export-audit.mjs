@@ -28,14 +28,18 @@ function run(args) {
   const result = spawnSync(java, args, { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 });
   if (result.error) throw result.error;
   if (result.status !== 0) {
-    throw new Error(`Java command failed (${result.status}): ${args.join(' ')}\n${result.stderr}\n${result.stdout}`);
+    throw new Error(
+      `Java command failed (${result.status}): ${args.join(' ')}\n${result.stderr}\n${result.stdout}`,
+    );
   }
   return { stdout: result.stdout.trim(), stderr: result.stderr.trim() };
 }
 
 function data(count) {
-  const values = Int32Array.from({ length: count }, (_, index) =>
-    Math.imul(index + 1, 0x9e3779b9) ^ Math.imul(index, 0x85ebca6b));
+  const values = Int32Array.from(
+    { length: count },
+    (_, index) => Math.imul(index + 1, 0x9e3779b9) ^ Math.imul(index, 0x85ebca6b),
+  );
   values.set([-2147483648, 2147483647, -1, 0, 1]);
   values[count - 1] = -2147483648;
   return values;
@@ -48,10 +52,15 @@ function expectedHash(values) {
 }
 
 function wrapper(name, exported, context) {
-  const initialization = exported.trimEnd().split('\n').map(line => `    ${line}`).join('\n');
-  const declaration = context === 'method'
-    ? `    static int[] makeTable() {\n${initialization}\n        return sineTable;\n    }`
-    : initialization;
+  const initialization = exported
+    .trimEnd()
+    .split('\n')
+    .map(line => `    ${line}`)
+    .join('\n');
+  const declaration =
+    context === 'method'
+      ? `    static int[] makeTable() {\n${initialization}\n        return sineTable;\n    }`
+      : initialization;
   const expression = context === 'method' ? 'makeTable()' : `new ${name}().sineTable`;
   return `public class ${name} {
 ${declaration}
@@ -84,9 +93,15 @@ try {
         const actual = run(['-Xmx512m', '-cp', directory, name]).stdout;
         assert.equal(actual, `${count}:${hash}`, `${name}: generated values differ`);
         const result = {
-          count, numberBase, context, sourceBytes: exported.bytes.length,
+          count,
+          numberBase,
+          context,
+          sourceBytes: exported.bytes.length,
           classBytes: statSync(join(directory, `${name}.class`)).size,
-          sha256: hash, compiled: true, executed: true, passed: true,
+          sha256: hash,
+          compiled: true,
+          executed: true,
+          passed: true,
         };
         report.cases.push(result);
         console.log(JSON.stringify(result));

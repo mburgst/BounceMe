@@ -16,8 +16,7 @@ scope.onmessage = (event: MessageEvent<EngineRequest>) => {
   } catch (error) {
     // An error reply does not invalidate an earlier successful transfer.
     // Commit a replacement generation only after its own delivery succeeds.
-    const reply: EngineResponse = { id, ok: false,
-      error: error instanceof Error ? error.message : String(error) };
+    const reply: EngineResponse = { id, ok: false, error: error instanceof Error ? error.message : String(error) };
     scope.postMessage(reply);
   }
 };

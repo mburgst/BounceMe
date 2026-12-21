@@ -15,9 +15,17 @@ function request(settings: GeneratorSettings, options: ExportSettings, pending =
   };
 }
 
-function completed(session: EngineSession, settings: GeneratorSettings, options: ExportSettings): CompletedCalculation {
+function completed(
+  session: EngineSession,
+  settings: GeneratorSettings,
+  options: ExportSettings,
+): CompletedCalculation {
   const keys = request(settings, options);
-  return { generationKey: keys.generationKey, requestKey: keys.requestKey, snapshot: session.run(settings, options) };
+  return {
+    generationKey: keys.generationKey,
+    requestKey: keys.requestKey,
+    snapshot: session.run(settings, options),
+  };
 }
 
 test('matching results retain array identity and canonical mixed-tab selections', () => {
@@ -66,8 +74,11 @@ test('numerical edits hide earlier plots and statistics, including during rapid 
   const changed = { ...settings, delta: true };
 
   for (const pending of [false, true]) {
-    assert.deepEqual(selectCurrentResults(ready, request(changed, options, pending)),
-      { waveform: null, exported: null }, 'absolute samples must not be labelled as deltas');
+    assert.deepEqual(
+      selectCurrentResults(ready, request(changed, options, pending)),
+      { waveform: null, exported: null },
+      'absolute samples must not be labelled as deltas',
+    );
   }
   const reverted = selectCurrentResults(ready, request(settings, options, true));
   assert.equal(reverted.waveform, ready.snapshot, 'matching plots can reappear without new array copies');
@@ -78,8 +89,11 @@ test('numerical edits hide earlier plots and statistics, including during rapid 
   assert.equal(selected.waveform, next.snapshot);
   assert.notDeepEqual(selected.waveform!.generation.values, ready.snapshot.generation.values);
   assert.equal(selected.exported, next.snapshot);
-  assert.deepEqual(selectCurrentResults(next, request(settings, options)),
-    { waveform: null, exported: null }, 'a later result cannot be reused under different settings');
+  assert.deepEqual(
+    selectCurrentResults(next, request(settings, options)),
+    { waveform: null, exported: null },
+    'a later result cannot be reused under different settings',
+  );
 });
 
 test('failed exports can retain only a matching graph while invalid inputs expose no completed data', () => {
@@ -92,14 +106,24 @@ test('failed exports can retain only a matching graph while invalid inputs expos
   const failed = selectCurrentResults(ready, request(settings, tooSmall, false, true));
   assert.equal(failed.waveform, ready.snapshot);
   assert.equal(failed.exported, null);
-  assert.equal(selectCurrentResults(ready, request(settings, options, false, true)).exported, null,
-    'even a matching old export stays blocked after a failure');
-  assert.deepEqual(selectCurrentResults(ready, request({ ...settings, pointCount: 5 }, tooSmall, false, true)),
-    { waveform: null, exported: null });
-  assert.deepEqual(selectCurrentResults(ready, { generationKey: '', requestKey: '', pending: false, failed: true }),
-    { waveform: null, exported: null });
-  assert.deepEqual(selectCurrentResults(null, request(settings, options)),
-    { waveform: null, exported: null }, 'clearing the completed record leaves no earlier data to expose');
+  assert.equal(
+    selectCurrentResults(ready, request(settings, options, false, true)).exported,
+    null,
+    'even a matching old export stays blocked after a failure',
+  );
+  assert.deepEqual(selectCurrentResults(ready, request({ ...settings, pointCount: 5 }, tooSmall, false, true)), {
+    waveform: null,
+    exported: null,
+  });
+  assert.deepEqual(
+    selectCurrentResults(ready, { generationKey: '', requestKey: '', pending: false, failed: true }),
+    { waveform: null, exported: null },
+  );
+  assert.deepEqual(
+    selectCurrentResults(null, request(settings, options)),
+    { waveform: null, exported: null },
+    'clearing the completed record leaves no earlier data to expose',
+  );
 
   const repaired = completed(session, settings, options);
   const recovered = selectCurrentResults(repaired, request(settings, options));

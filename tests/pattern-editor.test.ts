@@ -10,19 +10,27 @@ interface EditorScript {
 }
 
 const componentUrl = new URL('../src/components/PatternEditor.svelte', import.meta.url);
-const EditorLogic = await clientScript<EditorScript>(componentUrl, `
+const EditorLogic = await clientScript<EditorScript>(
+  componentUrl,
+  `
   export function testRead() { return { showNoiseSettings, focused: noiseFocused }; }
   export function testFocus(event: FocusEvent) { trackNoiseFocus(event); }
-`);
+`,
+);
 
 function mount(context: TestContext, changes: Partial<PatternDraft> = {}) {
   const form = proxy(createForm());
   Object.assign(form.pattern1, changes);
   const props = proxy({ draft: form.pattern1, prefix: 'pattern1', errors: parseForm(form).errors });
   let editor!: EditorScript;
-  const stop = effect_root(() => { editor = EditorLogic(undefined, props); });
+  const stop = effect_root(() => {
+    editor = EditorLogic(undefined, props);
+  });
   flush();
-  context.after(() => { stop(); flush(); });
+  context.after(() => {
+    stop();
+    flush();
+  });
   const child = {} as Node;
   const outside = {} as Node;
   return {
@@ -34,8 +42,13 @@ function mount(context: TestContext, changes: Partial<PatternDraft> = {}) {
       flush();
     },
     focus(type: 'focusin' | 'focusout', target: 'child' | 'outside' | 'none' = 'none') {
-      editor.testFocus({ type,
-        currentTarget: { contains(node: Node | null) { return node === child; } },
+      editor.testFocus({
+        type,
+        currentTarget: {
+          contains(node: Node | null) {
+            return node === child;
+          },
+        },
         relatedTarget: target === 'child' ? child : target === 'outside' ? outside : null,
       } as unknown as FocusEvent);
       flush();
@@ -53,7 +66,11 @@ test('correcting a disabled noise field keeps it available until its focused gro
     view.focus('focusin');
     view.edit({ [field]: '' });
     view.edit({ [field]: first });
-    assert.equal(view.read().showNoiseSettings, true, `${field}: the first valid character must not remove the input`);
+    assert.equal(
+      view.read().showNoiseSettings,
+      true,
+      `${field}: the first valid character must not remove the input`,
+    );
     view.edit({ [field]: complete });
     assert.equal(view.read().showNoiseSettings, true);
     assert.equal(view.draft.randomize, false, 'correction does not enable noise');
@@ -90,7 +107,11 @@ test('leaving for the noise checkbox preserves normal enabled and invalid-field 
   assert.equal(view.read().showNoiseSettings, true, 'an error remains reachable even without focus');
   view.focus('focusin');
   view.focus('focusout', 'outside');
-  assert.equal(view.read().showNoiseSettings, true, 'leaving an invalid field must not hide its correction controls');
+  assert.equal(
+    view.read().showNoiseSettings,
+    true,
+    'leaving an invalid field must not hide its correction controls',
+  );
   view.edit({ seed: '42' });
   assert.equal(view.read().showNoiseSettings, false);
 });
@@ -106,9 +127,13 @@ test('rendered pattern controls retain the enabled and validation-based visibili
   ] as const) {
     const form = createForm();
     Object.assign(form.pattern1, changes);
-    const html = render(Editor, { props: {
-      draft: form.pattern1, prefix: 'pattern1', errors: parseForm(form).errors,
-    } }).body;
+    const html = render(Editor, {
+      props: {
+        draft: form.pattern1,
+        prefix: 'pattern1',
+        errors: parseForm(form).errors,
+      },
+    }).body;
     assert.equal(html.includes('id="pattern1-seed"'), visible);
     assert.equal(html.includes('id="pattern1-noise"'), visible);
   }

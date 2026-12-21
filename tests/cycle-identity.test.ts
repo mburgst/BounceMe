@@ -8,10 +8,26 @@ import { defaultExportSettings } from '../src/lib/export';
 function noisySettings(pointCount = 256): GeneratorSettings {
   const settings = defaultSettings();
   Object.assign(settings, { pointCount, minimum: -255, maximum: 255, mix: true, delta: true });
-  Object.assign(settings.pattern1, { patternId: 'DenseFunction', phases: 1, phaseShift: -17.125,
-    startPercent: 13, endPercent: 87, randomize: true, randomPercent: 37.5, seed: -42 });
-  Object.assign(settings.pattern2, { patternId: 'MolarTooth', phases: 2, phaseShift: 45.125,
-    startPercent: 83, endPercent: 11, randomize: true, randomPercent: 21, seed: 2147483647 });
+  Object.assign(settings.pattern1, {
+    patternId: 'DenseFunction',
+    phases: 1,
+    phaseShift: -17.125,
+    startPercent: 13,
+    endPercent: 87,
+    randomize: true,
+    randomPercent: 37.5,
+    seed: -42,
+  });
+  Object.assign(settings.pattern2, {
+    patternId: 'MolarTooth',
+    phases: 2,
+    phaseShift: 45.125,
+    startPercent: 83,
+    endPercent: 11,
+    randomize: true,
+    randomPercent: 21,
+    seed: 2147483647,
+  });
   return settings;
 }
 
@@ -22,7 +38,11 @@ test('whole-cycle aliases reuse noisy mixed envelope and delta arrays without ch
   const settings = noisySettings();
   const initial = session.run(settings, binary);
   let transferred = prepareEngineResponse(1, initial);
-  for (const [first, second] of [[257, 514], [513, 770], [999937, 999938]]) {
+  for (const [first, second] of [
+    [257, 514],
+    [513, 770],
+    [999937, 999938],
+  ]) {
     settings.pattern1.phases = first!;
     settings.pattern2.phases = second!;
     const untouched = structuredClone(settings);
@@ -34,13 +54,21 @@ test('whole-cycle aliases reuse noisy mixed envelope and delta arrays without ch
 
     const next = session.run(settings, binary);
     assert.equal(next.generation, initial.generation);
-    assert.deepEqual(next.generation, generate(settings), 'The original cycle counts independently generate the same complete result.');
+    assert.deepEqual(
+      next.generation,
+      generate(settings),
+      'The original cycle counts independently generate the same complete result.',
+    );
     assert.deepEqual(next.exported.bytes, initial.exported.bytes);
     assert.deepEqual(settings, untouched);
     transferred = prepareEngineResponse(transferred.response.id + 1, next, transferred.state);
     assert.equal(transferred.response.snapshot.generation, null);
     assert.equal(transferred.response.generationId, 1);
-    assert.equal(transferred.transfer.length, 1, 'Only export bytes are transferred; the four waveform arrays are retained.');
+    assert.equal(
+      transferred.transfer.length,
+      1,
+      'Only export bytes are transferred; the four waveform arrays are retained.',
+    );
   }
 });
 
@@ -59,8 +87,12 @@ test('one-sample and maximum-count cycle endpoints reuse their complete generati
     assert.deepEqual(next.exported.bytes, initial.exported.bytes);
     assert.equal(settings.pattern1.phases, 999999);
     assert.equal(settings.pattern2.phases, 999999);
-    const bytes = [next.generation.values, next.generation.absoluteValues,
-      next.generation.pattern1Values, next.generation.pattern2Values].reduce((total, values) => total + values.byteLength, 0);
+    const bytes = [
+      next.generation.values,
+      next.generation.absoluteValues,
+      next.generation.pattern1Values,
+      next.generation.pattern2Values,
+    ].reduce((total, values) => total + values.byteLength, 0);
     assert.equal(bytes, pointCount === 1 ? 16 : 15999984);
   }
 });
@@ -84,11 +116,18 @@ test('sample-count and non-equivalent cycle changes still invalidate generation 
   assert.notEqual(changed.generation, resized.generation);
   assert.notDeepEqual(changed.generation.pattern1Values, resized.generation.pattern1Values);
   settings.pattern1.seed++;
-  assert.notEqual(session.run(settings, binary).generation, changed.generation, 'Active noise remains part of the identity.');
+  assert.notEqual(
+    session.run(settings, binary).generation,
+    changed.generation,
+    'Active noise remains part of the identity.',
+  );
 });
 
 test('invalid original cycles cannot reuse a matching remainder, including at equal output bounds', () => {
-  for (const [minimum, maximum] of [[0, 255], [-12, -12]]) {
+  for (const [minimum, maximum] of [
+    [0, 255],
+    [-12, -12],
+  ]) {
     const settings = noisySettings();
     Object.assign(settings, { minimum, maximum });
     settings.pattern1.phases = settings.pattern2.phases = 64;
@@ -99,7 +138,11 @@ test('invalid original cycles cannot reuse a matching remainder, including at eq
         const invalid = structuredClone(settings);
         invalid[name].phases = phases;
         if (phases === 1000000) {
-          assert.equal(generationSettingsKey(invalid), generationSettingsKey(settings), 'The invalid original value would otherwise share the cached residue 64.');
+          assert.equal(
+            generationSettingsKey(invalid),
+            generationSettingsKey(settings),
+            'The invalid original value would otherwise share the cached residue 64.',
+          );
         }
         assert.throws(() => session.run(invalid, binary), /phases/);
       }

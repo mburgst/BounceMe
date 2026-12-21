@@ -35,7 +35,7 @@ function exactPhase(shift: number, count: number, residue: number): [bigint, big
 }
 
 function axisPosition([numerator, denominator]: [bigint, bigint]): [bigint, boolean] {
-  return [8n * numerator / (45n * denominator), (8n * numerator) % (45n * denominator) === 0n];
+  return [(8n * numerator) / (45n * denominator), (8n * numerator) % (45n * denominator) === 0n];
 }
 
 function square(phaseShift: number, pointCount: number, phases = 1) {
@@ -57,7 +57,7 @@ test('normalization preserves a nonzero negative wrap side and exact signed-zero
   }
   assert.equal(normalizePhase(Number.MIN_VALUE), Number.MIN_VALUE);
   for (let index = 0; index < 32; index++) {
-    const boundary = index * 45 / 8 - 180;
+    const boundary = (index * 45) / 8 - 180;
     for (const shift of [neighbor(boundary, -1), boundary, neighbor(boundary, 1)]) {
       assert.deepEqual(axisPosition(ratio(normalizePhase(shift))), axisPosition(exactPhase(shift, 1, 0)));
     }
@@ -94,15 +94,18 @@ test('sampled Square and Sawtooth preserve the side of wrap and branch boundarie
 test('both neighbors and exact positions of all 32 harmonic axes retain their binary-rational provenance', () => {
   let checked = 0;
   for (let axis = 0; axis < 32; axis++) {
-    const position = axis * 45 / 8;
+    const position = (axis * 45) / 8;
     for (const shift of [neighbor(position, -1), position, neighbor(position, 1)]) {
       for (const count of [1, 2, 3, 4, 7, 32, 257]) {
         const phaseAt = createPhaseSampler(shift, count);
         for (let residue = 0; residue < count; residue++) {
           const actual = phaseAt(residue);
           assert.ok(actual >= 0 && actual < 180);
-          assert.deepEqual(axisPosition(ratio(actual)), axisPosition(exactPhase(shift, count, residue)),
-            `phase ${shift}, count ${count}, residue ${residue}`);
+          assert.deepEqual(
+            axisPosition(ratio(actual)),
+            axisPosition(exactPhase(shift, count, residue)),
+            `phase ${shift}, count ${count}, residue ${residue}`,
+          );
           assert.equal(phaseAt(residue), actual, 'Cached phase classification is stable.');
           checked++;
         }
@@ -113,8 +116,16 @@ test('both neighbors and exact positions of all 32 harmonic axes retain their bi
 });
 
 test('signed subnormal and extreme finite shifts retain their exact cycle placement', () => {
-  for (const shift of [Number.MIN_VALUE, -Number.MIN_VALUE, 1e-320, -1e-320,
-    1e-14, -1e-14, Number.MAX_VALUE, -Number.MAX_VALUE]) {
+  for (const shift of [
+    Number.MIN_VALUE,
+    -Number.MIN_VALUE,
+    1e-320,
+    -1e-320,
+    1e-14,
+    -1e-14,
+    Number.MAX_VALUE,
+    -Number.MAX_VALUE,
+  ]) {
     for (const count of [1, 4, 7, 257]) {
       const phaseAt = createPhaseSampler(shift, count);
       for (let residue = 0; residue < count; residue++) {
@@ -138,7 +149,7 @@ test('ordinary off-axis phases retain the existing floating evaluation', () => {
     for (const count of [7, 17, 257]) {
       const phaseAt = createPhaseSampler(shift, count);
       for (let residue = 0; residue < count; residue++) {
-        const existing = normalizePhase(normalizePhase(shift) + 180 * residue / count);
+        const existing = normalizePhase(normalizePhase(shift) + (180 * residue) / count);
         assert.equal(phaseAt(residue), existing);
       }
     }

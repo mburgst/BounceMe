@@ -14,17 +14,21 @@ type Crossing = { lower: number; direction: -1 | 1; index: number; tie: boolean 
 /** Eligibility comes from the formula and phase, never from a rounded raw value alone. */
 function exactScope(id: string): Scope | undefined {
   switch (id) {
-    case 'Square': return 'square';
+    case 'Square':
+      return 'square';
     case 'SinusLo':
-    case 'SinusHi': return 'half-period';
+    case 'SinusHi':
+      return 'half-period';
     case 'SinusComplete':
     case 'RisingWaves':
     case 'Whatever':
     case 'SunglassesOrBra':
     case 'IvoryTowerWithMoat':
     case 'Triangle':
-    case 'Sawtooth': return 'quadrants';
-    default: return undefined;
+    case 'Sawtooth':
+      return 'quadrants';
+    default:
+      return undefined;
   }
 }
 
@@ -35,8 +39,7 @@ function evenTie(lower: number): number {
 function roundIntegerRatio(numerator: number, denominator: number): number {
   const lower = Math.floor(numerator / denominator);
   const twiceRemainder = 2 * (numerator - lower * denominator);
-  const rounded = twiceRemainder < denominator ? lower
-    : twiceRemainder > denominator ? lower + 1 : evenTie(lower);
+  const rounded = twiceRemainder < denominator ? lower : twiceRemainder > denominator ? lower + 1 : evenTie(lower);
   return rounded === 0 ? 0 : rounded;
 }
 
@@ -103,11 +106,11 @@ class ExactLine {
   }
 
   private asFraction(): FractionLine {
-    return this.fractional ??= {
+    return (this.fractional ??= {
       base: BigInt(this.integer!.base),
       slope: BigInt(this.integer!.slope),
       denominator: BigInt(this.integer!.denominator),
-    };
+    });
   }
 
   round(index: number, approximation: number): number {
@@ -125,15 +128,22 @@ class ExactLine {
       }
       const direction = slope < 0n ? -1 : 1;
       let rate = 2n * slope;
-      if (direction < 0) { rate = -rate; offset = -offset; }
+      if (direction < 0) {
+        rate = -rate;
+        offset = -offset;
+      }
       let boundary = offset / rate;
       let remainder = offset % rate;
-      if (remainder < 0n) { boundary--; remainder += rate; }
+      if (remainder < 0n) {
+        boundary--;
+        remainder += rate;
+      }
       // Cache the exact crossing of this half integer. Dense decimal-envelope
       // candidates then compare ordinary sample indices, without BigInt work
       // on every sample. Each line holds at most one crossing.
       this.crossing = {
-        lower, direction,
+        lower,
+        direction,
         index: boundary < 0n ? -1 : boundary > BigInt(this.lastIndex) ? this.lastIndex + 1 : Number(boundary),
         tie: remainder === 0n,
       };
@@ -166,25 +176,32 @@ export class ExactUnitScale implements ExactRounding {
     this.integerEndpoints = Number.isInteger(pattern.startPercent) && Number.isInteger(pattern.endPercent);
   }
 
-  get available(): boolean { return this.sign !== undefined; }
+  get available(): boolean {
+    return this.sign !== undefined;
+  }
 
   select(index: number, phase: number, raw: number): void {
     this.index = index;
     // Nonnegative envelope endpoints prove these zeros without relying on an
     // interpolated value that might have rounded or underflowed to zero. Noise
     // is also annihilated; symmetric raw bounds then map to the exact midpoint.
-    if (this.zeroAmplitudeMidpoint && (index === 0 || this.output.pointCount === 1
-      ? this.pattern.startPercent === 0
-      : index === this.output.pointCount - 1 ? this.pattern.endPercent === 0
-        : this.pattern.startPercent === 0 && this.pattern.endPercent === 0)) {
+    if (
+      this.zeroAmplitudeMidpoint &&
+      (index === 0 || this.output.pointCount === 1
+        ? this.pattern.startPercent === 0
+        : index === this.output.pointCount - 1
+          ? this.pattern.endPercent === 0
+          : this.pattern.startPercent === 0 && this.pattern.endPercent === 0)
+    ) {
       this.sign = 0;
       return;
     }
-    const exactPhase = this.scope === 'square'
-      || (this.scope === 'half-period' && (phase === 0 || phase === 90))
-      || (this.scope === 'quadrants' && (phase === 0 || phase === 45 || phase === 90 || phase === 135));
-    this.sign = exactPhase && (raw === -1 || raw === 0 || raw === 1)
-      ? (this.inverted ? -raw : raw) as RawSign : undefined;
+    const exactPhase =
+      this.scope === 'square' ||
+      (this.scope === 'half-period' && (phase === 0 || phase === 90)) ||
+      (this.scope === 'quadrants' && (phase === 0 || phase === 45 || phase === 90 || phase === 135));
+    this.sign =
+      exactPhase && (raw === -1 || raw === 0 || raw === 1) ? ((this.inverted ? -raw : raw) as RawSign) : undefined;
   }
 
   line(): ExactLine {
@@ -228,30 +245,41 @@ export class ExactUnitScale implements ExactRounding {
     return line;
   }
 
-  round(approximation: number): number { return this.line().round(this.index, approximation); }
+  round(approximation: number): number {
+    return this.line().round(this.index, approximation);
+  }
 }
 
 export function createExactUnitScale(
-  pattern: PatternSettings, output: GeneratorSettings, inverted: boolean, symmetricRawBounds = false,
+  pattern: PatternSettings,
+  output: GeneratorSettings,
+  inverted: boolean,
+  symmetricRawBounds = false,
 ): ExactUnitScale | undefined {
   const scope = !pattern.randomize || pattern.randomPercent === 0 ? exactScope(pattern.patternId) : undefined;
-  const zeroAmplitudeMidpoint = symmetricRawBounds
-    && (pattern.startPercent === 0 || (output.pointCount > 1 && pattern.endPercent === 0));
+  const zeroAmplitudeMidpoint =
+    symmetricRawBounds && (pattern.startPercent === 0 || (output.pointCount > 1 && pattern.endPercent === 0));
   return scope || zeroAmplitudeMidpoint
-    ? new ExactUnitScale(scope ?? 'midpoint', pattern, output, inverted, zeroAmplitudeMidpoint) : undefined;
+    ? new ExactUnitScale(scope ?? 'midpoint', pattern, output, inverted, zeroAmplitudeMidpoint)
+    : undefined;
 }
 
 /** At most nine exact expressions, one for each pair of qualified raw signs. */
 export class ExactMix implements ExactRounding {
   private readonly lines: (ExactLine | undefined)[] = new Array(9);
 
-  constructor(private readonly first: ExactUnitScale, private readonly second: ExactUnitScale) {}
+  constructor(
+    private readonly first: ExactUnitScale,
+    private readonly second: ExactUnitScale,
+  ) {}
 
-  get available(): boolean { return this.first.available && this.second.available; }
+  get available(): boolean {
+    return this.first.available && this.second.available;
+  }
 
   round(approximation: number): number {
     const key = (this.first.sign! + 1) * 3 + this.second.sign! + 1;
-    const line = this.lines[key] ??= ExactLine.average(this.first.line(), this.second.line());
+    const line = (this.lines[key] ??= ExactLine.average(this.first.line(), this.second.line()));
     return line.round(this.first.index, approximation);
   }
 }

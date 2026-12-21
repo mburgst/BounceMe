@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { compile } from 'svelte/compiler';
 
 // Keep the pinned Svelte compiler's private test runtime in one place.
-export const { effect_root, flush, proxy } = await import(import.meta.resolve('svelte/internal/client')) as {
+export const { effect_root, flush, proxy } = (await import(import.meta.resolve('svelte/internal/client'))) as {
   effect_root(callback: () => void): () => void;
   flush(): void;
   proxy<T extends object>(value: T): T;
@@ -24,8 +24,10 @@ function moduleUrl(url: URL, source: string, generate: 'client' | 'server'): str
   }
 
   const compiled = compile(source, { filename: fileURLToPath(url), generate, dev: false });
-  const code = compiled.js.code.replace(/\b(from|import) (['"])([^'"]+)\2/g,
-    (_, keyword: string, _quote: string, specifier: string) => keyword + ' ' + JSON.stringify(resolve(specifier)));
+  const code = compiled.js.code.replace(
+    /\b(from|import) (['"])([^'"]+)\2/g,
+    (_, keyword: string, _quote: string, specifier: string) => keyword + ' ' + JSON.stringify(resolve(specifier)),
+  );
   return 'data:text/javascript;base64,' + Buffer.from(code).toString('base64');
 }
 

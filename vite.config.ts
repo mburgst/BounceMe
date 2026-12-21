@@ -5,5 +5,5 @@ export default defineConfig({
   plugins: [svelte()],
   base: './',
   build: { target: 'es2022' },
-  worker: { format: 'es' }
+  worker: { format: 'es' },
 });

@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isWholeDecimalInput, parseDecimalInput, sliderInputValue, sliderPosition, stepDecimalInput } from '../src/components/number-input';
+import {
+  isWholeDecimalInput,
+  parseDecimalInput,
+  sliderInputValue,
+  sliderPosition,
+  stepDecimalInput,
+} from '../src/components/number-input';
 
 test('typing, keyboard stepping and slider input reject the same nondecimal syntax', () => {
   for (const raw of ['', ' ', '+', '-', '.', '1e', '1e+', '1e-', '0x10', '0b10', '0o10', '1,000', '1,5', '12px']) {
@@ -34,8 +40,17 @@ test('keyboard steps preserve decimal precision and respect field bounds', () =>
 });
 
 test('phase projection wraps equivalent values while keeping precise field text untouched', () => {
-  for (const [raw, expected] of [['-45', 135], ['225', 45], ['180', 0], ['-360', 0], ['405.25', 45.25],
-    ['45.123456789', 45.123456789], ['180.1', 0.1], ['359.9', 179.9], ['-0.1', 179.9]] as const) {
+  for (const [raw, expected] of [
+    ['-45', 135],
+    ['225', 45],
+    ['180', 0],
+    ['-360', 0],
+    ['405.25', 45.25],
+    ['45.123456789', 45.123456789],
+    ['180.1', 0.1],
+    ['359.9', 179.9],
+    ['-0.1', 179.9],
+  ] as const) {
     assert.equal(sliderPosition(raw, 0, 180, true), expected, raw);
   }
   assert.equal(sliderPosition('-45', 0, 100), 0);
@@ -53,8 +68,14 @@ test('actual slider interaction snaps to the configured resolution and wraps at 
 });
 
 test('whole-number fields reject decimal fractions hidden by floating-point rounding', () => {
-  for (const raw of ['1.0000000000000001', '999999.00000000001', '2147483647.00000001',
-    '-2147483648.00000001', '1.5', '1e-400']) {
+  for (const raw of [
+    '1.0000000000000001',
+    '999999.00000000001',
+    '2147483647.00000001',
+    '-2147483648.00000001',
+    '1.5',
+    '1e-400',
+  ]) {
     assert.equal(isWholeDecimalInput(raw), false, raw);
     assert.equal(stepDecimalInput(raw, 1, -2147483648, 2147483647, true), undefined, raw);
   }

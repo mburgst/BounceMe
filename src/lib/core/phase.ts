@@ -47,8 +47,8 @@ function binaryRatio(value: number): { numerator: bigint; denominator: bigint } 
 function ratioToNumber(numerator: bigint, denominator: bigint): number {
   if (numerator === 0n) return 0;
   let exponent = numerator.toString(2).length - denominator.toString(2).length;
-  if (exponent >= 0 ? numerator < denominator << BigInt(exponent)
-    : numerator << BigInt(-exponent) < denominator) exponent--;
+  if (exponent >= 0 ? numerator < denominator << BigInt(exponent) : numerator << BigInt(-exponent) < denominator)
+    exponent--;
   const shift = Math.min(1074, 52 - exponent);
   const scaled = numerator << BigInt(shift);
   let significand = scaled / denominator;
@@ -81,7 +81,7 @@ export function createPhaseSampler(phaseShift: number, pointCount: number): (cyc
   const candidateDistance = 8 * Number.EPSILON * 360;
 
   return (cycleNumerator: number): number => {
-    const phase = normalizePhase(shift + period * cycleNumerator / pointCount);
+    const phase = normalizePhase(shift + (period * cycleNumerator) / pointCount);
     const axisIndex = Math.round(phase / axisStep);
     const axis = axisIndex * axisStep;
     if (Math.abs(phase - axis) > candidateDistance) return phase;
@@ -113,9 +113,12 @@ export function createPhaseSampler(phaseShift: number, pointCount: number): (cyc
       // Some exact positions cannot be represented without landing on an axis.
       // Keep their proven side; exact axes themselves were handled above.
       if (circularSide(result, axis) !== side) {
-        result = axisIndex === 0 || axisIndex === axisCount
-          ? side < 0 ? belowPeriod : Number.MIN_VALUE
-          : adjacent(axis, side);
+        result =
+          axisIndex === 0 || axisIndex === axisCount
+            ? side < 0
+              ? belowPeriod
+              : Number.MIN_VALUE
+            : adjacent(axis, side);
       }
     }
     // N <= 999999 makes distinct cycle residues at least 180/999999 apart.

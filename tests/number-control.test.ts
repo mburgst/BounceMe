@@ -10,7 +10,9 @@ interface ControlScript {
 }
 
 const componentUrl = new URL('../src/components/NumberControl.svelte', import.meta.url);
-const ControlLogic = await clientScript<ControlScript>(componentUrl, `
+const ControlLogic = await clientScript<ControlScript>(
+  componentUrl,
+  `
   export function testRead() { return { value, sliderValue }; }
   export function testKey(key: string, shiftKey = false, slider = true) {
     let prevented = false;
@@ -19,14 +21,22 @@ const ControlLogic = await clientScript<ControlScript>(componentUrl, `
     else stepValue(event);
     return prevented;
   }
-`);
+`,
+);
 
 function phaseControl(value: string) {
   let component!: ControlScript;
   const stop = effect_root(() => {
     component = ControlLogic(undefined, {
-      id: 'phase', label: 'Phase shift', value, slider: true,
-      sliderMin: 0, sliderMax: 180, wrapPhase: true, step: 0.5, integer: false,
+      id: 'phase',
+      label: 'Phase shift',
+      value,
+      slider: true,
+      sliderMin: 0,
+      sliderMax: 180,
+      wrapPhase: true,
+      step: 0.5,
+      integer: false,
     });
   });
   flush();
@@ -56,7 +66,9 @@ test('phase slider keyboard wrapping keeps canonical decimal steps on either sid
       assert.equal(control.key(key!), true);
       assert.equal(control.read().value, expected, `${raw} / ${key}`);
       assert.equal(control.read().sliderValue, Number(expected));
-    } finally { control.destroy(); }
+    } finally {
+      control.destroy();
+    }
   }
 });
 
@@ -66,7 +78,9 @@ test('phase projection preserves typed precision, subnormals and the core bounda
     try {
       assert.equal(control.read().value, raw);
       assert.equal(control.read().sliderValue, normalizePhase(Number(raw)), raw);
-    } finally { control.destroy(); }
+    } finally {
+      control.destroy();
+    }
   }
   for (const [raw, projected, stepped] of [
     ['45.123456789', 45.123456789, '45.623456789'],
@@ -79,13 +93,17 @@ test('phase projection preserves typed precision, subnormals and the core bounda
       assert.equal(control.read().sliderValue, projected);
       control.key('ArrowRight');
       assert.equal(control.read().value, stepped);
-    } finally { control.destroy(); }
+    } finally {
+      control.destroy();
+    }
   }
   const adjacent = phaseControl('180.00000000000003');
   try {
     assert.equal(adjacent.read().value, '180.00000000000003');
     assert.ok(adjacent.read().sliderValue > 0 && adjacent.read().sliderValue < 180);
-  } finally { adjacent.destroy(); }
+  } finally {
+    adjacent.destroy();
+  }
 });
 
 test('phase keyboard modifiers, endpoint wrapping and unwrapped text-field editing remain consistent', () => {
@@ -101,22 +119,38 @@ test('phase keyboard modifiers, endpoint wrapping and unwrapped text-field editi
     assert.equal(control.read().value, '179.5');
     control.key('End');
     assert.equal(control.read().value, '0');
-  } finally { control.destroy(); }
+  } finally {
+    control.destroy();
+  }
   const field = phaseControl('359.9');
   try {
     field.key('ArrowUp', false, false);
     assert.equal(field.read().value, '360.4', 'the number field retains unwrapped phase units');
     assert.equal(field.read().sliderValue, 0.4);
-  } finally { field.destroy(); }
+  } finally {
+    field.destroy();
+  }
 });
 
 test('percentage controls describe the unit for both inputs without replacing their labels', async () => {
   const Control = await serverComponent(componentUrl);
-  for (const [id, label] of [['start', 'Start amplitude'], ['end', 'End amplitude'], ['noise', 'Noise amount']]) {
-    const html = render(Control, { props: {
-      id, label, value: '50', slider: true, integer: false, unit: '%',
-      help: 'Existing help.', error: 'Existing error.',
-    } }).body;
+  for (const [id, label] of [
+    ['start', 'Start amplitude'],
+    ['end', 'End amplitude'],
+    ['noise', 'Noise amount'],
+  ]) {
+    const html = render(Control, {
+      props: {
+        id,
+        label,
+        value: '50',
+        slider: true,
+        integer: false,
+        unit: '%',
+        help: 'Existing help.',
+        error: 'Existing error.',
+      },
+    }).body;
     const inputs = html.match(/<input\b[^>]*>/g)!;
     assert.equal(inputs.length, 2);
     for (const input of inputs) {

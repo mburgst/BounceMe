@@ -10,24 +10,40 @@ const random = () => {
   return state / 4294967296;
 };
 const extremeShifts = [
-  Number.MAX_VALUE, -Number.MAX_VALUE, Number.MIN_VALUE, -Number.MIN_VALUE,
-  1e300, -1e300, 179.99999999999997, -179.99999999999997, 45, 90, 135,
+  Number.MAX_VALUE,
+  -Number.MAX_VALUE,
+  Number.MIN_VALUE,
+  -Number.MIN_VALUE,
+  1e300,
+  -1e300,
+  179.99999999999997,
+  -179.99999999999997,
+  45,
+  90,
+  135,
 ];
 let scenarioCount = 0;
 for (const pattern of patterns) {
   for (let scenario = 0; scenario < 24; scenario++) {
     const settings = defaultSettings();
     Object.assign(settings, {
-      pointCount: 1 + Math.floor(random() * 83), minimum: -999999, maximum: 999999,
-      mix: scenario % 2 === 0, delta: scenario % 3 === 0, activePattern: scenario % 2,
+      pointCount: 1 + Math.floor(random() * 83),
+      minimum: -999999,
+      maximum: 999999,
+      mix: scenario % 2 === 0,
+      delta: scenario % 3 === 0,
+      activePattern: scenario % 2,
     });
     Object.assign(settings.pattern1, {
       patternId: pattern.id,
       phases: scenario % 4 === 0 ? 0 : Math.floor(random() * 1e6),
       phaseShift: extremeShifts[scenario % extremeShifts.length],
-      startPercent: random() * 100, endPercent: random() * 100,
-      randomize: true, randomPercent: random() * 100,
-      seed: (random() * 4294967296) | 0, invert: scenario % 2 === 0,
+      startPercent: random() * 100,
+      endPercent: random() * 100,
+      randomize: true,
+      randomPercent: random() * 100,
+      seed: (random() * 4294967296) | 0,
+      invert: scenario % 2 === 0,
     });
     settings.pattern2 = {
       ...settings.pattern1,
@@ -60,6 +76,7 @@ const report = {
     'Mixing and selected-pattern output',
     'Exact delta reconstruction of integer absolute samples within the output range',
   ],
-  limits: 'A deterministic supplemental audit, not a proof of all possible parameter combinations. The regular core suite separately covers exact maximum counts and fixed reference vectors.',
+  limits:
+    'A deterministic supplemental audit, not a proof of all possible parameter combinations. The regular core suite separately covers exact maximum counts and fixed reference vectors.',
 };
 console.log(JSON.stringify(report, null, 2));

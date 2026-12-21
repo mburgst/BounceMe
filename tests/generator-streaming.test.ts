@@ -4,10 +4,14 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { generate, type GenerationResult, type GeneratorSettings } from '../src/lib/core';
 
-interface GoldenCase { name: string; settings: GeneratorSettings; sha256: string }
-const fixture = JSON.parse(readFileSync(
-  new URL('./reference/generator-streaming-reference.json', import.meta.url), 'utf8',
-)) as { sourceVersion: string; sourceCommit: string; cases: GoldenCase[] };
+interface GoldenCase {
+  name: string;
+  settings: GeneratorSettings;
+  sha256: string;
+}
+const fixture = JSON.parse(
+  readFileSync(new URL('./reference/generator-streaming-reference.json', import.meta.url), 'utf8'),
+) as { sourceVersion: string; sourceCommit: string; cases: GoldenCase[] };
 
 function digest(result: GenerationResult): string {
   const hash = createHash('sha256');

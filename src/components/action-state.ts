@@ -9,7 +9,9 @@ export function createActionTracker(): { begin(): () => boolean; invalidate(): v
       current = action;
       return () => current === action;
     },
-    invalidate() { current = undefined; },
+    invalidate() {
+      current = undefined;
+    },
   };
 }
 

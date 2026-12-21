@@ -17,8 +17,10 @@ const fixtures = [
   ['int8', [-128, -127, -1, 0, 1, 126, 127]],
   ['uint16', [0, 1, 255, 256, 32767, 32768, 65534, 65535]],
   ['int16', [-32768, -32767, -129, -128, -1, 0, 1, 127, 128, 32766, 32767]],
-  ['int32', [-2147483648, -2147483647, -999999, -65536, -32768, -1, 0,
-    1, 32768, 65536, 999999, 2147483646, 2147483647]],
+  [
+    'int32',
+    [-2147483648, -2147483647, -999999, -65536, -32768, -1, 0, 1, 32768, 65536, 999999, 2147483646, 2147483647],
+  ],
 ];
 const compilers = [
   { id: 'c', executable: process.env.BOUNCEME_CC || 'gcc', standard: 'c99' },
@@ -28,7 +30,8 @@ const directory = mkdtempSync(join(tmpdir(), 'bounceme-native-export-'));
 const reportPath = fileURLToPath(new URL('./native-export-audit.local.json', import.meta.url));
 const report = {
   date: new Date().toISOString().slice(0, 10),
-  scope: 'Compile and execute C/C++ exports and execute JavaScript exports; compare every value with independent boundary fixtures.',
+  scope:
+    'Compile and execute C/C++ exports and execute JavaScript exports; compare every value with independent boundary fixtures.',
   status: 'running',
   compilerVersions: {},
   compilerFlags: ['-pedantic', '-Wall', '-Wextra', '-Werror'],
@@ -62,7 +65,9 @@ try {
   for (const [elementType, values] of fixtures) {
     for (const numberBase of ['decimal', 'hex']) {
       const source = exportData(values, { format: 'c', elementType, numberBase }).text;
-      const harness = source + '\n#include <stdio.h>\n#include <inttypes.h>\n' +
+      const harness =
+        source +
+        '\n#include <stdio.h>\n#include <inttypes.h>\n' +
         'int main(void) {\n' +
         '    for (size_t i = 0; i < sizeof sineTable / sizeof sineTable[0]; i++) {\n' +
         '        printf("%" PRId32 "\\n", (int32_t)sineTable[i]);\n' +
@@ -72,19 +77,38 @@ try {
       const executablePath = join(directory, process.platform === 'win32' ? 'table.exe' : 'table');
       writeFileSync(sourcePath, harness);
       for (const compiler of compilers) {
-        const result = { language: compiler.id, standard: compiler.standard, elementType,
-          numberBase, count: values.length, compiled: false, executed: false, passed: false };
+        const result = {
+          language: compiler.id,
+          standard: compiler.standard,
+          elementType,
+          numberBase,
+          count: values.length,
+          compiled: false,
+          executed: false,
+          passed: false,
+        };
         report.cases.push(result);
-        execute(compiler.executable, [`-std=${compiler.standard}`, ...report.compilerFlags,
-          sourcePath, '-o', executablePath]);
+        execute(compiler.executable, [
+          `-std=${compiler.standard}`,
+          ...report.compilerFlags,
+          sourcePath,
+          '-o',
+          executablePath,
+        ]);
         result.compiled = true;
         const actual = execute(executablePath, []).trim().split(/\r?\n/).map(Number);
         result.executed = true;
         assert.deepEqual(actual, values, `${compiler.id}/${elementType}/${numberBase}`);
         result.passed = true;
       }
-      const result = { language: 'javascript', elementType, numberBase,
-        count: values.length, executed: false, passed: false };
+      const result = {
+        language: 'javascript',
+        elementType,
+        numberBase,
+        count: values.length,
+        executed: false,
+        passed: false,
+      };
       report.cases.push(result);
       const javascript = exportData(values, { format: 'javascript', elementType, numberBase }).text;
       const actual = new Function(javascript + '\nreturn sineTable;')();
@@ -103,7 +127,16 @@ try {
   writeFileSync(reportPath, JSON.stringify(report, null, 2) + '\n');
 }
 
-console.log(JSON.stringify({ status: report.status,
-  cAndCppCases: report.cases.filter(item => item.language !== 'javascript' && item.passed).length,
-  javascriptCases: report.cases.filter(item => item.language === 'javascript' && item.passed).length,
-  report: reportPath, error: report.error }, null, 2));
+console.log(
+  JSON.stringify(
+    {
+      status: report.status,
+      cAndCppCases: report.cases.filter(item => item.language !== 'javascript' && item.passed).length,
+      javascriptCases: report.cases.filter(item => item.language === 'javascript' && item.passed).length,
+      report: reportPath,
+      error: report.error,
+    },
+    null,
+    2,
+  ),
+);
