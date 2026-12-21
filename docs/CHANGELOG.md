@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.14 — December 21, 2026
+
+- Transfer only changed waveform arrays from the worker. Switching delta mode now sends one array instead of four and changing the active pattern sends two.
+- Check the base generation on incremental updates and restart with a full result if the worker and the page lose synchronization.
+
 ## 2.0.13 — December 21, 2026
 
 - Separate export settings and range validation from file encoding. Move waveform analysis and the user guide into dedicated modules.

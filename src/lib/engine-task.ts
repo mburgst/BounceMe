@@ -33,14 +33,20 @@ export interface EngineRequest {
   exportSettings: ExportSettings;
 }
 
-/** Full text is omitted; a null generation reuses the last delivered arrays. */
+/** Full text is omitted; a null generation reuses the last delivery, optionally with a patch. */
 export type EngineTransportSnapshot = Omit<EngineSnapshot, 'generation' | 'exported'> & {
   generation: GenerationResult | null;
   exported: Omit<ExportResult, 'text'>;
 };
 
 export type EngineResponse =
-  | { id: number; ok: true; generationId: number; snapshot: EngineTransportSnapshot }
+  | {
+      id: number;
+      ok: true;
+      generationId: number;
+      snapshot: EngineTransportSnapshot;
+      patch?: { baseId: number; changes: Partial<GenerationResult> };
+    }
   | { id: number; ok: false; error: string };
 
 /** Canonicalize only settings that cannot affect either generated pattern. */

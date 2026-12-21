@@ -83,7 +83,13 @@ export function createEngine(
         if (!Number.isSafeInteger(data.generationId) || data.generationId < 1 || !data.snapshot) {
           throw new Error('Invalid worker generation identifier.');
         }
-        const generation = data.snapshot.generation;
+        let generation = data.snapshot.generation;
+        if (data.patch) {
+          if (!received || generation !== null || data.patch.baseId !== received.generationId) {
+            throw new Error('The worker update references a stale generation.');
+          }
+          generation = { ...received.generation, ...data.patch.changes };
+        }
         if (generation === null) {
           if (!received || received.generationId !== data.generationId || received.key !== current.key) {
             throw new Error('The worker referenced a missing or mismatched generation.');

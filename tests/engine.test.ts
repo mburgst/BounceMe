@@ -518,3 +518,55 @@ test('cancel leaves a completed worker and its UI generation cache intact', asyn
   engine.destroy();
   engine.cancel();
 });
+
+test('delta and tab updates transfer only changed arrays and preserve the cached previews', async () => {
+  const { engine, workers } = harness();
+  const session = new EngineSession();
+  const settings = { ...defaultSettings(), pointCount: 8193 };
+  const options = { ...defaultExportSettings(), format: 'binary' as const };
+  const initial = engine.update(settings, options);
+  const original = deliver(workers[0]!, session);
+  const first = await initial;
+  const preserved = structuredClone(first.generation);
+
+  settings.delta = true;
+  const toggled = engine.update(settings, options);
+  const delta = deliver(workers[0]!, session, original.state);
+  const second = await toggled;
+  assert.equal(delta.buffers.length, 2, 'one changed array and the exported bytes');
+  assert.equal(delta.response.patch?.changes.values?.byteLength, settings.pointCount * 4);
+  assert.equal(second.generation.absoluteValues, first.generation.absoluteValues);
+  assert.equal(second.generation.pattern1Values, first.generation.pattern1Values);
+  assert.deepEqual(second.generation, new EngineSession().run(settings, options).generation);
+  settings.activePattern = 1;
+  const switched = engine.update(settings, options);
+  const tab = deliver(workers[0]!, session, delta.state);
+  const third = await switched;
+  assert.equal(tab.buffers.length, 3, 'two changed arrays and the exported bytes');
+  assert.equal(third.generation.pattern2Values, first.generation.pattern2Values);
+  assert.deepEqual(third.generation, new EngineSession().run(settings, options).generation);
+  assert.deepEqual(first.generation, preserved);
+  engine.destroy();
+});
+
+test('refuse a stale incremental reply and recover with a full generation', async () => {
+  const { engine, workers } = harness();
+  const session = new EngineSession();
+  const settings = defaultSettings();
+  const options = defaultExportSettings();
+  const initial = engine.update(settings, options);
+  const original = deliver(workers[0]!, session);
+  await initial;
+  settings.delta = true;
+  const pending = engine.update(settings, options);
+  const reply = prepareEngineResponse(2, session.run(settings, options), original.state).response;
+  assert.ok(reply.patch);
+  reply.patch.baseId++;
+  workers[0]!.send(reply);
+  await assert.rejects(pending, /stale generation/);
+  assert.ok(workers[0]!.terminated);
+  const retry = engine.update(settings, options);
+  const recovered = deliver(workers[1]!, new EngineSession());
+  assert.deepEqual((await retry).generation, recovered.snapshot.generation);
+  engine.destroy();
+});

@@ -43,7 +43,8 @@ test('delta, tab and mix transitions agree with fresh calculations and preserve 
       transfer = prepareEngineResponse(id, next, transfer.state);
       const response = structuredClone(transfer.response, { transfer: transfer.transfer });
       assert.equal(response.generationId, id);
-      assert.deepEqual(response.snapshot.generation, expected);
+      const restored = response.patch ? { ...original, ...response.patch.changes } : response.snapshot.generation;
+      assert.deepEqual(restored, expected);
       previous = next;
     }
   }

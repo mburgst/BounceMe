@@ -23,23 +23,27 @@ export function prepareEngineResponse(
 } {
   const changed = !previous || previous.generation !== snapshot.generation;
   const generationId = changed ? (previous?.generationId ?? 0) + 1 : previous.generationId;
-  const generation = changed
-    ? {
-        ...snapshot.generation,
-        values: snapshot.generation.values.slice(),
-        absoluteValues: snapshot.generation.absoluteValues.slice(),
-        pattern1Values: snapshot.generation.pattern1Values.slice(),
-        pattern2Values: snapshot.generation.pattern2Values.slice(),
-      }
-    : null;
-  const transfer: ArrayBuffer[] = generation
-    ? [
-        generation.values.buffer,
-        generation.absoluteValues.buffer,
-        generation.pattern1Values.buffer,
-        generation.pattern2Values.buffer,
-      ]
-    : [];
+  const transfer: ArrayBuffer[] = [];
+  let generation: GenerationResult | null = null;
+  let patch;
+  if (changed) {
+    // EngineSession never mutates a published array. Identity is sufficient to
+    // reuse it on the receiving side, even after an intervening failed export.
+    const next = snapshot.generation;
+    const changes: Partial<GenerationResult> = { startValue: next.startValue };
+    const fields = ['values', 'absoluteValues', 'pattern1Values', 'pattern2Values'] as const;
+    for (const key of fields) {
+      if (next[key] === previous?.generation[key]) continue;
+      const copy = next[key].slice();
+      changes[key] = copy;
+      transfer.push(copy.buffer);
+    }
+    if (previous && transfer.length < fields.length) {
+      patch = { baseId: previous.generationId, changes };
+    } else {
+      generation = changes as GenerationResult;
+    }
+  }
   // exportData creates an independent ArrayBuffer, never a shared buffer.
   transfer.push(snapshot.exported.bytes.buffer as ArrayBuffer);
   // The transferred bytes already contain the complete text export. Only the
@@ -47,7 +51,7 @@ export function prepareEngineResponse(
   const { bytes, fileExtension, mimeType, actualElementType, isBinary } = snapshot.exported;
   const exported = { bytes, fileExtension, mimeType, actualElementType, isBinary };
   return {
-    response: { id, ok: true, generationId, snapshot: { ...snapshot, generation, exported } },
+    response: { id, ok: true, generationId, patch, snapshot: { ...snapshot, generation, exported } },
     transfer,
     state: { generation: snapshot.generation, generationId },
   };
