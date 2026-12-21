@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 2.0.11 — December 21, 2026
 
 - Generate GitHub release notes from the matching version in this changelog and link to documentation at the tagged commit.
+- Preview the release notes locally before tagging with the command in the [release guide](../README.md#publishing-a-release).
 
 ## 2.0.10 — December 21, 2026
 
