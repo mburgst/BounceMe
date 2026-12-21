@@ -4,9 +4,15 @@ import { readFile } from 'node:fs/promises';
 
 const formats = ['csv', 'kick', 'turbo', 'acme', 'dasm', 'masm', 'c', 'java', 'javascript', 'binary'];
 
-async function download(page) {
+async function download(page, label) {
   const button = page.getByRole('button', { name: 'Download', exact: true });
-  const [file] = await Promise.all([page.waitForEvent('download'), button.click()]);
+  const [file] = await Promise.all([page.waitForEvent('download'), button.click()]).catch(async error => {
+    const state = await page
+      .locator('.live-status')
+      .innerText({ timeout: 2000 })
+      .catch(() => 'unavailable');
+    throw new Error(`Download failed for ${label} (status: ${state})`, { cause: error });
+  });
   try {
     return await readFile(await file.path());
   } finally {
@@ -28,11 +34,14 @@ export async function fullExports(page) {
   // Cycle through every format before repeating one to evict the small file cache.
   for (let round = 0; round < 3; round++) {
     for (const format of formats) {
+      // Separate consecutive browser downloads even on very fast runners.
+      // Leave this pause outside both timing measurements.
+      await page.waitForTimeout(250);
       const before = await page.evaluate(() => window.samples.length);
       const start = performance.now();
       await select.selectOption(format);
       await ready.waitFor();
-      const bytes = await download(page);
+      const bytes = await download(page, `${format}, round ${round + 1} at ${page.url()}`);
       const elapsed = performance.now() - start;
       const replies = await page.evaluate(i => window.samples.slice(i), before);
       const result = replies.at(-1);
@@ -85,7 +94,7 @@ export async function checkRecovery(browser, url) {
     assert.ok(await page.getByRole('button', { name: 'Download', exact: true }).isDisabled());
     await page.getByRole('button', { name: 'Retry calculation' }).click();
     await ready.waitFor();
-    const bytes = await download(page);
+    const bytes = await download(page, 'binary recovery');
     assert.equal(bytes.length, 256);
     assert.equal(bytes[0], 255);
     return { rejected: 'truncated binary', recoveredBytes: bytes.length };
