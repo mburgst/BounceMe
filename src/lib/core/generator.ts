@@ -1,5 +1,5 @@
 import { getPattern } from './patterns';
-import { createMixer, mixerSettings, mixModes, usesAverage } from './mixer';
+import { createMixer, mixerSettings, mixModes } from './mixer';
 import { createPhaseSampler } from './phase';
 import { createExactUnitScale, ExactMix, type ExactRounding } from './exact-scaling';
 import type { GenerationResult, GeneratorSettings, PatternSettings } from './types';
@@ -87,10 +87,7 @@ export function generateTable(settings: GeneratorSettings, share: boolean): Gene
   const mixer = mixerSettings(settings);
   const mix = settings.mix ? createMixer(mixer, settings.minimum, settings.maximum) : undefined;
   const fullGain = mixer.gainA === 100 && mixer.gainB === 100;
-  const mixed =
-    mix && fullGain && usesAverage(mixer) && first.exact && second.exact
-      ? new ExactMix(first.exact, second.exact)
-      : undefined;
+  const mixed = mix ? new ExactMix(first.exact, second.exact, mixer, settings) : undefined;
   // At the crossfade stops use the same exact rounding as the selected input.
   const useA = mixer.mixMode === 'crossfade' && mixer.crossfade === 0 && mixer.gainA === 100;
   const useB = mixer.mixMode === 'crossfade' && mixer.crossfade === 100 && mixer.gainB === 100;

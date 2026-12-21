@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.29 — December 22, 2026
+
+- Make Average and 50% Crossfade agree at every input level. Correct halfway rounding for decimal gains and balances on eligible exact samples in all seven modes.
+- Test positive and negative ties, clipping, offset ranges and delta output. Check the original four-sample regression in the preview and downloaded CSV in Chromium, Firefox and WebKit.
+
 ## 2.0.28 — December 21, 2026
 
 - Benchmark all ten full downloads at 999,999 values and compare their SHA-256 digests, worker times and download times with the preceding stable release on the same runner.

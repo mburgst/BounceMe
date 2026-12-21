@@ -1,3 +1,4 @@
+import type { MixerSettings } from './mixer';
 import type { GeneratorSettings, PatternSettings } from './types';
 
 export interface ExactRounding {
@@ -43,11 +44,6 @@ function roundIntegerRatio(numerator: number, denominator: number): number {
   return rounded === 0 ? 0 : rounded;
 }
 
-function gcd(a: bigint, b: bigint): bigint {
-  while (b !== 0n) [a, b] = [b, a % b];
-  return a;
-}
-
 /** The canonical decimal of a validated Number, not arbitrary original field text. */
 function decimalRatio(value: number): { numerator: bigint; denominator: bigint } {
   const [significand, exponent = '0'] = String(value).split('e');
@@ -83,29 +79,7 @@ class ExactLine {
     return new ExactLine(lastIndex, undefined, line);
   }
 
-  static average(first: ExactLine, second: ExactLine): ExactLine {
-    if (first.integer && second.integer) {
-      // Every integer line uses 200 * max(1, N - 1). Under the generator's
-      // validated limits, both sums and slope * index stay below 8e14 < 2^53.
-      return ExactLine.integers(first.lastIndex, {
-        base: first.integer.base + second.integer.base,
-        slope: first.integer.slope + second.integer.slope,
-        denominator: 2 * first.integer.denominator,
-      });
-    }
-    const a = first.asFraction();
-    const b = second.asFraction();
-    const common = gcd(a.denominator, b.denominator);
-    const aScale = b.denominator / common;
-    const bScale = a.denominator / common;
-    return ExactLine.fractions(first.lastIndex, {
-      base: a.base * aScale + b.base * bScale,
-      slope: a.slope * aScale + b.slope * bScale,
-      denominator: 2n * a.denominator * aScale,
-    });
-  }
-
-  private asFraction(): FractionLine {
+  asFraction(): FractionLine {
     return (this.fractional ??= {
       base: BigInt(this.integer!.base),
       slope: BigInt(this.integer!.slope),
@@ -264,22 +238,75 @@ export function createExactUnitScale(
     : undefined;
 }
 
-/** At most nine exact expressions, one for each pair of qualified raw signs. */
+// Use twice the signed amplitude to keep half-integer range centers exact.
+function amplitude(input: ExactUnitScale | undefined, gain: number, centerSum: bigint) {
+  if (!gain || !input) return { base: 0n, slope: 0n, denominator: 1n };
+  const line = input.line().asFraction();
+  const level = decimalRatio(gain);
+  return {
+    base: (2n * line.base - centerSum * line.denominator) * level.numerator,
+    slope: 2n * line.slope * level.numerator,
+    denominator: 100n * line.denominator * level.denominator,
+  };
+}
+
+/** Resolve only samples near a rounding boundary. Cache one evaluator per raw sign pair. */
 export class ExactMix implements ExactRounding {
-  private readonly lines: (ExactLine | undefined)[] = new Array(9);
-
+  private readonly evaluators: (((index: number, approximation: number) => number) | undefined)[] = new Array(9);
+  private readonly gainA: number;
+  private readonly gainB: number;
   constructor(
-    private readonly first: ExactUnitScale,
-    private readonly second: ExactUnitScale,
-  ) {}
-
-  get available(): boolean {
-    return this.first.available && this.second.available;
+    private readonly first: ExactUnitScale | undefined,
+    private readonly second: ExactUnitScale | undefined,
+    private readonly mixer: MixerSettings,
+    private readonly output: GeneratorSettings,
+  ) {
+    this.gainA = mixer.mixMode === 'crossfade' && mixer.crossfade === 100 ? 0 : mixer.gainA;
+    this.gainB = mixer.mixMode === 'crossfade' && mixer.crossfade === 0 ? 0 : mixer.gainB;
   }
-
-  round(approximation: number): number {
-    const key = (this.first.sign! + 1) * 3 + this.second.sign! + 1;
-    const line = (this.lines[key] ??= ExactLine.average(this.first.line(), this.second.line()));
-    return line.round(this.first.index, approximation);
+  get available() {
+    return (!this.gainA || !!this.first?.available) && (!this.gainB || !!this.second?.available);
+  }
+  round(approximation: number) {
+    const key = ((this.first?.sign ?? 0) + 1) * 3 + (this.second?.sign ?? 0) + 1;
+    const evaluate = (this.evaluators[key] ??= this.prepare());
+    return evaluate(this.first?.index ?? this.second?.index ?? 0, approximation);
+  }
+  private prepare() {
+    const { minimum, maximum, pointCount } = this.output;
+    const sum = BigInt(minimum + maximum);
+    const a = amplitude(this.first, this.gainA, sum);
+    const b = amplitude(this.second, this.gainB, sum);
+    const mode = this.mixer.mixMode;
+    const common = a.denominator * b.denominator;
+    const ax = a.base * b.denominator,
+      ay = a.slope * b.denominator;
+    const bx = b.base * a.denominator,
+      by = b.slope * a.denominator;
+    if (mode === 'minimum' || mode === 'maximum' || mode === 'multiply') {
+      const d = mode === 'multiply' ? BigInt(maximum - minimum) * common : 1n;
+      let fixed: number | undefined;
+      return (index: number, approximation: number) => {
+        if (fixed !== undefined) return fixed;
+        const x = ax + ay * BigInt(index),
+          y = bx + by * BigInt(index);
+        const value = mode === 'multiply' ? x * y : (mode === 'minimum' ? x < y : x > y) ? x : y;
+        const lower = Math.floor(approximation);
+        const diff = value + (sum - BigInt(2 * lower + 1)) * common * d;
+        const rounded = diff === 0n ? evenTie(lower) : diff < 0n ? lower : lower + 1;
+        if (!ay && !by) fixed = rounded;
+        return rounded;
+      };
+    }
+    const balance = mode === 'crossfade' ? decimalRatio(this.mixer.crossfade) : undefined;
+    const scale = balance ? 100n * balance.denominator : mode === 'average' ? 2n : 1n;
+    const left = balance ? scale - balance.numerator : 1n;
+    const right = balance ? balance.numerator : mode === 'subtract' ? -1n : 1n;
+    const line = ExactLine.fractions(pointCount - 1, {
+      base: sum * common * scale + ax * left + bx * right,
+      slope: ay * left + by * right,
+      denominator: 2n * common * scale,
+    });
+    return (index: number, approximation: number) => line.round(index, approximation);
   }
 }

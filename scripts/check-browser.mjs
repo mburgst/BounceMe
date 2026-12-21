@@ -177,6 +177,18 @@ async function testBrowser(engine) {
     await ready();
     assert.equal(await data.inputValue(), '100,-100,-100,100\n');
     await page.setViewportSize({ width: 1440, height: 1000 });
+    // At opposite polarities the exact mean is +/-1.5. Both modes must round to even.
+    await tabB.click();
+    await page.locator('#pattern2-phase-shift').fill('90');
+    await setLevel('gainA', 2.2);
+    await setLevel('gainB', 5.2);
+    await setLevel('crossfade', 50);
+    for (const id of ['average', 'crossfade']) {
+      await mode.selectOption(id);
+      await ready();
+      assert.equal(await data.inputValue(), '-2,-2,2,2\n');
+      assert.equal((await save('.csv')).toString(), '-2,-2,2,2\n');
+    }
     await page.getByRole('button', { name: 'Reset', exact: true }).click();
     await ready();
     assert.ok(!(await mixSwitch.isChecked()));

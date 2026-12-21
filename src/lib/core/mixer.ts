@@ -25,7 +25,7 @@ export function mixerSettings({
   return { mixMode, crossfade, gainA, gainB };
 }
 
-export function usesAverage({ mixMode, crossfade }: MixerSettings) {
+function usesAverage({ mixMode, crossfade }: MixerSettings) {
   return mixMode === 'average' || (mixMode === 'crossfade' && crossfade === 50);
 }
 
@@ -37,11 +37,12 @@ export function createMixer(settings: MixerSettings, minimum: number, maximum: n
   const radius = (maximum - minimum) / 2;
   const clamp = (value: number) => Math.min(maximum, Math.max(minimum, value));
   // Preserve the original operation order for all existing mixed tables.
-  if (usesAverage(settings) && gainA === 100 && gainB === 100) return (a: number, b: number) => (a + b) / 2;
+  const mode = usesAverage(settings) ? 'average' : mixMode;
+  if (mode === 'average' && gainA === 100 && gainB === 100) return (a: number, b: number) => (a + b) / 2;
   return (a: number, b: number) => {
     const x = (a - center) * gainA;
     const y = (b - center) * gainB;
-    switch (mixMode) {
+    switch (mode) {
       case 'average':
         return center + (x + y) / 200;
       case 'crossfade':

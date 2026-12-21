@@ -38,7 +38,7 @@ For a range from `low` to `high`, the center is `c = (low + high) / 2` and the r
 | Minimum | `c + min(a, b)` |
 | Maximum | `c + max(a, b)` |
 
-Equal bounds give a constant result in every mode. Average with both levels at 100% and Crossfade at its midpoint preserve the original operation order and exact rounding for eligible inputs. Full-level crossfade endpoints reproduce the selected input exactly. Other arithmetic uses binary64. Delta conversion follows the final rounding step. The small output chart and main chart both show the exported values.
+Equal bounds give a constant result in every mode. Average and 50% Crossfade use the same operations at every gain. Full-level crossfade endpoints reproduce the selected input exactly. Near a rounding boundary, all seven modes check the decimal levels and balance as fractions when the contributing samples qualify for exact scaling. For example, opposite square waves in the range −100 to 100 at levels of 2.2% and 5.2% average to ±1.5, which rounds to ±2. General waveform arithmetic still uses binary64. Delta conversion follows the final rounding step. The small output chart and main chart both show the exported values.
 
 **Reset levels** restores 100% on both inputs and an even crossfade while retaining the chosen mode. **Reset** restores all application defaults, including mixing off and Average as the initial mode.
 

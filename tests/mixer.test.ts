@@ -27,6 +27,71 @@ const expected: Record<MixerSettings['mixMode'], number[]> = {
 };
 
 const modes = Object.keys(mixModes) as MixerSettings['mixMode'][];
+
+test('decimal gains round exact halves equally for Average and centered Crossfade', () => {
+  const input = { ...squarePair(), gainA: 2.2, gainB: 5.2, crossfade: 50 };
+  input.pattern2.phaseShift = 90;
+  for (const mixMode of ['average', 'crossfade'] as const) {
+    const settings = { ...input, mixMode };
+    assert.deepEqual([...generate(settings).values], [-2, -2, 2, 2]);
+    assert.deepEqual([...generate({ ...settings, delta: true }).values], [-2, 0, 4, 0]);
+    assert.equal(generate({ ...settings, gainA: 2.200000000000001 }).values[0], -1);
+    assert.equal(generate({ ...settings, gainA: 2.199999999999999 }).values[0], -2);
+  }
+});
+
+test('all mixer modes match an independent integer reference for decimal levels and offset ranges', () => {
+  // Gains and balance are expressed in thousandths. Both square waves have amplitude 100.
+  for (const [a, b, t] of [
+    [22, 52, 500],
+    [125, 400, 300],
+    [155, 755, 875],
+    [995, 955, 250],
+    [10, 500, 125],
+    [999, 997, 97],
+    [0, 555, 0],
+    [205, 0, 1000],
+  ] as const) {
+    for (const center of [-101, 0, 127]) {
+      for (const mixMode of modes) {
+        const settings = {
+          ...squarePair(),
+          minimum: center - 100,
+          maximum: center + 100,
+          mixMode,
+          gainA: a / 10,
+          gainB: b / 10,
+          crossfade: t / 10,
+        };
+        const expected = [1, 1, -1, -1].map((sign, i) => {
+          const x = a * sign,
+            y = b * (i === 0 || i === 3 ? 1 : -1);
+          const numerator = {
+            average: 500 * (x + y),
+            crossfade: x * (1000 - t) + y * t,
+            add: 1000 * (x + y),
+            subtract: 1000 * (x - y),
+            multiply: x * y,
+            minimum: 1000 * Math.min(x, y),
+            maximum: 1000 * Math.max(x, y),
+          }[mixMode];
+          const units = center * 10000 + Math.min(1000000, Math.max(-1000000, numerator));
+          const floor = Math.floor(units / 10000);
+          return units - floor * 10000 === 5000 ? floor + Math.abs(floor % 2) : Math.floor((units + 5000) / 10000);
+        });
+        assert.deepEqual([...generate(settings).values], expected, mixMode);
+      }
+    }
+  }
+});
+
+test('centered crossfade and average stay identical for fractional levels on every pattern', () => {
+  for (const pattern of patterns) {
+    const settings = { ...squarePair(), pointCount: 127, gainA: 64.3, gainB: 77.7, crossfade: 50 };
+    settings.pattern1.patternId = pattern.id;
+    assert.deepEqual(generate({ ...settings, mixMode: 'crossfade' }), generate(settings));
+  }
+});
 for (const mixMode of modes) {
   test(`Mixer ${mixMode} applies levels, clamps and respects the output midpoint before delta`, () => {
     const settings = { ...squarePair(), mixMode, crossfade: 25, gainA: 80, gainB: 40 };
