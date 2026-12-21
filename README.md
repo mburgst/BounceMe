@@ -2,7 +2,7 @@
 
 [![Verify and publish](https://github.com/mburgst/BounceMe/actions/workflows/verify.yml/badge.svg)](https://github.com/mburgst/BounceMe/actions/workflows/verify.yml)
 
-**[Open BounceMe](https://mburgst.github.io/BounceMe/)** · [Generator reference](docs/GENERATOR.md) · [Changelog](docs/CHANGELOG.md) · [Verification](docs/VERIFICATION.md)
+**[Open BounceMe](https://mburgst.github.io/BounceMe/)** · [Download the latest release](https://github.com/mburgst/BounceMe/releases/latest) · [Generator reference](docs/GENERATOR.md) · [Changelog](docs/CHANGELOG.md) · [Verification](docs/VERIFICATION.md)
 
 Build sine and pattern tables for demos, games and retro hardware. Choose from 45 waveforms, mix two signals, adjust the amplitude envelope and add reproducible noise. Preview and export up to 999,999 values. A Web Worker calculates the table locally in your browser.
 
@@ -47,6 +47,19 @@ For browser tests, run `npx playwright install chromium --only-shell` once after
 To self-host, serve the contents of `dist/` over HTTP(S). Relative paths work in subdirectories. Clipboard access requires HTTPS or localhost. See [hosting instructions](docs/WEB_HOSTING.md).
 
 Dependabot checks npm packages and GitHub Actions weekly. The Node.js type declarations follow the primary build version. Review major upgrades separately and keep the lockfile and any changed attribution files in sync.
+
+## Publishing a release
+
+Push a new version tag such as `v2.1.0` or `2.1.0`. After all checks pass, GitHub Actions creates a [release](https://github.com/mburgst/BounceMe/releases) with the verified **BounceMe-Web-2.1.0.zip** and its SHA-256 checksum. Tags such as `v2.1.0-rc.1` produce pre-releases. The tagged build displays the tag version without changing files on `main`.
+
+To keep the package version, GitHub Pages and the release in sync, start on a clean, up-to-date `main` branch and run these commands for a patch release.
+
+```sh
+npm version patch
+git push origin main --follow-tags
+```
+
+If a check fails, fix the cause and rerun the workflow for the same tag when appropriate. Reruns preserve existing ZIP files. For changed source code, publish a new version.
 
 ## Source layout
 

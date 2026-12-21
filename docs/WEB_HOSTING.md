@@ -8,7 +8,7 @@ For a separate repository, enable **Settings → Pages → Build and deployment 
 
 ## Self-hosting
 
-1. Extract the complete static website package.
+1. Download `BounceMe-Web-<version>.zip` from [GitHub Releases](https://github.com/mburgst/BounceMe/releases/latest) and extract it. The website ZIP contains `index.html` at its root.
 2. Upload `index.html`, `assets/`, `bounce.ico`, `licenses/` and the attribution notices to your chosen web directory, such as `bounceme/`.
 3. Open that directory's URL over HTTPS, for example `https://example.org/bounceme/`.
 
