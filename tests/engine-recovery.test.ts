@@ -32,6 +32,29 @@ const settings = { ...defaultSettings(), pointCount: 4 };
 const options = defaultExportSettings();
 const snapshot = new EngineSession().run(settings, options);
 
+test('a new or substituted array is validated even when it arrives with a delta-only update', async () => {
+  for (const field of ['pattern1Values', 'pattern2Values', 'absoluteValues', 'values'] as const) {
+    const worker = new ControlledWorker();
+    const engine = createEngine(() => worker);
+    const session = new EngineSession();
+    const first = engine.update(settings, options);
+    const initial = prepareEngineResponse(1, session.run(settings, options));
+    worker.send(initial.response);
+    await first;
+    const delta = { ...settings, delta: true };
+    const pending = engine.update(delta, options);
+    const next = session.run(delta, options);
+    const reply = prepareEngineResponse(2, next, initial.state).response;
+    const invalid = next.generation[field].slice();
+    invalid[1] = field === 'pattern2Values' ? 1000 : invalid[1] === 0 ? 1 : 0;
+    reply.patch!.changes[field] = invalid;
+    worker.send(reply);
+    await assert.rejects(pending, EngineWorkerError);
+    assert.ok(worker.terminated);
+    engine.destroy();
+  }
+});
+
 test('malformed files and metadata are rejected before the next request can use the bad delivery', async () => {
   const format = { ...options, format: 'binary' as const };
   const request = { ...settings, pointCount: 256 };

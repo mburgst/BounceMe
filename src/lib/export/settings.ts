@@ -78,7 +78,7 @@ interface ValueRange {
 }
 
 /** Validate every value before any bitwise conversion can truncate it. */
-function valueRange(values: ArrayLike<number>): ValueRange {
+export function valueRange(values: ArrayLike<number>): ValueRange {
   if (values == null || (typeof values !== 'object' && typeof values !== 'function')) {
     throw new TypeError('Export values must be an array-like object containing Int32 integers.');
   }

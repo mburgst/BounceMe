@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.31 — December 22, 2026
+
+- Validate each distinct waveform buffer once and reuse its range on incremental worker updates. Check new samples, delta reconstruction and binary downloads before display.
+- Share up to three chart resolutions per immutable waveform across previews. Remove unused module preload support from the single-entry web build.
+
 ## 2.0.30 — December 22, 2026
 
 - Reuse unrounded input samples when adjusting mixer levels, balance or mode. An edit to one input resamples only that waveform.

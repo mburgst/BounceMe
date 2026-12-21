@@ -1,6 +1,27 @@
 import assert from 'node:assert/strict';
 import test, { type TestContext } from 'node:test';
 import { clientScript, effect_root, flush } from './svelte-harness';
+import { summarize } from '../src/components/plot-data';
+
+test('immutable charts share exact summaries by buffer and retain only three widths', () => {
+  const samples = new Int32Array(999999);
+  samples[1] = -999999;
+  samples[samples.length - 2] = 999999;
+  const initial = summarize(samples, 200);
+  assert.equal(summarize(samples, 200), initial);
+  assert.notEqual(summarize(samples.slice(), 200), initial);
+  for (const width of [400, 600, 800]) {
+    const data = summarize(samples, width);
+    assert.equal(data.min, -999999);
+    assert.equal(data.max, 999999);
+    assert.equal(data.buckets.length, width);
+    assert.equal(data.buckets[0]!.first, 0);
+    assert.equal(data.buckets.at(-1)!.last, 0);
+  }
+  const resized = summarize(samples, 200);
+  assert.notEqual(resized, initial);
+  assert.deepEqual(resized, initial);
+});
 
 interface PlotScript {
   testAttach(host: unknown, canvas: unknown): void;

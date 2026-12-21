@@ -1,5 +1,17 @@
 # Web application verification
 
+## Version 2.0.31 · December 22, 2026
+
+For 999,999 values, a local Node comparison replayed the same worker replies against v2.0.30 and v2.0.31. After five warm-ups, eleven alternating measurements gave the following medians for the receiver's validation and result reconstruction. They exclude worker computation, transport and painting.
+
+| Reply | v2.0.30 | v2.0.31 |
+| --- | ---: | ---: |
+| First absolute table | 43.04 ms | 16.85 ms |
+| Delta on | 51.95 ms | 30.60 ms |
+| Delta off | 40.42 ms | 0.04 ms |
+
+Only immutable buffers from the preceding validated delivery can carry their extrema forward. The bounds are checked against the new request. Replacement arrays, including unexpected replacements during a delta edit, are scanned. The chart cache uses weak keys and retains at most three resolutions per source. Tests exercise replacement arrays, extreme values near either end of a chart and eviction during resizing.
+
 ## Version 2.0.30 · December 22, 2026
 
 With the two default waves, 999,999 values and mixing enabled, a local headless Edge comparison changed the crossfade from 30% through 35%. After the first change, the median of the next five edits fell from 1,247 ms to 133 ms of worker computation and from 1,881 ms to 331 ms from input to Ready. These measurements compare successive local builds of v2.0.29 and v2.0.30 on one machine. Other devices and workloads will differ.

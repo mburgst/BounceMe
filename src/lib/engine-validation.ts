@@ -7,7 +7,7 @@ import {
   TEXT_PREVIEW_LIMIT,
 } from './engine-task';
 import { BINARY_PREVIEW_BYTES, type ExportSettings } from './export';
-import { typeInfo, validateExport, exportMetadata } from './export/settings';
+import { typeInfo, validateExport, exportMetadata, valueRange } from './export/settings';
 import { restoreEngineSnapshot } from './engine-transport';
 
 type Identity = ReturnType<typeof generationIdentity>;
@@ -15,6 +15,7 @@ export interface Delivery {
   identity: Identity;
   generation: GenerationResult;
   generationId: number;
+  ranges: Map<Int32Array, ReturnType<typeof valueRange>>;
   min: number;
   max: number;
 }
@@ -85,26 +86,31 @@ function readGeneration(
     throw new Error('The worker returned invalid generation data.');
   const { values, absoluteValues, pattern1Values: a, pattern2Values: b } = generation;
   const selected = identity.output === 'mix' ? null : identity.output === 'a' ? a : b;
-  let min = Infinity,
-    max = -Infinity;
-  for (let i = 0; i < pointCount; i++) {
-    const v = values[i]!,
-      absolute = absoluteValues[i]!;
-    if (
-      a[i]! < minimum ||
-      a[i]! > maximum ||
-      b[i]! < minimum ||
-      b[i]! > maximum ||
-      absolute < minimum ||
-      absolute > maximum ||
-      (selected && absolute !== selected[i]) ||
-      v !== (identity.delta && i ? absolute - absoluteValues[i - 1]! : absolute)
-    )
-      throw new Error('Inconsistent generation values.');
-    if (v < min) min = v;
-    if (v > max) max = v;
+  // Only immutable arrays from the immediately preceding delivery can be reused.
+  // A new buffer is always scanned even if all of its settings look familiar.
+  const ranges: Delivery['ranges'] = new Map();
+  for (const samples of new Set([a, b, absoluteValues])) {
+    const range = received?.ranges.get(samples) ?? valueRange(samples);
+    if (range.min < minimum || range.max > maximum) throw new Error('Inconsistent generation values.');
+    ranges.set(samples, range);
   }
-  return { identity, generation, generationId: data.generationId, min, max };
+  if (selected && selected !== absoluteValues) {
+    for (let i = 0; i < pointCount; i++) {
+      if (selected[i] !== absoluteValues[i]) throw new Error('Inconsistent generation values.');
+    }
+  }
+  let { min, max } = ranges.get(absoluteValues)!;
+  if (values !== absoluteValues || identity.delta) {
+    min = max = values[0]!;
+    for (let i = 1; i < pointCount; i++) {
+      const v = values[i]!;
+      if (v !== absoluteValues[i]! - (identity.delta ? absoluteValues[i - 1]! : 0))
+        throw new Error('Inconsistent generation values.');
+      if (v < min) min = v;
+      if (v > max) max = v;
+    }
+  }
+  return { identity, generation, generationId: data.generationId, min, max, ranges };
 }
 
 function validateFile(

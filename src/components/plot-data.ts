@@ -12,8 +12,15 @@ export interface PlotData {
   buckets: Bucket[];
 }
 
+// The same immutable samples can appear in the main graph, a preview and the mixer.
+// Weak keys release obsolete waveforms. Resizing keeps at most three resolutions.
+const summaries = new WeakMap<Int32Array, PlotData[]>();
+
 export function summarize(source: Int32Array, bucketCount: number, cached?: PlotData): PlotData {
   if (cached?.source === source && cached.bucketCount === bucketCount) return cached;
+  const recent = summaries.get(source) ?? [];
+  const match = recent.find(row => row.bucketCount === bucketCount);
+  if (match) return match;
   const buckets: Bucket[] = [];
   let minimum = Infinity;
   let maximum = -Infinity;
@@ -31,5 +38,9 @@ export function summarize(source: Int32Array, bucketCount: number, cached?: Plot
     if (max > maximum) maximum = max;
     buckets.push({ first: source[start]!, last: source[end - 1]!, min, max });
   }
-  return { source, bucketCount, min: minimum, max: maximum, buckets };
+  const result = { source, bucketCount, min: minimum, max: maximum, buckets };
+  recent.push(result);
+  if (recent.length > 3) recent.shift();
+  summaries.set(source, recent);
+  return result;
 }
