@@ -1,5 +1,6 @@
 <script lang="ts">
   import { getPattern } from './lib/core';
+  import { mixModes } from './lib/core/mixer';
   import { defaultExportSettings } from './lib/export';
   import { createForm, parseForm } from './components/form-state';
   import { createCalculation } from './components/calculation.svelte.ts';
@@ -24,7 +25,7 @@
   const selectedPattern = $derived(
     getPattern(form.activePattern === 0 ? form.pattern1.patternId : form.pattern2.patternId),
   );
-  const outputName = $derived(form.mix ? 'Pattern A + B · Average' : selectedPattern.name);
+  const outputName = $derived(form.mix ? 'Pattern A + B · ' + mixModes[form.mixMode] : selectedPattern.name);
   function reset() {
     calculation.reset();
     form = createForm();
@@ -53,7 +54,7 @@
   <main id="workbench" class="workbench" tabindex="-1">
     <OutputPanel {result} delta={form.delta} {outputName} {waveformPending} {errorMessage} {canRetry} />
     <TableSettings bind:form {validation} />
-    <PatternTabs bind:form {validation} {previews} {waveformPending} />
+    <PatternTabs bind:form {validation} {previews} {waveformPending} output={result?.generation.values} />
     <ExportPanel
       bind:exportSettings
       {calculation}

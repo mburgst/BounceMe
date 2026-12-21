@@ -7,6 +7,7 @@ import {
   type PatternSettings,
 } from './core';
 import { phaseRemainder } from './core/phase';
+import { mixerSettings } from './core/mixer';
 import { outputValues, samplePattern } from './core/generator';
 import { BINARY_PREVIEW_BYTES, TableEncoder, exportText, type ExportSettings, type ExportResult } from './export';
 
@@ -69,11 +70,18 @@ export function canonicalGenerationSettings(settings: GeneratorSettings): Genera
       seed: noise && !muted ? value.seed : 1,
     };
   };
+  const mixer = mixerSettings(settings.mix ? settings : undefined);
+  if (mixer.mixMode !== 'crossfade') mixer.crossfade = 50;
   return {
-    ...settings,
+    pointCount,
+    minimum,
+    maximum,
     pattern1: pattern(settings.pattern1),
     pattern2: pattern(settings.pattern2),
+    mix: settings.mix,
+    ...mixer,
     activePattern: settings.mix ? 0 : settings.activePattern,
+    delta,
   };
 }
 
@@ -100,7 +108,8 @@ export function describeGeneration(input: GeneratorSettings) {
 export function generationIdentity(settings: GeneratorSettings) {
   const { settings: canonical, generationKey, keyA, keyB } = describeGeneration(settings);
   const output = canonical.mix ? 'mix' : canonical.activePattern === 0 ? 'a' : 'b';
-  return { generationKey, keyA, keyB, output, delta: canonical.delta } as const;
+  const mixerKey = canonical.mix ? JSON.stringify(mixerSettings(canonical)) : '';
+  return { generationKey, keyA, keyB, output, mixerKey, delta: canonical.delta } as const;
 }
 
 /** Independent checks on each side of the worker boundary. */
@@ -112,6 +121,7 @@ export function generationChanges(
   const pattern2Values = before.keyB !== after.keyB;
   const absoluteValues =
     before.output !== after.output ||
+    before.mixerKey !== after.mixerKey ||
     (after.output !== 'b' && pattern1Values) ||
     (after.output !== 'a' && pattern2Values);
   return {
@@ -144,6 +154,11 @@ export class EngineSession {
     ) {
       // Averaging two rounded previews can change the result.
       generation = generate(settings);
+      // Editing only the mixer never changes either source preview.
+      if (previous?.output === 'mix' && identity.output === 'mix' && changes) {
+        if (!changes.pattern1Values) generation.pattern1Values = previous.generation.pattern1Values;
+        if (!changes.pattern2Values) generation.pattern2Values = previous.generation.pattern2Values;
+      }
     } else {
       const current = previous.generation;
       if (!changes.values && !changes.pattern1Values && !changes.pattern2Values) return current;

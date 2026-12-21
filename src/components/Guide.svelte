@@ -25,8 +25,14 @@
       <h3>Value range and mixing</h3>
       <p>
         Both patterns use the same table length and absolute value range. Equal bounds produce a constant table.
-        “Mix A + B” averages both patterns before rounding. With mixing off, the selected pattern supplies the
-        output. Enter numbers with a decimal point and no thousands separators; commas are not accepted.
+        Enable Mixer below the two pattern previews or check “Mix A + B” in Table. Adjust each input's level around
+        the midpoint of the output range. Average blends both equally. Crossfade moves from A to B. Add and
+        Subtract clip at the bounds. Multiply uses signed amplitudes scaled to ±1. Minimum and Maximum keep the
+        lower or higher sample. With mixing off, the selected pattern supplies the output.
+      </p>
+      <p>
+        Try Full sine with one cycle in A and two in B. The initial Low sine and High sine nearly cancel each other
+        at equal levels. Enter numbers with a decimal point and no thousands separators.
       </p>
     </div>
     <div>

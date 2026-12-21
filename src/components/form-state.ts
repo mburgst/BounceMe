@@ -1,5 +1,6 @@
 import { defaultSettings, limits, patterns, type GeneratorSettings, type PatternSettings } from '../lib/core';
 import { isWholeDecimalInput, parseDecimalInput } from './number-input';
+import { mixerSettings, type MixerSettings } from '../lib/core/mixer';
 
 /** Keep what the user typed, including incomplete and invalid numeric input. */
 export interface PatternDraft {
@@ -14,7 +15,7 @@ export interface PatternDraft {
   seed: string;
 }
 
-export interface FormDraft {
+export interface FormDraft extends MixerSettings {
   pointCount: string;
   minimum: string;
   maximum: string;
@@ -48,6 +49,7 @@ function patternDraft(settings: PatternSettings): PatternDraft {
 export function createForm(settings: GeneratorSettings = defaultSettings()): FormDraft {
   return {
     ...settings,
+    ...mixerSettings(settings),
     pointCount: String(settings.pointCount),
     minimum: String(settings.minimum),
     maximum: String(settings.maximum),
@@ -135,6 +137,7 @@ export function parseForm(form: FormDraft): FormValidation {
     pattern1: pattern(form.pattern1, 'pattern1', 'Pattern A'),
     pattern2: pattern(form.pattern2, 'pattern2', 'Pattern B'),
     mix: form.mix,
+    ...mixerSettings(form),
     activePattern: form.activePattern,
     delta: form.delta,
   };

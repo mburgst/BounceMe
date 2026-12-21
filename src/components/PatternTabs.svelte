@@ -4,16 +4,19 @@
   import { patterns, getPattern } from '../lib/core';
   import PatternEditor from './PatternEditor.svelte';
   import WavePlot from './WavePlot.svelte';
+  import Mixer from './Mixer.svelte';
   let {
     form = $bindable(),
     validation,
     previews,
     waveformPending,
+    output,
   }: {
     form: FormDraft;
     validation: FormValidation;
     previews: Calculation['previews'];
     waveformPending: boolean;
+    output?: Int32Array;
   } = $props();
   const errorFields = $derived(Object.keys(validation.errors));
   const tabs = $derived([
@@ -91,6 +94,7 @@
       </button>
     {/each}
   </div>
+  <Mixer bind:form {output} pending={waveformPending} />
   <div
     id="pattern-panel"
     role="tabpanel"
@@ -105,6 +109,8 @@
     {/if}
   </div>
   <p class="pattern-selection-note">
-    {form.mix ? 'Both patterns contribute to the output.' : 'The selected pattern determines the output.'}
+    {form.mix
+      ? 'Switch tabs to edit either input. The mixer stays on.'
+      : 'The selected pattern determines the output.'}
   </p>
 </section>

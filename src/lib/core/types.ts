@@ -1,3 +1,5 @@
+import { mixerSettings, type MixerSettings } from './mixer';
+
 /** Settings for one periodic waveform. Percentages are in [0, 100]. */
 export interface PatternSettings {
   patternId: string;
@@ -14,7 +16,7 @@ export interface PatternSettings {
 }
 
 /** Both patterns share the output length and absolute output range. */
-export interface GeneratorSettings {
+export interface GeneratorSettings extends Partial<MixerSettings> {
   pointCount: number;
   minimum: number;
   maximum: number;
@@ -69,6 +71,7 @@ export function defaultSettings(): GeneratorSettings {
     pattern1: pattern('SinusLo'),
     pattern2: pattern('SinusHi'),
     mix: false,
+    ...mixerSettings(),
     activePattern: 0,
     delta: false,
   };

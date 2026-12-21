@@ -86,6 +86,9 @@ export function calculationDelay(
     before.pointCount !== next.pointCount ||
     before.minimum !== next.minimum ||
     before.maximum !== next.maximum ||
+    before.crossfade !== next.crossfade ||
+    before.gainA !== next.gainA ||
+    before.gainB !== next.gainB ||
     numericEdit(before.pattern1, next.pattern1) ||
     numericEdit(before.pattern2, next.pattern2);
   return continuous ? 120 : 0;

@@ -17,6 +17,14 @@ Build sine and pattern tables for demos, games and retro hardware. Choose from 4
 
 The ten formats cover Kick Assembler, Turbo Assembler, ACME, DASM, TASM/MASM, C/C++, Java, JavaScript, CSV and little-endian binary. The [reference](docs/GENERATOR.md) explains signed values, rounding and delta reconstruction.
 
+## Blend two waveforms
+
+1. Select **Full sine** in both tabs. Set **Cycles** to 1 in Pattern A and 2 in Pattern B.
+2. Turn on **Mixer** below the pattern previews. The **Mix A + B** checkbox in Table controls the same switch.
+3. Choose **Crossfade**. Try 35% B, then adjust **Level A** and **Level B**. The mixer graph and export follow the result. You can switch tabs to edit either wave while the mixer stays on.
+
+**Average** retains the original equal blend. The initial Low sine and High sine nearly cancel at equal levels. For other combinations try Add, Subtract, Multiply, Minimum and Maximum. See the [mixer guide](docs/GENERATOR.md#mixer).
+
 ## Development
 
 Use Node.js 24.11+ with npm. The lint tooling also supports Node.js 22.18+ on the 22.x line. Direct dependency versions and the npm lockfile are committed.

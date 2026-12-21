@@ -1,4 +1,5 @@
 import { getPattern } from './patterns';
+import { createMixer, mixerSettings, mixModes, usesAverage } from './mixer';
 import { createPhaseSampler } from './phase';
 import { createExactUnitScale, ExactMix, type ExactRounding } from './exact-scaling';
 import type { GenerationResult, GeneratorSettings, PatternSettings } from './types';
@@ -35,6 +36,12 @@ export function validateSettings(settings: GeneratorSettings): void {
   }
   integerInRange(settings.activePattern, 0, 1, 'activePattern');
   booleanValue(settings.mix, 'mix');
+  const mixer = mixerSettings(settings);
+  if (typeof mixer.mixMode !== 'string' || !Object.hasOwn(mixModes, mixer.mixMode))
+    throw new RangeError('Unknown mixer mode.');
+  percentage(mixer.gainA, 'gainA');
+  percentage(mixer.gainB, 'gainB');
+  percentage(mixer.crossfade, 'crossfade');
   booleanValue(settings.delta, 'delta');
   validatePattern(settings.pattern1, 'pattern1');
   validatePattern(settings.pattern2, 'pattern2');
@@ -64,7 +71,16 @@ export function generate(settings: GeneratorSettings): GenerationResult {
 
   const first = createPatternSampler(settings.pattern1, settings);
   const second = createPatternSampler(settings.pattern2, settings);
-  const mixed = settings.mix && first.exact && second.exact ? new ExactMix(first.exact, second.exact) : undefined;
+  const mixer = mixerSettings(settings);
+  const mix = settings.mix ? createMixer(mixer, settings.minimum, settings.maximum) : undefined;
+  const fullGain = mixer.gainA === 100 && mixer.gainB === 100;
+  const mixed =
+    mix && fullGain && usesAverage(mixer) && first.exact && second.exact
+      ? new ExactMix(first.exact, second.exact)
+      : undefined;
+  // At the crossfade stops use the same exact rounding as the selected input.
+  const useA = mixer.mixMode === 'crossfade' && mixer.crossfade === 0 && mixer.gainA === 100;
+  const useB = mixer.mixMode === 'crossfade' && mixer.crossfade === 100 && mixer.gainB === 100;
   const verificationBand = roundingBand(settings);
   for (let i = 0; i < count; i++) {
     const a = first.sample(i);
@@ -72,13 +88,15 @@ export function generate(settings: GeneratorSettings): GenerationResult {
     pattern1Values[i] = quantize(a, settings.minimum, settings.maximum, first.exact, verificationBand);
     pattern2Values[i] = quantize(b, settings.minimum, settings.maximum, second.exact, verificationBand);
 
-    // Mix before rounding: qualified exact fractions, otherwise the original
-    // doubles. Averaging already rounded previews is not equivalent.
-    absoluteValues[i] = settings.mix
-      ? quantize((a + b) / 2, settings.minimum, settings.maximum, mixed, verificationBand)
-      : settings.activePattern === 0
-        ? pattern1Values[i]!
-        : pattern2Values[i]!;
+    // Arithmetic uses unrounded samples. Monotonic rounding commutes with min/max.
+    if (!mix) absoluteValues[i] = settings.activePattern === 0 ? pattern1Values[i]! : pattern2Values[i]!;
+    else if (useA) absoluteValues[i] = pattern1Values[i]!;
+    else if (useB) absoluteValues[i] = pattern2Values[i]!;
+    else if (fullGain && mixer.mixMode === 'minimum')
+      absoluteValues[i] = Math.min(pattern1Values[i]!, pattern2Values[i]!);
+    else if (fullGain && mixer.mixMode === 'maximum')
+      absoluteValues[i] = Math.max(pattern1Values[i]!, pattern2Values[i]!);
+    else absoluteValues[i] = quantize(mix(a, b), settings.minimum, settings.maximum, mixed, verificationBand);
   }
 
   const values = outputValues(absoluteValues, settings.delta);

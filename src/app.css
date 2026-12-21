@@ -206,6 +206,14 @@ h2 { font-size: 17px; font-weight: 630; letter-spacing: -.4px; }
 
 @keyframes status-pulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
 
+/* Use the space created by the expanded mixer for the graph and source. */
+@media (min-width: 831px) {
+  .workbench:has(.mixer.enabled) .main-plot { position: relative; }
+  .workbench:has(.mixer.enabled) .main-plot .wave-plot { position: absolute; inset: 10px 0 0; height: auto; }
+  .workbench:has(.mixer.enabled) .export-panel { display: flex; flex-direction: column; }
+  .workbench:has(.mixer.enabled) .code-window { display: flex; flex-direction: column; flex: 1; }
+  .workbench:has(.mixer.enabled) .code-preview { flex: 1 0 116px; }
+}
 @media (min-width: 1400px) {
   .workbench { grid-template-columns: 225px minmax(0, 1fr) 354px; gap: 18px; }
   .panel { padding: 20px; }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.23 — December 21, 2026
+
+- Open the Mixer below Pattern A and Pattern B. Choose Average, Crossfade, Add, Subtract, Multiply, Minimum or Maximum. Average keeps the previous 50:50 blend and table values.
+- Adjust each input level from 0 to 100% and slide between A and B in Crossfade mode. A live plot shows the mixed output alongside the controls. Both input previews stay visible.
+- Check all seven modes against reference values and downloaded CSV files in Chromium, Firefox and WebKit, including on the extracted release ZIP. See the [mixer guide](GENERATOR.md#mixer) for the calculation rules.
+
 ## 2.0.22 — December 21, 2026
 
 - Track TypeScript test coverage and enforce size limits for the static website and its JavaScript.

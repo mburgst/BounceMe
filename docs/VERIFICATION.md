@@ -1,5 +1,15 @@
 # Web application verification
 
+## Version 2.0.23 · December 21, 2026
+
+The [mixer](GENERATOR.md#mixer) has seven modes. The browser check uses two square waves offset by a quarter cycle, a signed range of −100 to 100 and independent levels of 80% and 40%. For every mode it checks the preview and downloaded CSV against four hand-calculated values. It also checks the two synchronized switches, the crossfade endpoints by keyboard, the level reset and the application reset. These checks run in Chromium, Firefox and WebKit on the build and on the extracted release.
+
+The Node tests cover signed and offset output ranges, clipping, fractional balance, delta reconstruction, fixed bounds, cache invalidation and all ten export formats. A local comparison against v2.0.22 matched all 1,128 legacy cases, including arrays, source text, exported bytes, previews and extrema.
+
+An additional local stress test used 999,999 samples, full sine at one and two cycles, levels of 72.4% and 89.3%, and a balance of 35.8% B for Crossfade. In every mode the full CSV matched the generated table and summing the signed 32-bit binary deltas reconstructed every sample. All values stayed within −999,999 to 999,999.
+
+The v2.0.20 visual reference predates the new mixer row. For the four legacy comparisons, only that new row is removed from the current layout in addition to the existing version and timer normalization. **BounceMe-Quality** also contains the full layouts with the mixer collapsed and expanded at both viewport sizes. The expanded check verifies that the output canvas has a nonzero size and the panel fits horizontally. The functional checks include an accessibility scan with Crossfade open.
+
 ## Version 2.0.22 · December 21, 2026
 
 ### Results and scope

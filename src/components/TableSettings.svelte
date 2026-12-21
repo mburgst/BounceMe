@@ -2,6 +2,7 @@
   import type { FormDraft, FormValidation } from './form-state';
   import NumberControl from './NumberControl.svelte';
   import { limits } from '../lib/core';
+  import { mixModes } from '../lib/core/mixer';
   let { form = $bindable(), validation }: { form: FormDraft; validation: FormValidation } = $props();
   const selectedCount = $derived(validation.errors.pointCount ? null : Number(form.pointCount));
 </script>
@@ -54,9 +55,13 @@
     />
   </div>
   <div class="settings-divider"></div>
-  <label class="check-control setting-toggle" title="Average both patterns before rounding.">
+  <label class="check-control setting-toggle" title="Set the mixer mode and levels below Pattern A and Pattern B.">
     <input type="checkbox" bind:checked={form.mix} />
-    <span><strong>Mix A + B</strong><small>Average of both patterns</small></span>
+    <span>
+      <strong>Mix A + B</strong><small>
+        {form.mixMode === 'average' ? 'Average of both patterns' : mixModes[form.mixMode]}
+      </small>
+    </span>
   </label>
   <label
     class="check-control setting-toggle"

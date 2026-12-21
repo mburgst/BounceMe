@@ -7,7 +7,7 @@
 - **Cycles:** 0 to 999999. At 0, the phase stays constant; the amplitude envelope and noise may still vary. Valid counts with the same remainder modulo the sample count reuse the same calculation, while preserving the entered count. Changing the sample count is a numerical change and recalculates the table.
 - **Phase:** The historical STYLE coordinate is preserved: 180 phase units represent one complete period (`2π`). The waveform is sampled at `i/N` without a duplicate endpoint. Near a branch or harmonic axis, exact verification combines the stored binary64 phase with the rational sample offset `180 × cycleNumerator / N`; normalization cannot silently move a sample across that axis.
 - **Amplitude envelope:** The last sample reaches the end amplitude. For a single sample, the start amplitude applies. The raw function is scaled around its natural zero; for asymmetric patterns, 0% is not necessarily the midpoint of the target range.
-- **Mixing:** Both raw datasets are mixed in equal proportions before rounding. With mixing disabled, the selected pattern tab supplies the output.
+- **Mixing** uses the [selected mode and levels](#mixer) before final rounding. With mixing disabled, the selected pattern tab supplies the output.
 - **Rounding:** Values are rounded once, at the end, to the nearest integer, with exact halfway values rounded to the nearest even integer, matching C# `MidpointRounding.ToEven`. JavaScript's `Math.round` is not used for this step.
 - **Harmonic axes:** Zero-offset sine and cosine harmonics use their analytic values at exact quadrant axes. Other phases retain the original trigonometric evaluation; no rounding epsilon is applied to neighboring inputs.
 - **Exact amplitude scaling:** With noise disabled or its amount set to zero, Square is eligible at every phase; Low sine and High sine at normalized phases 0 and 90; Full sine, Rising Waves, Whatever, Sunglasses, Ivory tower, Triangle and Sawtooth at exactly 0, 45, 90 and 135. These cases have analytically exact raw values of −1, 0 or 1 and unit bounds. When a result can be close to a rounding boundary, exact fractions determine its rounded value. Mixing uses this correction only when both samples qualify. The zero-amplitude rule below adds another exact case; remaining samples retain the floating-point calculation.
@@ -21,6 +21,26 @@ Percentages use the canonical decimal representation of the parsed numeric setti
 Phase precision uses a different, explicit contract: the parsed binary64 Number is the phase setting, rather than a reconstructed decimal fraction. For example, the stored value of `−0.1` is slightly below exact `−1/10`. With 1800 samples and one cycle, adding the exact sample offset `180/1800` at index 1 therefore stays just before zero; Square returns the low value there. Decimal cleanup in the phase slider is confined to editing and does not change typed values before interaction. General waveform evaluation and final off-axis scaling still use floating-point arithmetic; preserving a phase's side does not make every real-valued expression exact.
 
 High frequencies combined with few samples can produce constant tables through aliasing. This is a sampling property, not an overflow error. Differences between trigonometric runtime implementations can cause C# and JavaScript to round differently extremely close to a rounding boundary; the mathematical reference checks therefore use an explicitly documented floating-point tolerance.
+
+## Mixer
+
+Enable the Mixer under the Pattern A and Pattern B tabs, or check **Mix A + B** in Table. Both switches share one setting. Each input keeps its own cycles, phase, amplitude envelope, inversion and noise. The input previews remain independent of the mixer. Switching tabs while mixing only changes which input you edit.
+
+For a range from `low` to `high`, the center is `c = (low + high) / 2` and the radius is `r = (high - low) / 2`. Let `x` and `y` be the unrounded scaled inputs. The signed amplitudes are `a = (x - c) × Level A / 100` and `b = (y - c) × Level B / 100`. Both levels start at 100%. A level of zero brings the input to the center of the selected output range. The controls support increments of 0.1 percentage points.
+
+| Mode | Output before rounding |
+| --- | --- |
+| Average | `c + (a + b) / 2` |
+| Crossfade | `c + (1 − t) × a + t × b`, where `t` is B's share from 0 to 1 |
+| Add | `c + a + b` clipped to the selected range |
+| Subtract | `c + a − b` clipped to the selected range |
+| Multiply | `c + a × b / r`, equivalent to multiplying normalized signed amplitudes |
+| Minimum | `c + min(a, b)` |
+| Maximum | `c + max(a, b)` |
+
+Equal bounds give a constant result in every mode. Average with both levels at 100% and Crossfade at its midpoint preserve the original operation order and exact rounding for eligible inputs. Full-level crossfade endpoints reproduce the selected input exactly. Other arithmetic uses binary64. Delta conversion follows the final rounding step. The small output chart and main chart both show the exported values.
+
+**Reset levels** restores 100% on both inputs and an even crossfade while retaining the chosen mode. **Reset** restores all application defaults, including mixing off and Average as the initial mode.
 
 ## Preview and export
 
@@ -38,7 +58,7 @@ Graphs and export previews track their settings separately. A numerical change c
 
 Large text exports encode bounded groups of formatted rows into one exact-size final UTF-8 buffer. The worker does not eagerly join the complete source string when only bytes and a limited preview are needed, and preview formatting creates no discarded encoded preview buffer. Small exports keep their simple eager path. The direct export API retains immutable formatted rows until the first text read or assignment, so returned text stays independent of later sample or byte mutation.
 
-Worker replies include the complete export bytes and the bounded text preview. For a long text export, the complete string is decoded from those UTF-8 bytes only when Copy or another caller accesses it. Small text exports and binary hex previews reuse their existing preview text. Downloads use the export bytes directly, and the public export API and file contents are unchanged.
+Worker replies for long text previews initially contain only the bounded preview. Copy and Download request the complete bytes on demand. Copy decodes the full string only when needed. Small text exports and binary hex previews reuse their existing preview text. Downloads use the export bytes directly.
 
 If the calculation worker cannot start or stops unexpectedly, use **Retry calculation** to attempt the current settings again. Reset retries with the defaults, even when those defaults were already selected. Ordinary input and export-type errors are resolved by correcting the relevant settings; any matching waveform already shown stays available after an export-type error.
 

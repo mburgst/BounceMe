@@ -1,0 +1,143 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { defaultSettings, generate, patterns, type GeneratorSettings } from '../src/lib/core';
+import { mixModes, mixerSettings, type MixerSettings } from '../src/lib/core/mixer';
+import { EngineSession, generationSettingsKey } from '../src/lib/engine-task';
+import { prepareEngineResponse } from '../src/lib/engine-transport';
+import { createForm, parseForm } from '../src/components/form-state';
+import { calculationDelay } from '../src/components/result-state';
+import { defaultExportSettings, exportFormats, exportData } from '../src/lib/export';
+
+function squarePair() {
+  const input = { ...defaultSettings(), mix: true, pointCount: 4, minimum: -100, maximum: 100 };
+  input.pattern1.patternId = 'Square';
+  input.pattern2.patternId = 'Square';
+  input.pattern2.phaseShift = 45;
+  return input;
+}
+
+const expected: Record<MixerSettings['mixMode'], number[]> = {
+  average: [60, 20, -60, -20],
+  crossfade: [70, 50, -70, -50],
+  add: [100, 40, -100, -40],
+  subtract: [40, 100, -40, -100],
+  multiply: [32, -32, 32, -32],
+  minimum: [40, -40, -80, -80],
+  maximum: [80, 80, -40, 40],
+};
+
+const modes = Object.keys(mixModes) as MixerSettings['mixMode'][];
+for (const mixMode of modes) {
+  test(`Mixer ${mixMode} applies levels, clamps and respects the output midpoint before delta`, () => {
+    const settings = { ...squarePair(), mixMode, crossfade: 25, gainA: 80, gainB: 40 };
+    const result = generate(settings);
+    assert.deepEqual([...result.pattern1Values], [100, 100, -100, -100]);
+    assert.deepEqual([...result.pattern2Values], [100, -100, -100, 100]);
+    assert.deepEqual([...result.values], expected[mixMode]);
+    const shifted = generate({ ...settings, minimum: 10, maximum: 210, delta: true });
+    const absolute = expected[mixMode].map(n => n + 110);
+    assert.deepEqual([...shifted.absoluteValues], absolute);
+    assert.deepEqual(
+      [...shifted.values],
+      absolute.map((n, i) => n - (absolute[i - 1] ?? 0)),
+    );
+    assert.deepEqual([...generate({ ...settings, minimum: 5, maximum: 5, delta: true }).values], [5, 0, 0, 0]);
+    assert.deepEqual([...generate({ ...settings, gainA: 0, gainB: 0 }).values], [0, 0, 0, 0]);
+  });
+}
+
+test('Crossfade stops and midpoint reproduce both inputs and legacy Average across the pattern catalog', () => {
+  const input = { ...squarePair(), pointCount: 127, maximum: 255, minimum: 0 };
+  for (const [i, pattern] of patterns.entries()) {
+    Object.assign(input.pattern1, {
+      patternId: pattern.id,
+      phases: i + 1,
+      startPercent: 20.5,
+      randomize: i % 2 === 0,
+      randomPercent: 15,
+    });
+    const average = generate(input);
+    for (const [crossfade, reference] of [
+      [0, average.pattern1Values],
+      [50, average.values],
+      [100, average.pattern2Values],
+    ] as const) {
+      assert.deepEqual(generate({ ...input, mixMode: 'crossfade', crossfade }).values, reference);
+    }
+    const legacy: GeneratorSettings = { ...input };
+    delete legacy.mixMode;
+    delete legacy.gainA;
+    delete legacy.gainB;
+    delete legacy.crossfade;
+    assert.deepEqual(generate(legacy), average);
+    assert.equal(generationSettingsKey(legacy), generationSettingsKey(input));
+  }
+});
+
+test('Mixer settings persist through form changes, but inactive controls do not invalidate output', () => {
+  const settings = { ...squarePair(), mixMode: 'crossfade' as const, crossfade: 33.3, gainA: 30.2, gainB: 50.1 };
+  assert.deepEqual(parseForm(createForm(settings)).settings, settings);
+  const inactive = { ...settings, mix: false };
+  assert.equal(generationSettingsKey(inactive), generationSettingsKey({ ...inactive, ...mixerSettings() }));
+  assert.deepEqual(generate(inactive), generate({ ...inactive, ...mixerSettings() }));
+  assert.equal(
+    generationSettingsKey({ ...settings, mixMode: 'add' }),
+    generationSettingsKey({ ...settings, mixMode: 'add', crossfade: 80 }),
+  );
+  assert.equal(generationSettingsKey(settings), generationSettingsKey({ ...settings, activePattern: 1 }));
+  for (const key of ['gainA', 'gainB', 'crossfade'] as const) {
+    const changed = { ...settings, [key]: 45 };
+    assert.notEqual(generationSettingsKey(settings), generationSettingsKey(changed));
+    assert.equal(calculationDelay(settings, changed, false), 120);
+    for (const value of [-1, 101, NaN, Infinity])
+      assert.throws(() => generate({ ...inactive, [key]: value }), /percentage/);
+  }
+  assert.throws(() => generate({ ...settings, mixMode: 'toString' as MixerSettings['mixMode'] }), /mixer mode/);
+});
+
+test('Only the output arrays change during mixer edits. Every export follows the new mix', () => {
+  const session = new EngineSession();
+  const settings = { ...squarePair(), gainA: 80, gainB: 40, crossfade: 25 };
+  const first = session.run(settings, defaultExportSettings());
+  let state = prepareEngineResponse(1, first).state;
+  for (const [i, mixMode] of modes.entries()) {
+    const current = { ...settings, mixMode };
+    const actual = session.run(current, defaultExportSettings());
+    assert.deepEqual([...actual.generation.values], expected[mixMode]);
+    const next = prepareEngineResponse(i + 2, actual, state);
+    if (i > 0) {
+      assert.deepEqual(Object.keys(next.response.patch!.changes).sort(), [
+        'absoluteValues',
+        'startValue',
+        'values',
+      ]);
+      assert.equal(next.transfer.length, 3);
+    }
+    state = next.state;
+    for (const { id: format } of exportFormats) {
+      const options = { ...defaultExportSettings(), format };
+      const snapshot = session.run(current, options);
+      assert.equal(snapshot.generation, actual.generation);
+      assert.deepEqual(snapshot.exported.bytes, exportData(expected[mixMode], options).bytes);
+    }
+  }
+  const fade = { ...settings, mixMode: 'crossfade' as const };
+  for (const change of [{ gainA: 0 }, { gainB: 0 }, { crossfade: 90 }, { delta: true }, { mix: false }]) {
+    const value = { ...fade, ...change };
+    assert.deepEqual(session.run(value, defaultExportSettings()).generation, generate(value));
+  }
+});
+
+test('Subtraction uses unrounded samples and fractional crossfade positions', () => {
+  const input = { ...squarePair(), minimum: 0, maximum: 1, mixMode: 'subtract' as const };
+  input.pattern1.startPercent = input.pattern1.endPercent = 10;
+  input.pattern2.startPercent = input.pattern2.endPercent = 20;
+  const result = generate(input);
+  assert.equal(result.pattern1Values[0], result.pattern2Values[0]);
+  assert.equal(result.values[0], 0);
+  assert.equal(result.values[2], 1);
+  assert.equal(
+    generate({ ...squarePair(), minimum: -1000, maximum: 1000, mixMode: 'crossfade', crossfade: 12.5 }).values[1],
+    750,
+  );
+});

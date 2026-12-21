@@ -93,6 +93,81 @@ async function testBrowser(engine) {
 
     const tabA = page.locator('#pattern-tab-0');
     const tabB = page.locator('#pattern-tab-1');
+    const mixer = page.locator('#mixer-toggle');
+    const mode = page.locator('#mix-mode');
+    const mixSwitch = page.getByRole('checkbox', { name: /Mix A \+ B/ });
+    async function setLevel(name, value) {
+      await page.locator('#mix-' + name).evaluate((slider, percent) => {
+        slider.value = String(percent);
+        slider.dispatchEvent(new Event('input', { bubbles: true }));
+      }, value);
+      await ready();
+    }
+
+    // Independent four-sample reference. Both square waves are bipolar, B leads by one sample.
+    await count.fill('4');
+    await page.locator('#minimum').fill('-100');
+    await page.locator('#maximum').fill('100');
+    await page.locator('#pattern1-pattern').selectOption('Square');
+    await tabB.click();
+    await page.locator('#pattern2-pattern').selectOption('Square');
+    await page.locator('#pattern2-phase-shift').fill('45');
+    await format.selectOption('csv');
+    await mixer.click();
+    await ready();
+    assert.ok(await mixSwitch.isChecked());
+    assert.equal(await mode.inputValue(), 'average');
+    assert.equal(await data.inputValue(), '100,0,-100,0\n');
+    assert.equal(await mode.locator('option').count(), 7);
+    await setLevel('gainA', 80);
+    await setLevel('gainB', 40);
+    for (const [id, csv] of Object.entries({
+      average: '60,20,-60,-20',
+      crossfade: '70,50,-70,-50',
+      add: '100,40,-100,-40',
+      subtract: '40,100,-40,-100',
+      multiply: '32,-32,32,-32',
+      minimum: '40,-40,-80,-80',
+      maximum: '80,80,-40,40',
+    })) {
+      await mode.selectOption(id);
+      await ready();
+      if (id === 'crossfade') {
+        await setLevel('crossfade', 25);
+        await tabA.click();
+        await ready();
+        if (engine === chromium) await checkAccessibility(page, 'mixer');
+      }
+      assert.equal(await data.inputValue(), csv + '\n', id);
+      assert.equal((await save('.csv')).toString(), csv + '\n', id);
+    }
+    await mixSwitch.uncheck();
+    await ready();
+    assert.equal(await data.inputValue(), '100,100,-100,-100\n');
+    await mixSwitch.check();
+    await ready();
+    assert.equal(await data.inputValue(), '80,80,-40,40\n');
+    await mode.selectOption('crossfade');
+    await page.getByRole('button', { name: 'Reset levels' }).click();
+    await ready();
+    assert.equal(await data.inputValue(), '100,0,-100,0\n');
+    await page.setViewportSize({ width: 375, height: 812 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    await page.locator('#mix-crossfade').press('Home');
+    await ready();
+    assert.equal(await data.inputValue(), '100,100,-100,-100\n');
+    await page.locator('#mix-crossfade').press('End');
+    await ready();
+    assert.equal(await data.inputValue(), '100,-100,-100,100\n');
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.getByRole('button', { name: 'Reset', exact: true }).click();
+    await ready();
+    assert.ok(!(await mixSwitch.isChecked()));
+    assert.equal(await mode.count(), 0);
+    console.log(
+      'Mixer passed on ' + name + ' for all seven modes, CSV downloads, both switches and keyboard controls',
+    );
+
     await tabA.press('ArrowRight');
     await ready();
     assert.equal(await tabB.getAttribute('aria-selected'), 'true');

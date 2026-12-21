@@ -31,7 +31,33 @@ async function capture(browser, url, viewport, modified, path) {
       document.querySelector('.plot-caption span:last-child').textContent = '0.0 ms';
       await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
     });
-    return await page.screenshot({ path, fullPage: true, animations: 'disabled', caret: 'hide' });
+    const options = { fullPage: true, animations: 'disabled', caret: 'hide' };
+    const mixer = page.locator('#mixer-toggle');
+    if (await mixer.count()) {
+      // Keep the entire real layout for review. The previous release has no mixer row.
+      await page.screenshot({ ...options, path: path.replace('-current.png', '-layout.png') });
+    }
+    const comparison = await page.screenshot({ ...options, path, style: '.mixer { display:none !important; }' });
+    if ((await mixer.count()) && !modified) {
+      await mixer.click();
+      await page.locator('#mix-mode').selectOption('crossfade');
+      await page.locator('#mix-crossfade').press('Home');
+      await ready.waitFor();
+      assert.ok(
+        await page.locator('.mixer').evaluate(panel => {
+          const chart = panel.querySelector('canvas');
+          return (
+            chart?.width > 0 &&
+            chart.height > 0 &&
+            panel.scrollWidth <= panel.clientWidth &&
+            document.documentElement.scrollWidth <= window.innerWidth
+          );
+        }),
+        'Mixer layout or preview invalid',
+      );
+      await page.screenshot({ ...options, path: path.replace('-current.png', '-mixer.png') });
+    }
+    return comparison;
   } finally {
     await page.close();
   }
