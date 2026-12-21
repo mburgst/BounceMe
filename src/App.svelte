@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { getPattern, limits, patterns, type GeneratorSettings } from './lib/core';
   import {
     BINARY_PREVIEW_BYTES,
@@ -14,7 +14,12 @@
   import { copyText, saveDownload } from './lib/browser-io';
   import { createForm, parseForm } from './components/form-state';
   import { createActionTracker, observeCurrentAction } from './components/action-state';
-  import { selectCurrentResults, type CompletedCalculation } from './components/result-state';
+  import {
+    calculationDelay,
+    currentPreviews,
+    selectCurrentResults,
+    type CompletedCalculation,
+  } from './components/result-state';
   import NumberControl from './components/NumberControl.svelte';
   import PatternEditor from './components/PatternEditor.svelte';
   import Guide from './components/Guide.svelte';
@@ -63,12 +68,13 @@
   const exportSize = $derived(exportResult?.exported.bytes.length ?? 0);
   const exportCount = $derived(exportResult?.generation.values.length ?? 0);
   const errorFields = $derived(Object.keys(validation.errors));
+  const previews = $derived(currentPreviews(completed, generationKey));
   const tabs = $derived([
     {
       label: 'Pattern A',
       pattern: getPattern(form.pattern1.patternId),
       className: 'pattern-a',
-      values: result?.generation.pattern1Values,
+      values: previews.pattern1Values,
       color: undefined,
       hasErrors: errorFields.some(field => field.startsWith('pattern1.')),
     },
@@ -76,7 +82,7 @@
       label: 'Pattern B',
       pattern: getPattern(form.pattern2.patternId),
       className: 'pattern-b',
-      values: result?.generation.pattern2Values,
+      values: previews.pattern2Values,
       color: '#c7e885',
       hasErrors: errorFields.some(field => field.startsWith('pattern2.')),
     },
@@ -113,7 +119,8 @@
     // Numerical edits stop obsolete work immediately. An export-only edit lets
     // its existing calculation finish during the next 120 ms debounce; update()
     // still cancels it at that deadline if it has not finished.
-    if (requestedGenerationKey !== previousGenerationKey) instance?.cancel();
+    const previousKey = previousGenerationKey;
+    if (requestedGenerationKey !== previousKey) instance?.cancel();
     previousGenerationKey = requestedGenerationKey;
     if (!key) {
       instance?.cancel();
@@ -127,6 +134,11 @@
     // changes to noise settings that currently contribute nothing.
     const settings = JSON.parse(requestedGenerationKey) as GeneratorSettings;
     const format = JSON.parse(formatKey) as ExportSettings;
+    const delay = calculationDelay(
+      previousKey,
+      settings,
+      previousKey === requestedGenerationKey && untrack(() => pending),
+    );
     pending = true;
     const timer = setTimeout(async () => {
       try {
@@ -142,7 +154,7 @@
       } finally {
         if (version === requestVersion) pending = false;
       }
-    }, 120);
+    }, delay);
     return () => {
       clearTimeout(timer);
     };
@@ -455,7 +467,7 @@
             <WavePlot
               compact
               values={tab.values}
-              pending={waveformPending}
+              pending={waveformPending && !tab.values}
               color={tab.color}
               label={tab.label + ' preview'}
             />

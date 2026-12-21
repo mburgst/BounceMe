@@ -10,6 +10,7 @@ import type { WorkerPort } from '../src/lib/engine';
 import type { ExportSettings } from '../src/lib/export';
 
 interface AppState {
+  previews: { pattern1Values?: Int32Array; pattern2Values?: Int32Array };
   form: FormDraft;
   pending: boolean;
   working: boolean;
@@ -38,7 +39,7 @@ const AppLogic = await clientScript<AppScript>(
   componentUrl,
   `
   export function testRead() {
-    return { form, pending, working, canExport, errorMessage, completed, result, exportResult,
+    return { form, previews, pending, working, canExport, errorMessage, completed, result, exportResult,
       canRetry, copying, actionMessage };
   }
   export function testEditForm(changes: Partial<typeof form>) { Object.assign(form, changes); }
@@ -607,4 +608,48 @@ test('invalid original cycle text clears results before a valid alias can recove
   assert.equal(view.app.testRead().result!.generation, initial.snapshot.generation);
   assert.equal(view.app.testRead().form.pattern1.phases, '320.0');
   assert.equal(view.app.testRead().canExport, true);
+});
+
+test('idle switches dispatch on the next timer and retain unchanged pattern plots', async context => {
+  const view = mount(context);
+  const first = await completeInitial(view);
+  const worker = view.workers[0]!;
+  for (const change of [
+    () => view.editForm({ delta: true }),
+    () => view.editForm({ activePattern: 1 }),
+    () => view.editExport({ format: 'csv' }),
+  ]) {
+    const count = worker.messages.length;
+    change();
+    assert.equal(view.app.testRead().canExport, false);
+    assert.equal(view.app.testRead().previews.pattern1Values, first.snapshot.generation.pattern1Values);
+    assert.equal(view.app.testRead().previews.pattern2Values, first.snapshot.generation.pattern2Values);
+    view.tick(0);
+    assert.equal(worker.messages.length, count + 1);
+    worker.respond();
+    await view.settle();
+    assert.ok(view.app.testRead().canExport);
+  }
+});
+
+test('typing keeps the untouched preview and coalesces rapid edits into one request', async context => {
+  const view = mount(context);
+  const first = await completeInitial(view);
+  const worker = view.workers[0]!;
+  view.editPattern(0, { phases: '2' });
+  view.tick(80);
+  view.editPattern(0, { phases: '25' });
+  view.tick(119);
+  assert.equal(worker.messages.length, 1);
+  assert.equal(view.app.testRead().previews.pattern1Values, undefined);
+  assert.equal(view.app.testRead().previews.pattern2Values, first.snapshot.generation.pattern2Values);
+  assert.equal(view.app.testRead().result, null);
+  view.tick(1);
+  assert.equal(worker.messages.length, 2);
+  assert.equal(worker.messages[1]!.settings.pattern1.phases, 25);
+  worker.respond();
+  await view.settle();
+  view.editForm({ minimum: '-1' });
+  assert.equal(view.app.testRead().previews.pattern1Values, undefined);
+  assert.equal(view.app.testRead().previews.pattern2Values, undefined);
 });

@@ -72,6 +72,13 @@ export function generationSettingsKey(settings: GeneratorSettings): string {
   return JSON.stringify(canonicalGenerationSettings(settings));
 }
 
+/** A preview depends only on its own canonical settings and the shared output bounds. */
+export function patternKeys(settings: GeneratorSettings) {
+  const { pointCount, minimum, maximum, pattern1, pattern2 } = settings;
+  const bounds = [pointCount, minimum, maximum];
+  return { keyA: JSON.stringify([bounds, pattern1]), keyB: JSON.stringify([bounds, pattern2]) };
+}
+
 interface CachedGeneration {
   keyA: string;
   keyB: string;
@@ -87,9 +94,9 @@ export class EngineSession {
   private calculate(settings: GeneratorSettings): GenerationResult {
     // Validate before canonicalizing. An invalid cycle count can alias a valid one.
     validateSettings(settings);
-    const { mix, activePattern, delta, pattern1, pattern2, ...bounds } = canonicalGenerationSettings(settings);
-    const keyA = JSON.stringify([bounds, pattern1]);
-    const keyB = JSON.stringify([bounds, pattern2]);
+    const canonical = canonicalGenerationSettings(settings);
+    const { mix, activePattern, delta } = canonical;
+    const { keyA, keyB } = patternKeys(canonical);
     const output = mix ? 'mix' : activePattern === 0 ? 'a' : 'b';
     const previous = this.cached;
     const sameA = previous?.keyA === keyA;

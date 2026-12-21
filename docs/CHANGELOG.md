@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.16 — December 21, 2026
+
+- Start idle checkbox, tab and export changes without the fixed 120 ms delay. Keep the delay for rapid numeric input, slider changes and overlapping exports.
+- Keep unchanged pattern plots visible while a new result is pending. Withhold the output and download until their settings match.
+
 ## 2.0.15 — December 21, 2026
 
 - Reuse the unchanged pattern when editing its partner outside mix mode. Mixing still evaluates the two unrounded signals before rounding the output.
