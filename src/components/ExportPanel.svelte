@@ -113,9 +113,11 @@
       aria-label={exportSettings.format === 'binary' ? 'Binary file hex preview' : 'Generated source preview'}
       value={exportResult?.previewText ??
         (errorMessage
-          ? canRetry
-            ? '// Retry the calculation.'
-            : '// Please correct the inputs.'
+          ? calculation.exportBlocked
+            ? '// Choose a compatible element type or format.'
+            : canRetry
+              ? '// Retry the calculation.'
+              : '// Please correct the inputs.'
           : '// Preparing table …')}></textarea>
   </div>
   <div class="preview-note">

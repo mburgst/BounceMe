@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.24 — December 21, 2026
+
+- Keep the current waveform, pattern previews and statistics visible when a selected export type cannot hold the generated values, regardless of the order of edits.
+- Distinguish export errors from invalid generator input. Copy and Download stay disabled until a compatible type or format is selected. Test both edit orders in all three browser engines.
+
 ## 2.0.23 — December 21, 2026
 
 - Open the Mixer below Pattern A and Pattern B. Choose Average, Crossfade, Add, Subtract, Multiply, Minimum or Maximum. Average keeps the previous 50:50 blend and table values.

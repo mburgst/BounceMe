@@ -41,7 +41,13 @@
     <div class="error-banner" role="alert">
       <span class="error-symbol" aria-hidden="true">!</span>
       <div>
-        <strong>{canRetry ? 'Calculation interrupted' : 'Please check your settings'}</strong>
+        <strong>
+          {canRetry
+            ? 'Calculation interrupted'
+            : calculation.exportBlocked
+              ? 'Choose a compatible export'
+              : 'Please check your settings'}
+        </strong>
         <p>{errorMessage}</p>
         {#if canRetry}<p>
             <button class="button button-secondary" type="button" onclick={calculation.retry}>

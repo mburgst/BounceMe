@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 import { EngineSession, type EngineRequest, type EngineResponse } from './engine-task';
+import { ExportRangeError } from './engine-errors';
 import { prepareEngineResponse, type GenerationTransferState } from './engine-transport';
 
 const session = new EngineSession();
@@ -16,7 +17,12 @@ scope.onmessage = (event: MessageEvent<EngineRequest>) => {
   } catch (error) {
     // An error reply does not invalidate an earlier successful transfer.
     // Commit a replacement generation only after its own delivery succeeds.
-    const reply: EngineResponse = { id, ok: false, error: error instanceof Error ? error.message : String(error) };
+    const reply: EngineResponse = {
+      id,
+      ok: false,
+      error: error instanceof Error ? error.message : String(error),
+      kind: error instanceof ExportRangeError ? 'export' : undefined,
+    };
     scope.postMessage(reply);
   }
 };

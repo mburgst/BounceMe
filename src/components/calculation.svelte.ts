@@ -1,6 +1,6 @@
 import { onMount, untrack } from 'svelte';
 import { createEngine, type Engine } from '../lib/engine';
-import { EngineWorkerError } from '../lib/engine-errors';
+import { EngineWorkerError, ExportRangeError } from '../lib/engine-errors';
 import type { EngineSnapshot } from '../lib/engine-task';
 import type { ExportSettings } from '../lib/export';
 import { ExportHistory } from './export-history';
@@ -87,8 +87,25 @@ export function createCalculation(readForm: () => FormValidation, readFormat: ()
     pending = true;
     const timer = setTimeout(async () => {
       try {
-        const next = await instance.update(task.settings, task.format, true);
-        if (started === version) accept(task, next);
+        try {
+          const next = await instance.update(task.settings, task.format, true);
+          if (started === version) accept(task, next);
+        } catch (reason) {
+          if (!(reason instanceof ExportRangeError)) throw reason;
+          if (started !== version) return;
+          if (completed?.generationKey !== generation) {
+            // The worker has already calculated the table. Request a bounded, universally valid
+            // preview to recover its arrays. Never expose or cache this as the selected export.
+            const snapshot = await instance.update(
+              task.settings,
+              { format: 'csv', numberBase: 'decimal', elementType: 'auto' },
+              true,
+            );
+            if (started !== version) return;
+            completed = { generationKey: generation, requestKey: '', request: task, snapshot };
+          }
+          error = reason;
+        }
       } catch (reason) {
         if (started !== version || (reason instanceof Error && reason.name === 'AbortError')) return;
         if (completed?.generationKey !== generation) completed = null;
@@ -136,6 +153,9 @@ export function createCalculation(readForm: () => FormValidation, readFormat: ()
     },
     get canRetry() {
       return canRetry;
+    },
+    get exportBlocked() {
+      return error instanceof ExportRangeError;
     },
     get previews() {
       return previews;

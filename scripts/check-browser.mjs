@@ -96,6 +96,23 @@ async function testBrowser(engine) {
     const mixer = page.locator('#mixer-toggle');
     const mode = page.locator('#mix-mode');
     const mixSwitch = page.getByRole('checkbox', { name: /Mix A \+ B/ });
+    const type = page.locator('#element-type');
+    const maximum = page.locator('#maximum');
+    for (const typeFirst of [true, false]) {
+      if (typeFirst) await type.selectOption('uint8');
+      else await maximum.fill('1023');
+      await ready();
+      if (typeFirst) await maximum.fill('1023');
+      else await type.selectOption('uint8');
+      await page.getByText('Choose a compatible export', { exact: true }).waitFor();
+      assert.equal((await page.locator('.signal-metrics strong').nth(2).innerText()).trim(), '1,023');
+      assert.ok((await copy.isDisabled()) && (await download.isDisabled()));
+      await type.selectOption('auto');
+      await ready();
+      assert.ok(await download.isEnabled());
+      await maximum.fill('255');
+      await ready();
+    }
     async function setLevel(name, value) {
       await page.locator('#mix-' + name).evaluate((slider, percent) => {
         slider.value = String(percent);

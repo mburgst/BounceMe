@@ -5,6 +5,7 @@ import type { FormDraft } from '../src/components/form-state';
 import type { CompletedCalculation } from '../src/components/result-state';
 import type { EngineSnapshot, EngineRequest, EngineResponse } from '../src/lib/engine-task';
 import { EngineSession } from '../src/lib/engine-task';
+import { ExportRangeError } from '../src/lib/engine-errors';
 import { prepareEngineResponse, type GenerationTransferState } from '../src/lib/engine-transport';
 import type { WorkerPort } from '../src/lib/engine';
 import type { ExportSettings } from '../src/lib/export';
@@ -78,7 +79,12 @@ class ControlledWorker implements WorkerPort {
       response = structuredClone(prepared.response, { transfer: prepared.transfer });
       this.transferred = prepared.state;
     } catch (error) {
-      response = { id: request.id, ok: false, error: error instanceof Error ? error.message : String(error) };
+      response = {
+        id: request.id,
+        ok: false,
+        error: error instanceof Error ? error.message : String(error),
+        kind: error instanceof ExportRangeError ? 'export' : undefined,
+      };
     }
     this.replies.push(response);
     this.onmessage?.({ data: response } as MessageEvent<EngineResponse>);
@@ -434,6 +440,48 @@ for (const recovery of ['retry', 'reset'] as const) {
     assert.equal(view.app.testRead().form.pattern1.seed, recovery === 'retry' ? '00042' : '1');
   });
 }
+
+test('a range edit blocked by the export type recovers the new chart but never the fallback file', async context => {
+  const view = mount(context);
+  view.editExport({ elementType: 'uint8' });
+  await completeInitial(view);
+  const worker = view.workers[0]!;
+  view.editForm({ maximum: '1023' });
+  view.tick(120);
+  assert.equal(worker.respond().ok, false);
+  await view.settle();
+  assert.equal(worker.messages.at(-1)?.previewOnly, true);
+  assert.equal(view.app.testRead().canExport, false);
+  worker.respond();
+  await view.settle();
+  const state = view.app.testRead();
+  assert.equal(state.result?.max, 1023);
+  assert.match(state.errorMessage, /UInt8/);
+  assert.equal(state.canRetry, false);
+  assert.equal(state.exportResult, null);
+  assert.equal(state.canExport, false);
+  view.editExport({ elementType: 'auto' });
+  view.tick(120);
+  worker.respond();
+  await view.settle();
+  assert.equal(view.app.testRead().canExport, true);
+  assert.equal(view.app.testRead().result?.generation, state.result!.generation);
+});
+
+test('invalid input cancels waveform recovery and late results stay hidden', async context => {
+  const view = mount(context);
+  view.editExport({ elementType: 'int8' });
+  view.tick(120);
+  const worker = view.workers[0]!;
+  worker.respond();
+  await view.settle();
+  assert.equal(worker.messages.length, 2);
+  view.editForm({ pointCount: '0' });
+  worker.respond();
+  await view.settle();
+  assert.equal(view.app.testRead().result, null);
+  assert.equal(view.app.testRead().canExport, false);
+});
 
 test('ineffective noise edits cannot clear an export rejection or enable stale source', async context => {
   const view = mount(context);

@@ -1,6 +1,6 @@
 import type { GenerationResult, GeneratorSettings } from './core';
 import type { ExportSettings } from './export';
-import { EngineWorkerError } from './engine-errors';
+import { EngineWorkerError, ExportRangeError } from './engine-errors';
 import {
   generationIdentity,
   generationChanges,
@@ -94,7 +94,7 @@ export function createEngine(
           if (typeof data.error !== 'string' || !data.error) throw new Error('Invalid worker error response.');
           // A reported calculation/export rejection leaves the last delivered
           // generation paired with the worker's transfer cache.
-          current.reject(new Error(data.error));
+          current.reject(data.kind === 'export' ? new ExportRangeError(data.error) : new Error(data.error));
           return;
         }
         if (!Number.isSafeInteger(data.generationId) || data.generationId < 1 || !data.snapshot) {

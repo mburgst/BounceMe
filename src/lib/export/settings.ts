@@ -1,3 +1,5 @@
+import { ExportRangeError } from '../engine-errors';
+
 /** Export settings are independent of waveform generation and never change samples. */
 export type ExportFormat =
   'kick' | 'csv' | 'turbo' | 'acme' | 'dasm' | 'masm' | 'c' | 'java' | 'javascript' | 'binary';
@@ -136,7 +138,7 @@ function typeForRange(
     for (let index = 0; index < values.length; index++) {
       const value = values[index]!;
       if (value < info.minimum || value > info.maximum) {
-        throw new RangeError(
+        throw new ExportRangeError(
           `The value ${value} at index ${index} is outside the ${info.name} range ` +
             `(${info.minimum} to ${info.maximum}). Select Automatic or a suitable type ` +
             'that supports signed values or a wider range.',
@@ -161,7 +163,7 @@ export function validateExport(values: ArrayLike<number>, settings: ExportSettin
   const actualElementType = typeForRange(values, settings.elementType, range);
   const width = typeInfo[actualElementType].width;
   if (settings.format === 'turbo' && width !== 1) {
-    throw new RangeError(
+    throw new ExportRangeError(
       'Turbo Assembler export supports only 8-bit elements. Select UInt8/Int8 for values in range ' +
         'or use another export format.',
     );

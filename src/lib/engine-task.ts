@@ -47,7 +47,7 @@ export type EngineResponse =
       snapshot: EngineTransportSnapshot;
       patch?: { baseId: number; changes: Partial<GenerationResult> };
     }
-  | { id: number; ok: false; error: string };
+  | { id: number; ok: false; error: string; kind?: 'export' };
 
 /** Canonicalize only settings that cannot affect either generated pattern. */
 export function canonicalGenerationSettings(settings: GeneratorSettings): GeneratorSettings {
