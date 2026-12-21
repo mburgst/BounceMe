@@ -3,6 +3,8 @@ import type { ExportSettings } from './export';
 import { EngineWorkerError } from './engine-errors';
 import {
   generationSettingsKey,
+  generationIdentity,
+  generationChanges,
   type EngineSnapshot,
   type EngineRequest,
   type EngineResponse,
@@ -33,15 +35,25 @@ function aborted(message: string): Error {
 /** Terminating obsolete work keeps large tables from blocking newer edits. */
 export function createEngine(
   factory: () => WorkerPort = () => new Worker(new URL('./engine.worker.ts', import.meta.url), { type: 'module' }),
+  timeoutMs = 60_000,
 ): Engine {
   let worker: WorkerPort | undefined;
   let nextId = 0;
   let destroyed = false;
-  let received: { generationId: number; key: string; generation: GenerationResult } | undefined;
+  let watchdog: ReturnType<typeof setTimeout> | undefined;
+  let received:
+    | {
+        identity: ReturnType<typeof generationIdentity>;
+        generationId: number;
+        key: string;
+        generation: GenerationResult;
+      }
+    | undefined;
   let pending:
     | {
         id: number;
         key: string;
+        identity: ReturnType<typeof generationIdentity>;
         pointCount: number;
         resolve: (value: EngineSnapshot) => void;
         reject: (reason: Error) => void;
@@ -49,6 +61,7 @@ export function createEngine(
     | undefined;
 
   function stopWorker() {
+    clearTimeout(watchdog);
     worker?.terminate();
     worker = undefined;
     received = undefined;
@@ -70,6 +83,7 @@ export function createEngine(
       if (data && Number.isSafeInteger(data.id) && data.id > 0 && data.id !== pending.id) return;
       const current = pending;
       pending = undefined;
+      clearTimeout(watchdog);
       try {
         if (!data || data.id !== current.id || typeof data.ok !== 'boolean')
           throw new Error('Invalid worker response.');
@@ -88,7 +102,14 @@ export function createEngine(
           if (!received || generation !== null || data.patch.baseId !== received.generationId) {
             throw new Error('The worker update references a stale generation.');
           }
-          generation = { ...received.generation, ...data.patch.changes };
+          const changes = data.patch.changes;
+          const required = generationChanges(received.identity, current.identity);
+          for (const field of ['pattern1Values', 'pattern2Values', 'absoluteValues', 'values'] as const) {
+            if (required[field] && !Object.hasOwn(changes, field))
+              throw new Error('Incomplete generation update: ' + field);
+          }
+          if (!Object.hasOwn(changes, 'startValue')) throw new Error('Missing generation anchor.');
+          generation = { ...received.generation, ...changes };
         }
         if (generation === null) {
           if (!received || received.generationId !== data.generationId || received.key !== current.key) {
@@ -104,11 +125,12 @@ export function createEngine(
               generation.pattern1Values,
               generation.pattern2Values,
             ].every(values => values instanceof Int32Array && values.length === current.pointCount) ||
-            generation.startValue !== generation.absoluteValues[0]
+            generation.startValue !== generation.absoluteValues[0] ||
+            generation.startValue !== generation.values[0]
           ) {
             throw new Error('The worker returned invalid generation data.');
           }
-          received = { generationId: data.generationId, key: current.key, generation };
+          received = { identity: current.identity, generationId: data.generationId, key: current.key, generation };
         }
         current.resolve(restoreEngineSnapshot(data.snapshot, received!.generation));
       } catch (error) {
@@ -146,7 +168,6 @@ export function createEngine(
       if (destroyed) return Promise.reject(aborted('The calculation has stopped.'));
       cancelPending('Newer settings are being calculated.');
       return new Promise((resolve, reject) => {
-        const id = ++nextId;
         try {
           // Svelte state may be proxied. Snapshot the scalar settings into plain
           // objects before structured cloning; retain NaN for proper validation.
@@ -155,14 +176,41 @@ export function createEngine(
             pattern1: { ...settings.pattern1 },
             pattern2: { ...settings.pattern2 },
           };
-          pending = {
-            id,
-            key: generationSettingsKey(plainSettings),
-            pointCount: plainSettings.pointCount,
-            resolve,
-            reject,
+          const format = { ...exportSettings };
+          const identity = generationIdentity(plainSettings);
+          const send = (retry: boolean) => {
+            const id = ++nextId;
+            pending = {
+              id,
+              identity,
+              key: generationSettingsKey(plainSettings),
+              pointCount: plainSettings.pointCount,
+              resolve,
+              reject,
+            };
+            // A silent worker produces neither an error nor a message. Retry once
+            // from a clean session, then expose the normal retry control.
+            watchdog = setTimeout(() => {
+              if (pending?.id !== id) return;
+              pending = undefined;
+              stopWorker();
+              if (retry) {
+                reject(
+                  new EngineWorkerError('Calculation timed out twice. Please retry or reduce the table size.'),
+                );
+                return;
+              }
+              try {
+                send(true);
+              } catch (error) {
+                pending = undefined;
+                stopWorker();
+                reject(new EngineWorkerError('The calculation worker could not be restarted.', { cause: error }));
+              }
+            }, timeoutMs);
+            getWorker().postMessage({ id, settings: plainSettings, exportSettings: format });
           };
-          getWorker().postMessage({ id, settings: plainSettings, exportSettings: { ...exportSettings } });
+          send(false);
         } catch (error) {
           pending = undefined;
           stopWorker();

@@ -570,3 +570,58 @@ test('refuse a stale incremental reply and recover with a full generation', asyn
   assert.deepEqual((await retry).generation, recovered.snapshot.generation);
   engine.destroy();
 });
+
+test('delta patches cannot silently reuse the preceding absolute graph', async () => {
+  const { engine, workers } = harness();
+  const options = defaultExportSettings();
+  const settings = defaultSettings();
+  const session = new EngineSession();
+  const first = engine.update(settings, options);
+  const original = deliver(workers[0]!, session);
+  await first;
+  settings.delta = true;
+  const next = engine.update(settings, options);
+  const reply = prepareEngineResponse(2, session.run(settings, options), original.state).response;
+  assert.ok(reply.patch);
+  delete reply.patch.changes.values;
+  workers[0]!.send(reply);
+  await assert.rejects(next, /Incomplete generation update: values/);
+  assert.ok(workers[0]!.terminated);
+  engine.destroy();
+});
+
+test('a silent worker gets a single fresh attempt, with a new request ID', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { engine, workers } = harness();
+  const request = engine.update(defaultSettings(), defaultExportSettings());
+  t.mock.timers.tick(60_000);
+  assert.ok(workers[0]!.terminated);
+  assert.equal(workers[1]!.messages[0]!.id, 2);
+  workers[0]!.send(success(1));
+  workers[1]!.send(success(2));
+  assert.deepEqual(await request, dummySnapshot);
+  t.mock.timers.tick(120_000);
+  assert.equal(workers[1]!.terminated, false);
+  engine.destroy();
+});
+
+test('two silent attempts fail with a recoverable error and cancellation disarms the watchdog', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { engine, workers } = harness();
+  const rejected = assert.rejects(engine.update(defaultSettings(), defaultExportSettings()), {
+    name: 'EngineWorkerError',
+    message: /timed out/,
+  });
+  t.mock.timers.tick(60_000);
+  t.mock.timers.tick(60_000);
+  await rejected;
+  assert.ok(workers.every(w => w.terminated));
+  const cancelled = assert.rejects(engine.update(defaultSettings(), defaultExportSettings()), {
+    name: 'AbortError',
+  });
+  engine.cancel();
+  t.mock.timers.tick(120_000);
+  await cancelled;
+  assert.equal(workers.length, 3);
+  engine.destroy();
+});

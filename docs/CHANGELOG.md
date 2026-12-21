@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.18 — December 21, 2026
+
+- Check incremental worker replies against the requested pattern, output and delta changes. Reject incomplete replies before displaying a graph or enabling its download.
+- Restart a silent worker once after 60 seconds. A second timeout offers a manual retry. Cancelling or superseding a request clears its timer.
+
 ## 2.0.17 — December 21, 2026
 
 - Test the production build and the downloaded release ZIP in Chromium, Firefox and WebKit. Each run checks the version, calculation worker, validation, keyboard controls, responsive layout and complete CSV and binary downloads.

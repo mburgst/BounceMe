@@ -79,13 +79,32 @@ export function patternKeys(settings: GeneratorSettings) {
   return { keyA: JSON.stringify([bounds, pattern1]), keyB: JSON.stringify([bounds, pattern2]) };
 }
 
-interface CachedGeneration {
-  keyA: string;
-  keyB: string;
-  output: 'mix' | 'a' | 'b';
-  delta: boolean;
-  generation: GenerationResult;
+export function generationIdentity(settings: GeneratorSettings) {
+  const canonical = canonicalGenerationSettings(settings);
+  const output = canonical.mix ? 'mix' : canonical.activePattern === 0 ? 'a' : 'b';
+  return { ...patternKeys(canonical), output, delta: canonical.delta } as const;
 }
+
+/** Independent checks on each side of the worker boundary. */
+export function generationChanges(
+  before: ReturnType<typeof generationIdentity>,
+  after: ReturnType<typeof generationIdentity>,
+) {
+  const pattern1Values = before.keyA !== after.keyA;
+  const pattern2Values = before.keyB !== after.keyB;
+  const absoluteValues =
+    before.output !== after.output ||
+    (after.output !== 'b' && pattern1Values) ||
+    (after.output !== 'a' && pattern2Values);
+  return {
+    pattern1Values,
+    pattern2Values,
+    absoluteValues,
+    values: absoluteValues || before.delta !== after.delta,
+  };
+}
+
+type CachedGeneration = ReturnType<typeof generationIdentity> & { generation: GenerationResult };
 
 /** One calculation is shared by the graph, preview, clipboard and download. */
 export class EngineSession {
@@ -94,31 +113,34 @@ export class EngineSession {
   private calculate(settings: GeneratorSettings): GenerationResult {
     // Validate before canonicalizing. An invalid cycle count can alias a valid one.
     validateSettings(settings);
-    const canonical = canonicalGenerationSettings(settings);
-    const { mix, activePattern, delta } = canonical;
-    const { keyA, keyB } = patternKeys(canonical);
-    const output = mix ? 'mix' : activePattern === 0 ? 'a' : 'b';
+    const identity = generationIdentity(settings);
     const previous = this.cached;
-    const sameA = previous?.keyA === keyA;
-    const sameB = previous?.keyB === keyB;
-    const sameOutput = previous?.output === output && (mix ? sameA && sameB : activePattern === 0 ? sameA : sameB);
-    if (previous && sameA && sameB && sameOutput && previous.delta === delta) return previous.generation;
-
+    const changes = previous && generationChanges(previous, identity);
     let generation: GenerationResult;
-    if (!previous || (!sameA && !sameB) || (mix && !sameOutput)) {
-      // Mixing requires both unrounded samples, including for single-pattern edits.
+    if (
+      !previous ||
+      !changes ||
+      (changes.pattern1Values && changes.pattern2Values) ||
+      (identity.output === 'mix' && changes.absoluteValues)
+    ) {
+      // Averaging two rounded previews can change the result.
       generation = generate(settings);
     } else {
       const current = previous.generation;
-      const pattern1Values = sameA ? current.pattern1Values : samplePattern(settings.pattern1, settings);
-      const pattern2Values = sameB ? current.pattern2Values : samplePattern(settings.pattern2, settings);
-      const absoluteValues = sameOutput
-        ? current.absoluteValues
-        : (output === 'a' ? pattern1Values : pattern2Values).slice();
-      const values = sameOutput && previous.delta === delta ? current.values : outputValues(absoluteValues, delta);
+      if (!changes.values && !changes.pattern1Values && !changes.pattern2Values) return current;
+      const pattern1Values = changes.pattern1Values
+        ? samplePattern(settings.pattern1, settings)
+        : current.pattern1Values;
+      const pattern2Values = changes.pattern2Values
+        ? samplePattern(settings.pattern2, settings)
+        : current.pattern2Values;
+      const absoluteValues = changes.absoluteValues
+        ? (identity.output === 'a' ? pattern1Values : pattern2Values).slice()
+        : current.absoluteValues;
+      const values = changes.values ? outputValues(absoluteValues, identity.delta) : current.values;
       generation = { pattern1Values, pattern2Values, absoluteValues, startValue: absoluteValues[0]!, values };
     }
-    this.cached = { keyA, keyB, output, delta, generation };
+    this.cached = { ...identity, generation };
     return generation;
   }
 
