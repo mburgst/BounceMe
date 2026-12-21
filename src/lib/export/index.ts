@@ -21,9 +21,17 @@ export {
   defaultExportSettings,
   resolveElementType,
 } from './settings';
-import { encodeSource, joinSource, textResult, type TextSource } from './text-encoding';
+import {
+  encodeSource,
+  joinSource,
+  textResult,
+  encodeWorkerRows,
+  decimalList,
+  type TextSource,
+} from './text-encoding';
 
 const VALUES_PER_LINE = 16;
+export const TEXT_PREVIEW_LIMIT = 8192;
 export const BINARY_PREVIEW_BYTES = 256;
 const JAVA_LITERAL_LIMIT = 4096;
 const JAVA_VALUES_PER_CHUNK = 512;
@@ -75,43 +83,40 @@ function chunk(values: ArrayLike<number>, start: number, format: LiteralFormatte
   return result.join(separator);
 }
 
-function csv(values: ArrayLike<number>, hexadecimal: boolean, width: Width): string[] {
+function* csv(values: ArrayLike<number>, hexadecimal: boolean, width: Width): Iterable<string> {
   // Native joins avoid one temporary JS array per 16 values. Even 4096
   // signed Int32 literals plus separators fit within one encoding block.
   if (!hexadecimal && values instanceof Int32Array && ArrayBuffer.isView(values)) {
-    const rows: string[] = [];
     const size = 4096;
-    for (let i = 0; i < values.length; i += size) rows.push(values.subarray(i, i + size).join(','));
-    return rows;
+    for (let i = 0; i < values.length; i += size) yield values.subarray(i, i + size).join(',');
+    return;
   }
   const format = (value: number) => signedLiteral(value, hexadecimal, '0x', width);
-  const chunks: string[] = [];
+
   for (let start = 0; start < values.length; start += VALUES_PER_LINE) {
-    chunks.push(chunk(values, start, format, ','));
+    yield chunk(values, start, format, ',');
   }
-  return chunks;
 }
 
-function kickList(values: ArrayLike<number>, hexadecimal: boolean, width: Width): string[] {
-  const lines = ['.var sineTable = List()'];
+function* kickList(values: ArrayLike<number>, hexadecimal: boolean, width: Width): Iterable<string> {
+  yield '.var sineTable = List()';
   const format = (value: number) => signedLiteral(value, hexadecimal, '$', width);
   const decimal = !hexadecimal && values instanceof Int32Array && ArrayBuffer.isView(values) ? values : null;
   for (let start = 0; start < values.length; start += VALUES_PER_LINE) {
     const row = decimal
       ? decimal.subarray(start, start + VALUES_PER_LINE).join(', ')
       : chunk(values, start, format);
-    lines.push('.eval sineTable.add(' + row + ')');
+    yield '.eval sineTable.add(' + row + ')';
   }
-  return lines;
 }
 
-function assemblyLines(
+function* assemblyLines(
   values: ArrayLike<number>,
   directive: string,
   hexadecimal: boolean,
   width: Width,
   masm = false,
-): string[] {
+): Iterable<string> {
   const format = (value: number): string => {
     const unsigned = bits(value, width);
     if (!hexadecimal) return String(unsigned);
@@ -119,35 +124,34 @@ function assemblyLines(
     // MASM hex literals need a decimal digit before an initial A..F.
     return masm ? (/^[A-F]/.test(literal) ? '0' : '') + literal + 'h' : '$' + literal;
   };
-  const lines: string[] = [];
+
   for (let start = 0; start < values.length; start += VALUES_PER_LINE) {
-    lines.push(`    ${directive} ` + chunk(values, start, format));
+    yield `    ${directive} ` + chunk(values, start, format);
   }
-  return lines;
 }
 
-function languageArray(
+function* languageArray(
   values: ArrayLike<number>,
   opening: string,
   closing: string,
   format: LiteralFormatter,
-): string[] {
-  const lines = [opening];
+): Iterable<string> {
+  yield opening;
   for (let start = 0; start < values.length; start += VALUES_PER_LINE) {
-    lines.push('    ' + chunk(values, start, format) + (start + VALUES_PER_LINE < values.length ? ',' : ''));
+    yield '    ' + chunk(values, start, format) + (start + VALUES_PER_LINE < values.length ? ',' : '');
   }
-  lines.push(closing);
-  return lines;
+  yield closing;
 }
 
 /** Keep large Java initializers within the JVM's method and string limits. */
-function javaArray(values: ArrayLike<number>, hexadecimal: boolean, width: Width): string[] {
+function* javaArray(values: ArrayLike<number>, hexadecimal: boolean, width: Width): Iterable<string> {
   if (values.length <= JAVA_LITERAL_LIMIT) {
-    return languageArray(values, 'int[] sineTable = new int[] {', '};', value =>
+    yield* languageArray(values, 'int[] sineTable = new int[] {', '};', value =>
       javaLiteral(value, hexadecimal, width),
     );
+    return;
   }
-  const lines = [
+  yield* [
     `int[] sineTable = new int[${values.length}];`,
     '{',
     '    // Chunked text keeps large tables within Java method and string limits.',
@@ -159,9 +163,9 @@ function javaArray(values: ArrayLike<number>, hexadecimal: boolean, width: Width
       // parseInt accepts signed magnitudes, including -80000000 in base 16.
       tokens.push(signedLiteral(values[index]!, hexadecimal, '', width));
     }
-    lines.push(`        "${tokens.join(',')}"${start + JAVA_VALUES_PER_CHUNK < values.length ? ',' : ''}`);
+    yield `        "${tokens.join(',')}"${start + JAVA_VALUES_PER_CHUNK < values.length ? ',' : ''}`;
   }
-  lines.push(
+  yield* [
     '    };',
     '    int sineTableIndex = 0;',
     '    for (String sineTableChunk : sineTableChunks) {',
@@ -170,8 +174,7 @@ function javaArray(values: ArrayLike<number>, hexadecimal: boolean, width: Width
     '        }',
     '    }',
     '}',
-  );
-  return lines;
+  ];
 }
 
 function encodeBinary(values: ArrayLike<number>, width: Width, limit = Infinity): Uint8Array {
@@ -212,10 +215,10 @@ function binaryPreview(bytes: Uint8Array, type: ActualElementType, count: number
   return lines.join('\n') + '\n';
 }
 
-function textSource(values: ArrayLike<number>, settings: ExportSettings, info: TypeInfo): TextSource {
+function formattedRows(values: ArrayLike<number>, settings: ExportSettings, info: TypeInfo) {
   const width = info.width;
   const hexadecimal = settings.numberBase === 'hex';
-  let parts: string[];
+  let parts: Iterable<string>;
   switch (settings.format) {
     case 'kick':
       parts = kickList(values, hexadecimal, width);
@@ -256,6 +259,11 @@ function textSource(values: ArrayLike<number>, settings: ExportSettings, info: T
   return { parts, separator: '\n' };
 }
 
+function textSource(values: ArrayLike<number>, settings: ExportSettings, info: TypeInfo): TextSource {
+  const { parts, separator } = formattedRows(values, settings, info);
+  return { parts: [...parts], separator };
+}
+
 /** Format a text preview without allocating UTF-8 bytes that will be discarded. */
 export function exportText(values: ArrayLike<number>, settings: ExportSettings): string {
   const { actualElementType } = validateExport(values, settings);
@@ -286,7 +294,7 @@ export class TableEncoder {
     const deferred = settings.format !== 'binary' && previewLimit !== undefined && values.length > previewLimit;
     // The full range selects the type and validates even undisplayed values.
     const source = deferred ? values.subarray(0, previewLimit) : values;
-    return { min, max, deferred, exported: encodeExport(source, settings, actualElementType, deferred) };
+    return { min, max, deferred, exported: encodeExport(source, settings, actualElementType, deferred, true) };
   }
 }
 
@@ -295,6 +303,7 @@ function encodeExport(
   settings: ExportSettings,
   actualElementType: ActualElementType,
   previewOnly = false,
+  workerOwned = false,
 ): ExportResult {
   const info = typeInfo[actualElementType];
   if (settings.format === 'binary') {
@@ -308,7 +317,6 @@ function encodeExport(
       isBinary: true,
     };
   }
-  const source = textSource(values, settings, info);
 
   const fileExtension = extensions[settings.format];
   const mimeType =
@@ -317,20 +325,27 @@ function encodeExport(
       : settings.format === 'javascript'
         ? 'text/javascript;charset=utf-8'
         : 'text/plain;charset=utf-8';
+  const metadata = { fileExtension, mimeType, actualElementType, isBinary: false };
+  if (workerOwned && !previewOnly && values.length > TEXT_PREVIEW_LIMIT) {
+    if (
+      values instanceof Int32Array &&
+      settings.numberBase === 'decimal' &&
+      (settings.format === 'csv' || settings.format === 'kick')
+    ) {
+      const bytes = decimalList(values, settings.format === 'kick', VALUES_PER_LINE);
+      return textResult(bytes, undefined, undefined, metadata);
+    }
+    const { parts, separator } = formattedRows(values, settings, info);
+    const bytes = encodeWorkerRows(parts, separator, values.length);
+    return textResult(bytes, undefined, undefined, metadata);
+  }
+  const source = textSource(values, settings, info);
   if (previewOnly)
     return {
       text: joinSource(source),
       bytes: new Uint8Array(0),
-      fileExtension,
-      mimeType,
-      actualElementType,
-      isBinary: false,
+      ...metadata,
     };
   const encoded = encodeSource(source);
-  return textResult(encoded.bytes, encoded.text, encoded.text === undefined ? source : undefined, {
-    fileExtension,
-    mimeType,
-    actualElementType,
-    isBinary: false,
-  });
+  return textResult(encoded.bytes, encoded.text, encoded.text === undefined ? source : undefined, metadata);
 }

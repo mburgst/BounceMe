@@ -1,12 +1,55 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { defaultSettings } from '../src/lib/core';
-import { defaultExportSettings, exportFormats } from '../src/lib/export';
+import { defaultExportSettings, exportFormats, exportData, TableEncoder } from '../src/lib/export';
 import { EngineSession, TEXT_PREVIEW_LIMIT } from '../src/lib/engine-task';
 import { prepareEngineResponse, restoreEngineSnapshot } from '../src/lib/engine-transport';
 import { ExportHistory } from '../src/components/export-history';
 
 const settings = { ...defaultSettings(), pointCount: TEXT_PREVIEW_LIMIT + 1 };
+test('decimal worker output matches the reference at every Int32 digit transition and row ending', () => {
+  const edges = [0, 2147483647, -2147483648];
+  for (let n = 1; n <= 1e9; n *= 10) edges.push(n - 1, n, n + 1, 1 - n, -n, -n - 1);
+  for (const count of [8207, 8208, 8209]) {
+    const source = Int32Array.from({ length: count }, (_, i) => edges[i % edges.length]!);
+    for (const format of ['csv', 'kick'] as const) {
+      const options = { ...defaultExportSettings(), format };
+      const actual = new TableEncoder().encode(source, options).exported;
+      assert.ok(Buffer.from(actual.bytes).equals(Buffer.from(exportData(source, options).bytes)));
+    }
+  }
+});
+test('worker row streaming preserves every text dialect, base, row boundary and type', () => {
+  const encoder = new TableEncoder();
+  for (const size of [8193, 65537]) {
+    for (const elementType of ['int8', 'int32'] as const) {
+      const values = Int32Array.from({ length: size }, (_, i) =>
+        elementType === 'int8' ? (i % 256) - 128 : [-2147483648, 2147483647, -32768, -1, 0, 1][i % 6]!,
+      );
+      for (const { id: format } of exportFormats)
+        for (const numberBase of ['decimal', 'hex'] as const) {
+          if (format === 'turbo' && elementType === 'int32') continue;
+          const options = { format, numberBase, elementType };
+          const actual = encoder.encode(values, options).exported;
+          const expected = exportData(values, options);
+          assert.ok(Buffer.from(actual.bytes).equals(Buffer.from(expected.bytes)), format + '/' + numberBase);
+          assert.equal(actual.bytes.buffer.byteLength, expected.bytes.byteLength);
+          assert.ok(actual.text === expected.text);
+        }
+    }
+  }
+});
+
+test('a materialized export retains only the matching preview, even across a format change', () => {
+  const session = new EngineSession();
+  const csv = { ...defaultExportSettings(), format: 'csv' as const };
+  const preview = session.run(settings, csv, true).previewText;
+  const js = session.run(settings, { ...csv, format: 'javascript' });
+  assert.match(js.previewText, /const sineTable/);
+  assert.equal(session.run(settings, csv).previewText, preview);
+  const changed = session.run({ ...settings, minimum: 8, maximum: 8 }, csv);
+  assert.equal(changed.previewText, '8,'.repeat(TEXT_PREVIEW_LIMIT - 1) + '8\n');
+});
 test('large on-demand exports validate the whole output and preview each format exactly', () => {
   const session = new EngineSession();
   for (const { id: format } of exportFormats) {

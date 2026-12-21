@@ -73,6 +73,101 @@ export function encodeSource(source: TextSource): { bytes: Uint8Array; text?: st
   return { bytes };
 }
 
+/** Move the worker-owned allocation when supported. Older browsers copy only on resize. */
+function resize(bytes: Uint8Array<ArrayBuffer>, size: number) {
+  if (bytes.length === size) return bytes;
+  const buffer = bytes.buffer as ArrayBuffer & { transferToFixedLength?(length: number): ArrayBuffer };
+  if (typeof buffer.transferToFixedLength === 'function')
+    return new Uint8Array(buffer.transferToFixedLength(size));
+  const replacement = new Uint8Array(size);
+  replacement.set(bytes.subarray(0, size));
+  return replacement;
+}
+
+function digitCount(n: number) {
+  if (n < 1000) return n < 10 ? 1 : n < 100 ? 2 : 3;
+  if (n < 1000000) return n < 10000 ? 4 : n < 100000 ? 5 : 6;
+  return n < 10000000 ? 7 : n < 100000000 ? 8 : n < 1000000000 ? 9 : 10;
+}
+
+/** Decimal CSV and Kick lists need only ASCII digits, minus signs and fixed punctuation.
+ * Size the result exactly, then write each magnitude backwards into its own digit span. */
+export function decimalList(values: Int32Array, kick: boolean, columns: number) {
+  const encoder = new TextEncoder();
+  const header = encoder.encode(kick ? '.var sineTable = List()\n' : '');
+  const opening = encoder.encode(kick ? '.eval sineTable.add(' : '');
+  const rows = Math.ceil(values.length / columns);
+  let length = kick ? header.length + rows * opening.length + 2 * values.length : values.length;
+  for (let i = 0; i < values.length; i++) {
+    const n = values[i]!;
+    length += n < 0 ? 1 + digitCount(-n) : digitCount(n);
+  }
+  const bytes = new Uint8Array(length);
+  bytes.set(header);
+  let offset = header.length;
+  for (let i = 0; i < values.length; i++) {
+    if (kick && i % columns === 0) {
+      bytes.set(opening, offset);
+      offset += opening.length;
+    }
+    let magnitude = values[i]!;
+    if (magnitude < 0) {
+      bytes[offset++] = 45;
+      magnitude = -magnitude;
+    }
+    if (magnitude < 1000) {
+      if (magnitude >= 100) bytes[offset++] = 48 + Math.floor(magnitude / 100);
+      if (magnitude >= 10) bytes[offset++] = 48 + (Math.floor(magnitude / 10) % 10);
+      bytes[offset++] = 48 + (magnitude % 10);
+    } else {
+      offset += digitCount(magnitude);
+      let cursor = offset;
+      do {
+        bytes[--cursor] = 48 + (magnitude % 10);
+        magnitude = Math.trunc(magnitude / 10);
+      } while (magnitude);
+    }
+    const last = i + 1 === values.length;
+    if (kick) {
+      const end = last || (i + 1) % columns === 0;
+      bytes[offset++] = end ? 41 : 44;
+      bytes[offset++] = end ? 10 : 32;
+    } else bytes[offset++] = last ? 10 : 44;
+  }
+  return bytes;
+}
+
+/** Format each row once. Limit live strings to one encoding block, even at a million samples. */
+export function encodeWorkerRows(rows: Iterable<string>, separator: string, count: number) {
+  const encoder = new TextEncoder();
+  let bytes = new Uint8Array(Math.max(ENCODING_CHUNK_CHARACTERS, count * 4));
+  let offset = 0;
+  let characters = 0;
+  const block: string[] = [];
+  function flush() {
+    if (!characters) return;
+    const text = block.join('');
+    const required = offset + utf8Length(text);
+    if (required > bytes.length) bytes = resize(bytes, Math.max(required, Math.ceil(bytes.length * 1.5)));
+    const encoded = encoder.encodeInto(text, bytes.subarray(offset));
+    if (encoded.read !== text.length) throw new Error('Incomplete source encoding.');
+    offset += encoded.written;
+    block.length = 0;
+    characters = 0;
+  }
+  let prefix = '';
+  for (const row of rows) {
+    if (characters + prefix.length + row.length + 1 > ENCODING_CHUNK_CHARACTERS) flush();
+    block.push(prefix, row);
+    characters += prefix.length + row.length;
+    prefix = separator;
+  }
+  block.push('\n');
+  characters++;
+  flush();
+  return resize(bytes, offset);
+}
+
 export function textResult(
   bytes: Uint8Array,
   text: string | undefined,
@@ -80,13 +175,12 @@ export function textResult(
   metadata: Omit<ExportResult, 'text' | 'bytes'>,
 ): ExportResult {
   if (text !== undefined) return { text, bytes, ...metadata };
-  // Preserve the direct API's text even if callers mutate or transfer bytes.
-  // Formatting already consumed the input samples; only immutable strings
-  // remain here, and their references are released after the first read/write.
+  // The direct API owns immutable rows even after the caller transfers bytes.
+  // The worker alone can decode from its private bytes on demand.
   return {
     get text() {
       if (text === undefined) {
-        text = joinSource(source!);
+        text = source ? joinSource(source) : new TextDecoder().decode(bytes);
         source = undefined;
       }
       return text;

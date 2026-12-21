@@ -8,9 +8,16 @@ import {
 import { phaseRemainder } from './core/phase';
 import { mixerSettings } from './core/mixer';
 import { generateTable, outputValues, samplePattern } from './core/generator';
-import { BINARY_PREVIEW_BYTES, TableEncoder, exportText, type ExportSettings, type ExportResult } from './export';
+import {
+  TEXT_PREVIEW_LIMIT,
+  BINARY_PREVIEW_BYTES,
+  TableEncoder,
+  exportText,
+  type ExportSettings,
+  type ExportResult,
+} from './export';
 
-export const TEXT_PREVIEW_LIMIT = 8192;
+export { TEXT_PREVIEW_LIMIT };
 
 export interface EngineSnapshot {
   generation: GenerationResult;
@@ -144,6 +151,7 @@ type CachedGeneration = ReturnType<typeof generationIdentity> & { generation: Ge
 export class EngineSession {
   private cached?: CachedGeneration;
   private readonly encoder = new TableEncoder();
+  private lastPreview?: { key: string; text: string };
 
   private calculate(settings: GeneratorSettings): GenerationResult {
     // Validate before canonicalizing. An invalid cycle count can alias a valid one.
@@ -186,6 +194,7 @@ export class EngineSession {
           : absoluteValues;
       generation = { pattern1Values, pattern2Values, absoluteValues, startValue: absoluteValues[0]!, values };
     }
+    if (previous?.generation.values !== generation.values) this.lastPreview = undefined;
     this.cached = { ...identity, generation };
     return generation;
   }
@@ -204,13 +213,19 @@ export class EngineSession {
       : TEXT_PREVIEW_LIMIT;
     const previewSampleCount = Math.min(count, limit);
     const previewLimited = count > limit;
-    const previewText =
-      !deferred && !exported.isBinary && previewLimited
-        ? exportText(generation.values.subarray(0, TEXT_PREVIEW_LIMIT), {
-            ...exportSettings,
-            elementType: exported.actualElementType,
-          })
-        : exported.text;
+    let previewText: string;
+    if (previewLimited && !exported.isBinary) {
+      const key = [exportSettings.format, exportSettings.numberBase, exported.actualElementType].join('/');
+      previewText = deferred
+        ? exported.text
+        : this.lastPreview?.key === key
+          ? this.lastPreview.text
+          : exportText(generation.values.subarray(0, TEXT_PREVIEW_LIMIT), {
+              ...exportSettings,
+              elementType: exported.actualElementType,
+            });
+      this.lastPreview = { key, text: previewText };
+    } else previewText = exported.text;
     return {
       generation,
       exported,

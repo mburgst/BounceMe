@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.26 — December 21, 2026
+
+- Stream large text exports to a worker-owned byte buffer in bounded blocks. Each row is formatted once and can be released as soon as its block has been encoded.
+- Reuse the preview when requesting a full file. Verify byte-for-byte output for every format, both number bases and multiple element widths, including large Java tables.
+
 ## 2.0.25 — December 21, 2026
 
 - Share immutable sample buffers between the selected pattern, absolute waveform and output. A standard 999,999-value table transfers 7,999,992 waveform bytes instead of 15,999,984. The public generator still returns independent arrays.

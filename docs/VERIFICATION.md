@@ -1,5 +1,18 @@
 # Web application verification
 
+## Version 2.0.26 · December 21, 2026
+
+Two dedicated workers in headless Edge generated 999,999 values using the default waveform. Each format ran once to warm up and then five times per version in alternating order. These local medians measure worker computation for the complete file after a preview request. They exclude browser download and disk time.
+
+| Decimal output | v2.0.25 | v2.0.26 | Bytes |
+| --- | ---: | ---: | ---: |
+| CSV | 60.8 ms | 38.7 ms | 3,243,182 |
+| Kick Assembler | 129.8 ms | 71.5 ms | 5,493,205 |
+| JavaScript | 152.7 ms | 149.4 ms | 4,493,203 |
+| Java | 74.3 ms | 69.8 ms | 3,265,073 |
+
+Timings depend on the machine and runtime. In a separate Node.js comparison the source arrays and resulting files matched byte for byte. Node timings varied with load and did not consistently improve.
+
 ## Version 2.0.25 · December 21, 2026
 
 The browser benchmark warms up the delta switch, then measures five changes and starts the large table in absolute mode. It counts unique transferred arrays. At 999,999 samples, two distinct Int32 buffers occupy 7,999,992 bytes. Mixing adds one buffer for the absolute result and delta adds one for differences. Equal bounds need only one constant buffer plus optional differences. The export file is counted separately.
