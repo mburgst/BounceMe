@@ -3,6 +3,9 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { benchmark, preparePage, withSite } from './measure-browser.mjs';
 import { compareScreens } from './visual-check.mjs';
+import { measureRetained } from './browser-memory.mjs';
+import { checkRecovery, fullExports } from './browser-exports.mjs';
+import { baseline, previousRelease, withReference } from './reference-site.mjs';
 
 const limits = { smallMedianMs: 200, largeMedianMs: 750, retainedBytes: 8 * 1024 * 1024 };
 const tableBytes = 999999 * Int32Array.BYTES_PER_ELEMENT;
@@ -43,30 +46,6 @@ async function ready(page) {
   await page.locator('.live-status', { hasText: 'Ready' }).waitFor();
 }
 
-async function measureRetained(page) {
-  const session = await page.context().newCDPSession(page);
-  const delta = page.getByRole('checkbox', { name: /Delta values/ });
-  const samples = [];
-  try {
-    // Take measurements at the same UI state, after GC. Include array buffers outside the JS heap.
-    for (let i = 0; i <= 30; i++) {
-      if (i) {
-        await delta.click();
-        await ready(page);
-      }
-      if (i % 10 === 0) {
-        await session.send('HeapProfiler.collectGarbage');
-        const { usedSize, backingStorageSize } = await session.send('Runtime.getHeapUsage');
-        samples.push({ switches: i, usedSize, backingStorageSize, total: usedSize + backingStorageSize });
-      }
-    }
-    const growth = samples.at(-1).total - samples[0].total;
-    return { samples, growth };
-  } finally {
-    await session.detach();
-  }
-}
-
 async function stressInputs(page) {
   const download = page.getByRole('button', { name: 'Download', exact: true });
   await page.getByRole('checkbox', { name: /Delta values/ }).uncheck();
@@ -75,7 +54,7 @@ async function stressInputs(page) {
   await ready(page);
   const expected = (count, length = count) =>
     Array.from({ length }, (_, i) => (i < Math.ceil(count / 2) ? 255 : 0)).join(',') + '\n';
-  const bursts = 12;
+  const bursts = 30;
   const edits = 20;
   for (let i = 0; i < bursts; i++) {
     const final = 8201 + 2 * i;
@@ -107,23 +86,75 @@ async function stressInputs(page) {
   return { bursts, edits: bursts * edits, downloadedValues: 8401 };
 }
 
-await mkdir('coverage', { recursive: true });
-const browser = await chromium.launch({ channel: process.env.BOUNCEME_BROWSER_CHANNEL, args: ['--disable-gpu'] });
-const report = { browser: browser.version(), limits };
-try {
-  await withSite('dist', async url => {
-    report.matchedScreens = await compareScreens(browser, url, process.argv[2]);
-    const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+async function measure(browser, url, current) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  try {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await preparePage(page, url);
-    report.timings = await benchmark(page);
-    checkTimings(report.timings);
-    report.reuse = await checkReuse(page);
-    report.memory = await measureRetained(page);
-    assert.ok(report.memory.growth <= limits.retainedBytes, 'Retained renderer memory exceeded its budget');
-    report.stress = await stressInputs(page);
+    const stats = { timings: await benchmark(page), exports: await fullExports(page) };
+    if (current) {
+      checkTimings(stats.timings);
+      stats.reuse = await checkReuse(page);
+      // Start from a fresh page so that full-file downloads do not bias the first heap sample.
+      await page.reload();
+      await ready(page);
+      await page.locator('#point-count').fill('999999');
+      await ready(page);
+      stats.memory = await measureRetained(page);
+      assert.ok(stats.memory.growth <= limits.retainedBytes, 'Retained renderer memory exceeded its budget');
+      assert.ok(stats.memory.workerGrowth <= limits.retainedBytes, 'Retained worker memory exceeded its budget');
+      stats.stress = await stressInputs(page);
+    }
     assert.deepEqual(errors, []);
+    return stats;
+  } finally {
+    await page.close();
+  }
+}
+
+function comparePerformance(current, previous) {
+  const differences = {};
+  function record(label, ms, prior) {
+    const limit = prior * 2 + 150;
+    differences[label] = { changeMs: Math.round((ms - prior) * 10) / 10, limitMs: limit };
+    assert.ok(ms <= limit, `${label} took ${ms} ms, previous median ${prior} ms`);
+  }
+  for (const [name, row] of Object.entries(current.timings)) {
+    if (row.runs > 1) record(name, row.toReady, previous.timings[name].toReady);
+  }
+  for (const [name, row] of Object.entries(current.exports)) {
+    const before = previous.exports[name];
+    assert.equal(row.sha256, before.sha256, 'Changed output for ' + name);
+    record(name + ' worker', row.worker, before.worker);
+    record(name + ' download', row.elapsed, before.elapsed);
+  }
+  return differences;
+}
+
+const { version } = JSON.parse(await readFile('package.json', 'utf8'));
+const releases = process.env.BOUNCEME_RELEASES;
+const reference = releases ? previousRelease(JSON.parse(await readFile(releases, 'utf8')), version) : baseline;
+await mkdir('coverage', { recursive: true });
+const browser = await chromium.launch({ channel: process.env.BOUNCEME_BROWSER_CHANNEL, args: ['--disable-gpu'] });
+const report = { browser: browser.version(), version, limits, baseline, reference };
+try {
+  await withSite('dist', async url => {
+    await withReference(
+      baseline,
+      async site => {
+        report.matchedScreens = await compareScreens(browser, url, site);
+        if (reference.version === baseline.version) {
+          assert.equal(reference.digest, baseline.digest);
+          report.previous = await measure(browser, site, false);
+        }
+      },
+      process.argv[2],
+    );
+    report.previous ??= await withReference(reference, site => measure(browser, site, false));
+    Object.assign(report, await measure(browser, url, true));
+    report.comparison = comparePerformance(report, report.previous);
+    report.recovery = await checkRecovery(browser, url);
   });
   report.passed = true;
 } finally {

@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+
+const formats = ['csv', 'kick', 'turbo', 'acme', 'dasm', 'masm', 'c', 'java', 'javascript', 'binary'];
+
+async function download(page) {
+  const button = page.getByRole('button', { name: 'Download', exact: true });
+  const [file] = await Promise.all([page.waitForEvent('download'), button.click()]);
+  try {
+    return await readFile(await file.path());
+  } finally {
+    await file.delete();
+  }
+}
+
+export async function fullExports(page) {
+  const ready = page.locator('.live-status', { hasText: 'Ready' });
+  await page.getByRole('checkbox', { name: /Delta values/ }).uncheck();
+  await ready.waitFor();
+  assert.equal(await page.locator('#point-count').inputValue(), '999999');
+  const select = page.locator('#export-format');
+  assert.deepEqual(
+    (await select.locator('option').evaluateAll(options => options.map(o => o.value))).sort(),
+    [...formats].sort(),
+  );
+  const stats = {};
+  // Cycle through every format before repeating one to evict the small file cache.
+  for (let round = 0; round < 3; round++) {
+    for (const format of formats) {
+      const before = await page.evaluate(() => window.samples.length);
+      const start = performance.now();
+      await select.selectOption(format);
+      await ready.waitFor();
+      const bytes = await download(page);
+      const elapsed = performance.now() - start;
+      const replies = await page.evaluate(i => window.samples.slice(i), before);
+      const result = replies.at(-1);
+      assert.equal(result?.deferred, false, format + ' did not produce a new complete file');
+      assert.equal(result.fileBytes, bytes.length, format);
+      if (format === 'binary') assert.equal(bytes.length, 999999);
+      else {
+        assert.equal(replies[0].deferred, true, format);
+        assert.ok(bytes.length >= 2 * 999999, format);
+      }
+      const sha256 = createHash('sha256').update(bytes).digest('hex');
+      const row = (stats[format] ??= { bytes: bytes.length, sha256, worker: [], elapsed: [] });
+      assert.equal(row.sha256, sha256, 'Inconsistent ' + format + ' download');
+      row.worker.push(result.calculation);
+      row.elapsed.push(elapsed);
+    }
+  }
+  const median = values => Math.round(values.sort((a, b) => a - b)[1] * 10) / 10;
+  return Object.fromEntries(
+    Object.entries(stats).map(([name, row]) => [
+      name,
+      { bytes: row.bytes, sha256: row.sha256, worker: median(row.worker), elapsed: median(row.elapsed) },
+    ]),
+  );
+}
+
+export async function checkRecovery(browser, url) {
+  const page = await browser.newPage();
+  try {
+    await page.addInitScript(() => {
+      let damaged = false;
+      window.Worker = class extends window.Worker {
+        constructor(...args) {
+          super(...args);
+          this.addEventListener('message', ({ data }) => {
+            const file = data.snapshot?.exported;
+            if (file?.isBinary && !damaged) {
+              file.bytes = file.bytes.slice(1);
+              damaged = true;
+            }
+          });
+        }
+      };
+    });
+    await page.goto(url);
+    const ready = page.locator('.live-status', { hasText: 'Ready' });
+    await ready.waitFor();
+    await page.locator('#export-format').selectOption('binary');
+    await page.getByRole('alert').getByText('Calculation interrupted').waitFor();
+    assert.ok(await page.getByRole('button', { name: 'Download', exact: true }).isDisabled());
+    await page.getByRole('button', { name: 'Retry calculation' }).click();
+    await ready.waitFor();
+    const bytes = await download(page);
+    assert.equal(bytes.length, 256);
+    assert.equal(bytes[0], 255);
+    return { rejected: 'truncated binary', recoveredBytes: bytes.length };
+  } finally {
+    await page.close();
+  }
+}

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.28 — December 21, 2026
+
+- Benchmark all ten full downloads at 999,999 values and compare their SHA-256 digests, worker times and download times with the preceding stable release on the same runner.
+- Measure retained memory separately in the page and calculation worker over 120 delta changes. Check 600 rapid edits and recover from a damaged binary reply in Chromium.
+- Compare twelve full-page views with v2.0.27, including the mixer and error states on desktop and mobile. Add Svelte component tests for all seven mixer modes and waveform recovery.
+
 ## 2.0.27 — December 21, 2026
 
 - Check received waveform arrays, delta reconstruction, statistics and export metadata before updating the display or cache. Validate binary file length, element width and every sample.

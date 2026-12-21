@@ -1,5 +1,35 @@
 # Web application verification
 
+## Version 2.0.28 · December 21, 2026
+
+The Node.js 24 job saves the LCOV report, `browser.json` and screenshot pairs as **BounceMe-Quality**. The report identifies the two reference builds and their SHA-256 digests. Measurements and screenshots stay outside the release ZIP.
+
+| Check | What must pass before publication |
+| --- | --- |
+| Visual comparison | The full page matches v2.0.27 at 1440 × 1000 and 375 × 812 for the initial screen, square-wave CSV, crossfade, binary delta, invalid count and incompatible export. Only the displayed version and computation time are normalized. |
+| Complete exports | Chromium downloads each of the ten formats three times for 999,999 values. A fresh worker reply must supply the entire file each time. File sizes must match the reply and the SHA-256 digest must match across repetitions and versions. |
+| Performance | Compare five-run interaction medians, three-run worker medians and three-run times from format selection through reading the download. Each median must stay within twice the preceding release's median plus 150 ms. Time to Ready must also stay within 200 ms at 256 values and 750 ms at 999,999 values for repeated changes. |
+| Worker data | At 999,999 values, the initial unmixed absolute output transfers two waveform buffers, a delta change one and a format change none. Large text previews transfer no complete file. Four equivalent phase edits trigger no worker requests. |
+| Memory | After a fresh load, sample the renderer and dedicated worker separately at the same UI state every 20 changes, including 0 and 120. Force garbage collection, then sum the V8 heap in use and backing storage. Each final measurement may exceed its initial value by at most 8 MiB. This does not measure total process memory or rule out slower leaks. |
+| Stress and recovery | Check the last input and square-wave preview after each of 30 bursts of 20 edits, then verify the complete corrected CSV. In a separate page, truncate one binary worker reply. Download must be disabled until Retry restores the expected 256-byte file. |
+
+The Svelte rendering tests exercise the collapsed mixer, all seven modes, balance, pending output and both retryable and invalid input states. The TypeScript coverage percentages exclude component markup. The browser checks exercise the interactive controls.
+
+A separate local comparison between v2.0.23 and v2.0.28 matched all 1,128 cases across 45 patterns and ten formats. Arrays, minima, maxima, previews, source text and exported bytes were identical in these cases.
+
+### Run the additional checks
+
+After `npm ci`, `npm run verify` and `npx playwright install chromium --only-shell`, run the following with Node.js 24 and Python 3 available.
+
+```sh
+npm run test:coverage
+npm run test:quality
+```
+
+The visual check uses curl to download the [v2.0.27 ZIP](https://github.com/mburgst/BounceMe/releases/download/v2.0.27/BounceMe-Web-2.0.27.zip). Run `npm run test:quality -- /path/to/BounceMe-Web-2.0.27.zip` to use an existing copy. Both paths verify the pinned SHA-256 before extraction. Both builds run in the same Chromium instance. For a planned redesign, review the screenshot pairs in `coverage/` before updating the reference and digest in `verification/reference-site.mjs`.
+
+Local performance tests use the same reference by default. In the main GitHub repository, Actions saves the 100 most recent releases in a JSON file and sets `BOUNCEME_RELEASES` to that file's path. The test selects the highest published stable version below the build version and verifies the Web ZIP against GitHub's asset digest. To reproduce this locally, save the output of `gh api 'repos/mburgst/BounceMe/releases?per_page=100'` and set the same variable. An unexpected change in a reference file or exported data fails the check.
+
 ## Version 2.0.27 · December 21, 2026
 
 The worker recovery tests inject malformed replies and retry with a fresh worker. They cover stale references, incomplete patches, invalid aliases, inconsistent samples, incorrect ranges and damaged exports. Each successful reply must match the requested format, element type, preview bounds and reported byte length. Binary downloads are checked sample by sample. Text downloads are checked for size and line ending, and the complete text must match the preview when it fits. The tests also pass all supported formats through the same validation path.
@@ -22,6 +52,10 @@ Timings depend on the machine and runtime. In a separate Node.js comparison the 
 The browser benchmark warms up the delta switch, then measures five changes and starts the large table in absolute mode. It counts unique transferred arrays. At 999,999 samples, two distinct Int32 buffers occupy 7,999,992 bytes. Mixing adds one buffer for the absolute result and delta adds one for differences. Equal bounds need only one constant buffer plus optional differences. The export file is counted separately.
 
 The engine treats its arrays as immutable. The worker copies each distinct array once and transfers only these copies, keeping its own cache intact. A tab switch can reference a previously delivered preview. Switching delta off restores the matching absolute buffer without another waveform transfer. The standalone `generate()` API continues to return four independent arrays.
+
+## Version 2.0.24 · December 21, 2026
+
+The three browser engines test an incompatible UInt8 export in both edit orders. Whether the user sets the maximum to 1,023 first or selects UInt8 first, the chart must show the new waveform and the maximum must read 1,023. Copy and Download stay disabled until a compatible type is selected.
 
 ## Version 2.0.23 · December 21, 2026
 
@@ -60,17 +94,6 @@ The Node.js 24 job saves the LCOV report, browser measurements and both sets of 
 | Rapid edits | The count and square-wave preview must match the final input in each of 12 bursts of 20 edits. Invalid input must disable download. The subsequent 8,401-value CSV must match in full. |
 
 These are regression checks on a shared runner. Timings depend on the machine. A short memory test cannot rule out every long-running leak. The functional checks continue to run on Chromium, Firefox and WebKit, including on the extracted public ZIP.
-
-### Run the additional checks
-
-After `npm ci`, `npm run verify` and `npx playwright install chromium --only-shell`, run the following with Node.js 24 and Python 3 available.
-
-```sh
-npm run test:coverage
-npm run test:quality
-```
-
-The visual check uses curl to download the [v2.0.20 ZIP](https://github.com/mburgst/BounceMe/releases/download/v2.0.20/BounceMe-Web-2.0.20.zip), the last version before the component split. Run `npm run test:quality -- /path/to/BounceMe-Web-2.0.20.zip` to use an existing copy. Both paths verify the pinned SHA-256 before extraction. Both builds run in the same Chromium instance to avoid differences between platforms. For an intentional redesign, review the screenshot pairs in `coverage/` and update the reference and digest in `verification/visual-check.mjs` after approving a new baseline.
 
 ## Version 2.0.17 · December 21, 2026
 

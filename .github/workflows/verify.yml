@@ -55,7 +55,14 @@ jobs:
         run: |
           npx playwright install --with-deps chromium firefox webkit --only-shell
           npm run test:browsers
-      - name: Check visual output, performance, memory and rapid edits
+      - name: Find published versions for the performance comparison
+        if: matrix.node == 24 && github.repository == 'mburgst/BounceMe'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api 'repos/mburgst/BounceMe/releases?per_page=100' > "$RUNNER_TEMP/releases.json"
+          echo "BOUNCEME_RELEASES=$RUNNER_TEMP/releases.json" >> "$GITHUB_ENV"
+      - name: Check visual output, full exports, performance, memory and rapid edits
         if: matrix.node == 24
         run: npm run test:quality
       - name: Save coverage, screenshots and browser measurements
