@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.10 — December 21, 2026
+
+- Publish a ready-to-host ZIP automatically when a new version tag passes the full GitHub Actions checks. The release includes the archive's SHA-256 checksum.
+- Show the tagged version in the app, mark pre-release tags accordingly and preserve existing downloads on workflow reruns.
+- Add release and [self-hosting instructions](WEB_HOSTING.md#self-hosting). Waveform calculations and export formats are unchanged.
+
 ## 2.0.9 — December 21, 2026
 
 - Reuse the two sampled patterns for delta changes, tab selection and leaving mix mode. Entering mix mode still evaluates the unrounded inputs.
