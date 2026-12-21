@@ -54,7 +54,7 @@ In [docs/CHANGELOG.md](docs/CHANGELOG.md), rename `## Unreleased` to a heading s
 
 Push a new tag such as `v2.1.0` or `2.1.0`. After all checks pass, GitHub Actions creates a [release](https://github.com/mburgst/BounceMe/releases) with the matching changelog section, the verified **BounceMe-Web-2.1.0.zip** and its SHA-256 checksum. Tags such as `v2.1.0-rc.1` produce pre-releases and use their own exact entry. The tagged build displays the tag version without changing files on `main`.
 
-The workflow reads the changelog at the tagged commit and resolves relative documentation links against that tag. A missing or empty entry triggers a warning and the release still includes the changelog link and download. Duplicate entries for the same version stop publication.
+The workflow reads the changelog at the tagged commit and resolves relative documentation links against that tag. Duplicate entries for the same version stop publication. A missing or empty entry triggers a warning during publication and fails the final release check.
 
 To keep the package version, GitHub Pages and the release in sync, start on a clean, up-to-date `main` branch and run these commands for a patch release.
 
@@ -64,6 +64,16 @@ git push origin main --follow-tags
 ```
 
 If a check fails, fix the cause and rerun the workflow for the same tag when appropriate. Reruns preserve existing ZIP files. For changed source code, publish a new version.
+
+### Checking a published release
+
+The tag workflow calls [Check published release](https://github.com/mburgst/BounceMe/actions/workflows/check-release.yml) after publishing. Manually published releases and pre-releases also trigger this read-only check.
+
+1. Compare the published notes, links and checksum with the changelog at the tagged commit and the GitHub asset digest.
+2. Download the ZIP anonymously from the link in the notes. Verify its size and SHA-256 against GitHub and, on a fresh upload, the original build artifact.
+3. Extract the downloaded ZIP on a clean runner, check its files and run the [Chromium tests](docs/VERIFICATION.md) against that directory under `/BounceMe/`. The displayed version must match the tag.
+
+The run summary records the verified checksum. A failure marks the run red and leaves the published release intact. To repeat the check, select **Run workflow** on `main` and enter the exact tag, or run `gh workflow run check-release.yml --ref main -f tag=v2.0.11`. The checker expects the release notes format introduced in v2.0.11.
 
 ## Source layout
 

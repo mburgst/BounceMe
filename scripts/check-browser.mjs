@@ -1,12 +1,23 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { preview } from 'vite';
 import metadata from '../package.json' with { type: 'json' };
 
-// Run against the built subdirectory locally, or pass the deployed URL to check Pages.
-const remote = process.argv[2];
+// Serve the extracted ZIP in isolation, the local build, or check a deployed URL.
+const [, , target, directory, version] = process.argv;
+const extracted = target === '--site';
+if (extracted && (!directory || !version)) throw new Error('Expected --site <directory> <version>');
+const remote = extracted ? undefined : target;
+const expectedVersion = extracted ? version : metadata.version;
 const server = remote ? null : await preview({
+  ...(extracted && {
+    root: dirname(resolve(directory)),
+    configFile: false,
+    publicDir: false,
+    build: { outDir: resolve(directory) },
+  }),
   base: '/BounceMe/',
   preview: { host: '127.0.0.1', port: 0, open: false },
 });
@@ -36,7 +47,7 @@ try {
 
   await page.goto(url);
   await ready();
-  assert.equal(await page.locator('.version-label').innerText(), `WEB / ${metadata.version}`);
+  assert.equal(await page.locator('.version-label').innerText(), `WEB / ${expectedVersion}`);
   assert.equal(await page.locator('#pattern1-pattern option').count(), 45);
   assert.equal(await format.locator('option').count(), 10);
   assert.match(await data.inputValue(), /^\.var sineTable = List\(\)/);
@@ -84,7 +95,7 @@ try {
   assert.equal(await format.inputValue(), 'kick');
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   assert.deepEqual(errors, []);
-  console.log(`Passed BounceMe ${metadata.version} on Chromium ${browser.version()} at ${url}`);
+  console.log(`Passed BounceMe ${expectedVersion} on Chromium ${browser.version()} at ${url}`);
 } finally {
   await browser?.close();
   await server?.close();

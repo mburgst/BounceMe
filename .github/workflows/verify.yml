@@ -87,6 +87,8 @@ jobs:
     if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.created
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      digest: ${{ steps.publish.outputs.digest }}
     permissions:
       actions: read
       contents: write
@@ -98,6 +100,7 @@ jobs:
       - name: Read the release notes from the tagged changelog
         run: node scripts/release-notes.mjs "$GITHUB_REF_NAME" > "$RUNNER_TEMP/release-notes.md"
       - name: Publish the verified website ZIP
+        id: publish
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -125,15 +128,24 @@ jobs:
           if assets=$(gh release view "$tag" --json assets --jq '.assets[].name' 2>/dev/null); then
             if grep -Fxq "$zip" <<< "$assets"; then
               echo "$zip is already published."
-            else
-              gh release upload "$tag" "$zip"
+              # A rebuilt ZIP may have different timestamps. Check the original against its published digest.
+              exit 0
             fi
-            exit 0
+            gh release upload "$tag" "$zip"
+          else
+            flags=()
+            if [[ ${version%%+*} == *-* ]]; then flags+=(--prerelease); fi
+            notes="$RUNNER_TEMP/release-notes.md"
+            printf '\nSHA-256 `%s`\n' "${digest#sha256:}" >> "$notes"
+            gh release create "$tag" "$zip" --verify-tag "${flags[@]}" \
+              --title "BounceMe Web $version" --notes-file "$notes"
           fi
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
 
-          flags=()
-          if [[ ${version%%+*} == *-* ]]; then flags+=(--prerelease); fi
-          notes="$RUNNER_TEMP/release-notes.md"
-          printf '\nSHA-256 `%s`\n' "${digest#sha256:}" >> "$notes"
-          gh release create "$tag" "$zip" --verify-tag "${flags[@]}" \
-            --title "BounceMe Web $version" --notes-file "$notes"
+  # Publications made with GITHUB_TOKEN do not trigger another release workflow.
+  check-release:
+    needs: release
+    uses: ./.github/workflows/check-release.yml
+    with:
+      tag: ${{ github.ref_name }}
+      digest: ${{ needs.release.outputs.digest }}

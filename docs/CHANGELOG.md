@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Check each published release against its tagged changelog, download the public ZIP, verify its SHA-256 checksum and test the extracted site in Chromium. [Rerun the check](../README.md#checking-a-published-release) for a specific tag from GitHub Actions.
+
 ## 2.0.11 — December 21, 2026
 
 - Generate GitHub release notes from the matching version in this changelog and link to documentation at the tagged commit.

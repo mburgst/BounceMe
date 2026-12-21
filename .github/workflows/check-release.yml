@@ -1,0 +1,65 @@
+name: Check published release
+run-name: Check published release ${{ inputs.tag || github.event.release.tag_name }}
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+      digest:
+        type: string
+        required: false
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published version tag (for example v2.0.11)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'release' && github.event.repository.default_branch || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Check tagged notes, public ZIP download and SHA-256
+        id: download
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_COMMIT: ${{ github.event_name == 'push' && github.sha || '' }}
+          EXPECTED_DIGEST: ${{ inputs.digest }}
+        run: node scripts/check-release.mjs "$TAG" "$RUNNER_TEMP/release.zip"
+      - run: npm ci
+      - name: Extract ZIP and validate website files
+        run: |
+          python3 -m zipfile -e "$RUNNER_TEMP/release.zip" "$RUNNER_TEMP/site"
+          node scripts/check-build.mjs "$RUNNER_TEMP/site"
+      - name: Test the extracted website in Chromium
+        run: |
+          npx playwright install --with-deps chromium --only-shell
+          node scripts/check-browser.mjs --site "$RUNNER_TEMP/site" "${TAG#v}"
+      - name: Record verified download
+        env:
+          SHA256: ${{ steps.download.outputs.sha256 }}
+        run: |
+          {
+            echo "### Verified [BounceMe $TAG]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG)"
+            echo "Release notes match the tagged changelog. The public ZIP passed the file and Chromium checks."
+            echo
+            printf 'SHA-256 `%s`\n' "$SHA256"
+          } >> "$GITHUB_STEP_SUMMARY"
