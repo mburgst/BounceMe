@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.17 — December 21, 2026
+
+- Test the production build and the downloaded release ZIP in Chromium, Firefox and WebKit. Each run checks the version, calculation worker, validation, keyboard controls, responsive layout and complete CSV and binary downloads.
+- Run automated accessibility checks on desktop, with invalid input and at a narrow viewport. Add a [browser benchmark and quality report](VERIFICATION.md) covering response times and worker transfers.
+
 ## 2.0.16 — December 21, 2026
 
 - Start idle checkbox, tab and export changes without the fixed 120 ms delay. Keep the delay for rapid numeric input, slider changes and overlapping exports.

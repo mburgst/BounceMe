@@ -1,6 +1,6 @@
 {
   "name": "bounceme-web",
-  "version": "2.0.16",
+  "version": "2.0.17",
   "private": true,
   "type": "module",
   "description": "BounceMe — Sine and pattern tables, entirely in your browser.",
@@ -24,7 +24,8 @@
     "verify": "npm run lint && npm run format:check && npm run check && npm test && node --import tsx verification/core-boundary-audit.mjs && npm run build && node scripts/check-build.mjs",
     "lint": "eslint . --max-warnings 0 && knip",
     "format": "prettier --write \"src/**/*.{ts,svelte}\" \"tests/*.ts\" \"scripts/*.mjs\" \"verification/*.mjs\" \"*.{js,ts}\"",
-    "format:check": "prettier --check \"src/**/*.{ts,svelte}\" \"tests/*.ts\" \"scripts/*.mjs\" \"verification/*.mjs\" \"*.{js,ts}\""
+    "format:check": "prettier --check \"src/**/*.{ts,svelte}\" \"tests/*.ts\" \"scripts/*.mjs\" \"verification/*.mjs\" \"*.{js,ts}\"",
+    "test:browsers": "node scripts/check-browser.mjs --all"
   },
   "allowScripts": {
     "esbuild": false
@@ -39,6 +40,7 @@
     "@sveltejs/ts-content-mapper": "0.2.1",
     "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@types/node": "24.19.5",
+    "axe-core": "4.14.1",
     "eslint": "10.17.0",
     "eslint-plugin-svelte": "3.24.1",
     "globals": "17.15.1",

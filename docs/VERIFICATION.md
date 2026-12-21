@@ -1,5 +1,47 @@
 # Web application verification
 
+## Version 2.0.17 · December 21, 2026
+
+### Release checks
+
+The [tag workflow](https://github.com/mburgst/BounceMe/actions/workflows/verify.yml) runs static analysis, tests and a build on Node.js 22, 24 and 26. The Node.js 24 job also exercises generated source code and runs Playwright. The [release check](../.github/workflows/check-release.yml) downloads the public ZIP, verifies its SHA-256 against the published metadata and notes, and tests the extracted site in all three browser engines. A fresh upload must also match the build artifact.
+
+| Local check | Result on Windows with Node.js 24.24.0 |
+| --- | --- |
+| ESLint, Knip, Prettier, Svelte and TypeScript | Passed with no errors or warnings from the checkers |
+| Regression suite | 215 tests and 1,080 additional boundary scenarios passed |
+| Comparison against the v2.0.12 source | 1,128 cases matched for generated arrays, exported bytes and text, previews and extrema |
+| Browser tests | Edge 159, Firefox 162 and Playwright WebKit 27.2 passed |
+| Automated accessibility | axe-core in Edge reported zero violations on the initial screen, with an invalid count and at 375 CSS pixels |
+
+The comparison exercised all 45 patterns, 10 formats, both number bases, selected pattern and mix changes, delta output and three exports with 999,999 values. The browser test checks the displayed version, worker, keyboard navigation, validation, 8,193-value CSV and binary downloads, reset and horizontal fit. The accessibility checks use the WCAG A and AA tags through WCAG 2.2. Manual screen reader testing, physical phones and Safari on Apple hardware remain outside this coverage.
+
+### Browser measurements
+
+Run `node verification/benchmark-browser.mjs` after building, or pass an extracted site directory to compare releases. The table shows the range of two local medians, each based on five delta switches per case in headless Edge 159, from input dispatch until the status returns to Ready. The builds ran in both orders. Timings include the scheduling delay. Host load affects timings, so these measurements are informational.
+
+| Table and format | v2.0.12 | v2.0.17 |
+| --- | ---: | ---: |
+| 256 values, Kick Assembler | 138.3–145.5 ms | 15.5–21.7 ms |
+| 999,999 values, binary | 147.8–180.0 ms | 28.8–31.7 ms |
+| 999,999 values, CSV | 231.3–361.2 ms | 64.6–67.8 ms |
+| 999,999 values, Kick Assembler | 264.2–363.4 ms | 125.6–140.3 ms |
+
+At 999,999 values, a delta switch transferred 3,999,996 bytes of waveform arrays, down from 15,999,984 bytes. The separately transferred export file is excluded. The initial result still transfers four arrays. The one-off initial calculation is excluded from the timing comparison.
+
+### Reproduce the checks
+
+```sh
+npm ci
+npm run verify
+npx playwright install chromium firefox webkit --only-shell
+npm run test:browsers
+npm run test:exports
+node verification/benchmark-browser.mjs
+```
+
+`npm run test:browsers -- --site path/to/extracted/site 2.0.17` checks a downloaded site without a rebuild. The export checks require GCC, G++ and a JDK.
+
 ## Version 2.0.9 · December 21, 2026
 
 The local Windows run used Node.js 24.24.0, npm 12.2.3, Svelte 5.63.0, Vite 8.4.5 and TypeScript 7.1.2. The Svelte checker labels its TypeScript 7 support experimental. The project includes the Svelte content mapper, and warnings fail the check.

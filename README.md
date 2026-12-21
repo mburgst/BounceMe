@@ -37,10 +37,12 @@ Open the local address printed by Vite. Add `-- --host 0.0.0.0` to the developme
 | `npm run verify` | Run lint and formatting checks, check Svelte and TypeScript, run Node tests and mathematical boundary cases, build and inspect the static site |
 | `npm run build` | Generate the website in `dist/` |
 | `npm run preview` | Serve the built website locally |
-| `npm run test:browser` | Test the built site under `/BounceMe/` with Playwright |
+| `npm run test:browser` | Test the built site in Chromium, including automated accessibility checks |
+| `npm run test:browsers` | Run the functional checks in Chromium, Firefox and WebKit |
+| `node verification/benchmark-browser.mjs` | Measure time to Ready and worker payload sizes in Chromium |
 | `npm run test:exports` | Compile and run C, C++, JavaScript and Java exports with GCC, G++ and a JDK |
 
-For browser tests, run `npx playwright install chromium --only-shell` once after installing dependencies. Alternatively, set `BOUNCEME_BROWSER_CHANNEL=msedge` to use an installed Microsoft Edge. See the [verification report](docs/VERIFICATION.md) for reproducible checks and benchmark scope.
+For all browser checks, run `npx playwright install chromium firefox webkit --only-shell` after installing dependencies. For Chromium alone, use `npx playwright install chromium --only-shell` or set `BOUNCEME_BROWSER_CHANNEL=msedge` to use an installed Microsoft Edge. See the [verification report](docs/VERIFICATION.md) for the test and benchmark scope.
 
 ## Hosting and updates
 
@@ -73,7 +75,7 @@ The tag workflow calls [Check published release](https://github.com/mburgst/Boun
 
 1. Compare the published notes, links and checksum with the changelog at the tagged commit and the GitHub asset digest.
 2. Download the ZIP anonymously from the link in the notes. Verify its size and SHA-256 against GitHub and, on a fresh upload, the original build artifact.
-3. Extract the downloaded ZIP on a clean runner, check its files and run the [Chromium tests](docs/VERIFICATION.md) against that directory under `/BounceMe/`. The displayed version must match the tag.
+3. Extract the downloaded ZIP on a clean runner, validate its files and run the [browser and accessibility tests](docs/VERIFICATION.md) against that directory under `/BounceMe/`. The displayed version must match the tag in Chromium, Firefox and WebKit.
 
 The run summary records the verified checksum. A failure marks the run red and leaves the published release intact. To repeat the check, select **Run workflow** on `main` and enter the exact tag, or run `gh workflow run check-release.yml --ref main -f tag=v2.0.11`. The checker expects the release notes format introduced in v2.0.11.
 

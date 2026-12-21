@@ -47,11 +47,11 @@ jobs:
       - name: Compile and run generated C, C++, JavaScript and Java
         if: matrix.node == 24
         run: npm run test:exports
-      - name: Check the built site in Chromium
+      - name: Check the build in Chromium, Firefox and WebKit
         if: matrix.node == 24
         run: |
-          npx playwright install --with-deps chromium --only-shell
-          npm run test:browser
+          npx playwright install --with-deps chromium firefox webkit --only-shell
+          npm run test:browsers
       - name: Save ready-to-host site
         if: matrix.node == 24
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

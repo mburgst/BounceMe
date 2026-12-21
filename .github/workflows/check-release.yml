@@ -49,17 +49,17 @@ jobs:
         run: |
           python3 -m zipfile -e "$RUNNER_TEMP/release.zip" "$RUNNER_TEMP/site"
           node scripts/check-build.mjs "$RUNNER_TEMP/site"
-      - name: Test the extracted website in Chromium
+      - name: Test the extracted site in Chromium, Firefox and WebKit
         run: |
-          npx playwright install --with-deps chromium --only-shell
-          node scripts/check-browser.mjs --site "$RUNNER_TEMP/site" "${TAG#v}"
+          npx playwright install --with-deps chromium firefox webkit --only-shell
+          node scripts/check-browser.mjs --all --site "$RUNNER_TEMP/site" "${TAG#v}"
       - name: Record verified download
         env:
           SHA256: ${{ steps.download.outputs.sha256 }}
         run: |
           {
             echo "### Verified [BounceMe $TAG]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG)"
-            echo "Release notes match the tagged changelog. The public ZIP passed the file and Chromium checks."
+            echo "Release notes match the tagged changelog. The public ZIP passed the file, accessibility and three-browser checks."
             echo
             printf 'SHA-256 `%s`\n' "$SHA256"
           } >> "$GITHUB_STEP_SUMMARY"
