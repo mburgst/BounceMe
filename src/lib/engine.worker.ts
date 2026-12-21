@@ -1,0 +1,23 @@
+/// <reference lib="webworker" />
+import { EngineSession, type EngineRequest, type EngineResponse } from './engine-task';
+import { prepareEngineResponse, type GenerationTransferState } from './engine-transport';
+
+const session = new EngineSession();
+const scope = self as unknown as DedicatedWorkerGlobalScope;
+let transferred: GenerationTransferState | undefined;
+
+scope.onmessage = (event: MessageEvent<EngineRequest>) => {
+  const { id, settings, exportSettings } = event.data;
+  try {
+    const snapshot = session.run(settings, exportSettings);
+    const prepared = prepareEngineResponse(id, snapshot, transferred);
+    scope.postMessage(prepared.response, prepared.transfer);
+    transferred = prepared.state;
+  } catch (error) {
+    // An error reply does not invalidate an earlier successful transfer.
+    // Commit a replacement generation only after its own delivery succeeds.
+    const reply: EngineResponse = { id, ok: false,
+      error: error instanceof Error ? error.message : String(error) };
+    scope.postMessage(reply);
+  }
+};

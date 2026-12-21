@@ -1,0 +1,209 @@
+{
+  "date": "2026-11-12",
+  "status": "passed",
+  "scope": "Independent review of phase normalization and sampled phase provenance at wrap, waveform-branch and harmonic-axis boundaries in the working-tree candidate after 2.0.5.",
+  "environment": {
+    "node": "v24.22.1",
+    "python": "3.12.14",
+    "platform": "linux",
+    "architecture": "x64"
+  },
+  "baseline": {
+    "release": "2.0.5",
+    "commit": "56a81f34d7544ff3f2007992fcfaa8d5a068726c",
+    "loadingMethod": "Read generator.ts, phase.ts and patterns.ts from the baseline commit with git show, transpile them with the installed TypeScript package, and load them as linked in-memory modules. The old generator and old pattern definitions both import the old phase module. Other imported core modules are unchanged.",
+    "purpose": "Compare ordinary outputs and diagnostic generation times. Known baseline phase-boundary errors are not correctness expectations."
+  },
+  "reviewedSourceSha256": {
+    "src/lib/core/phase.ts": "501843e26d33e3952a3aef4b45d8944cdcd7d921ea85f964ca48c89f73d8de8c",
+    "src/lib/core/generator.ts": "07eb551b40cddaed54abb6c9432fffb710f5560224d821bd7b3102d9bfe0af6b"
+  },
+  "phaseContract": {
+    "definition": "Interpret phaseShift as its actual stored IEEE-754 binary64 Number. Add the exact rational cycle displacement 180 * cycleNumerator / pointCount and reduce modulo 180. Preserve the resulting branch side and exact-axis identity when ordinary floating arithmetic loses them.",
+    "scope": "This is not canonical-decimal phase arithmetic, recovery of original field text, or exact reconstruction of expressions that were rounded before reaching the generator.",
+    "representation": "Ordinary correctly classified off-axis floating phases retain their existing evaluation. If an exact phase cannot be represented without landing on an axis, the sampler uses the adjacent representable Number on its proven side.",
+    "decimalCancellationExample": {
+      "phaseShift": -0.1,
+      "pointCount": 1800,
+      "phases": 1,
+      "sampleIndex": 1,
+      "exactUnwrappedResidual": "-1/180143985094819840",
+      "patternId": "Square",
+      "outputRange": [0, 255],
+      "expectedValueUnderThisContract": 0,
+      "observedValue": 0,
+      "explanation": "The stored Number -0.1 is slightly more negative than exact -1/10. Adding the exact sample displacement 1/10 remains slightly negative. Original decimal-text arithmetic would instead produce zero; that is a different contract."
+    }
+  },
+  "sourceReview": {
+    "result": "No remaining correctness defect found in the reviewed phase implementation.",
+    "normalization": "When adding 180 to a negative remainder lands exactly on a grid axis, compare the original remainder with the exact dyadic boundary axis - 180 and preserve its side. This also handles the wrap endpoint.",
+    "sampledCorrection": "Retain the signed shift remainder. Near the grid of multiples of 5.625 degrees, compare the exact binary-rational phase with the nearby axis and correct only a lost axis identity or wrong circular side.",
+    "candidateBand": "8 * Number.EPSILON * 360 only selects exact verification; it does not snap phases.",
+    "conversion": "The positive rational-to-Number helper rounds the significand to nearest, with ties to even, and handles subnormal residuals. Side preservation is applied only if the representable result still loses the proven side.",
+    "circularComparison": "Wrapped signs are returned directly. A tiny positive residual compared with the axis at 180 is not erased by subtracting and then adding the period.",
+    "boundedState": "Each prepared phase sampler explicitly caps its cache at 32 entries. Under the validated maximum sample count, distinct cycle residues are at least 180/999999 degrees apart, far wider than the verification band, so at most one residue can approach each grid axis.",
+    "reviewFindingClosed": {
+      "input": "getPattern('Sawtooth').evaluate(-45.00000000000001)",
+      "initialPatchRawValue": -1,
+      "cause": "The first sampled-phase patch corrected generation, but direct negative normalization still rounded to the internal branch boundary at 135.",
+      "resolution": "The implementation agent added the exact dyadic side comparison to negative normalization.",
+      "finalRawValue": 0.9999999999999993,
+      "finalStatus": "passed"
+    }
+  },
+  "independentOracle": {
+    "implementation": "Python fractions.Fraction.from_float, separate from the TypeScript binary decoder and rational-to-Number helper.",
+    "exactPhaseExpression": "(Fraction.from_float(phaseShift) + Fraction(180 * cycleNumerator, pointCount)) % 180",
+    "classification": "Compare the exact grid-cell index floor(phase * 8 / 45) and whether phase * 8 / 45 is an integer. Decode the returned Number independently with Fraction.from_float and require the same cell and exact-axis flag. Every returned phase must be in [0, 180).",
+    "results": {
+      "directNegativeAxisNormalizations": 96,
+      "sampledNegativeAxisPositions": 5088,
+      "signedExtremeAndCancellationPositions": 6638,
+      "totalClassifications": 11822,
+      "failures": 0
+    },
+    "negativeAxisInputs": {
+      "axes": "j * 45 / 8 - 180 for j = 0 through 31",
+      "neighbors": "The axis and its immediately adjacent binary64 Numbers on both sides.",
+      "directCheck": "normalizePhase for each of the 96 shifts.",
+      "sampledCounts": [1, 5, 16, 31],
+      "sampledResidues": "Every integer cycleNumerator from 0 through pointCount - 1. Repeated calls also return the same result."
+    },
+    "specialInputs": {
+      "shifts": [
+        "Number.MIN_VALUE", "-Number.MIN_VALUE", "1e-320", "-1e-320", "1e-14", "-1e-14",
+        "Number.MAX_VALUE", "-Number.MAX_VALUE", "Number.MAX_SAFE_INTEGER", "-Number.MAX_SAFE_INTEGER",
+        "-0.1", "0.1", "-180 / 7", "180 / 7", "nextDown(120)", "120", "nextUp(120)"
+      ],
+      "pointCounts": [1, 7, 1800, 999998, 999999],
+      "selectedResidues": "Include 0 and N - 1. For every grid axis j, estimate r = ((j * 45 / 8 - normalizePhase(shift) + 180) % 180) * N / 180, then include floor(r) - 1, floor(r), ceil(r), and ceil(r) + 1 modulo N, removing duplicates."
+    }
+  },
+  "exactPeriodAliases": {
+    "status": "passed",
+    "comparisons": 510,
+    "baseShifts": [0, 5.625, 44.875, 90.125, 179.875],
+    "periodMultiples": [-1000000, -2, -1, 1, 2, 1000000],
+    "pointCounts": [7, 97, 999999],
+    "selectedResidues": "Unique values from 0, 1, floor(N/4), floor(N/2), floor(3*N/4), and N - 1.",
+    "expectation": "The returned sampled Number is identical for phaseShift and phaseShift + 180 * periodMultiple.",
+    "limit": "The chosen additions are exact in binary64. This does not assert aliasing when adding a period itself rounds away information from the input Number."
+  },
+  "wrapResidualChecks": {
+    "status": "passed",
+    "pointCount": 3,
+    "cycleNumerator": 1,
+    "cases": [
+      { "phaseShift": 119.99999999999999, "expected": 179.99999999999997 },
+      { "phaseShift": 120, "expected": 0 },
+      { "phaseShift": 120.00000000000001, "expectedExpression": "2 ** -46", "expected": 1.4210854715202004e-14 }
+    ],
+    "reason": "A genuine small positive residual must be recovered rather than replaced indiscriminately by Number.MIN_VALUE."
+  },
+  "waveformRegressions": {
+    "status": "passed",
+    "commonSettings": "Output range 0..255, one cycle, constant 100 percent amplitude, no inversion, noise or mixing, Pattern A selected.",
+    "cases": [
+      { "patternId": "Square", "phaseShift": -1e-14, "pointCount": 1, "oldValues": [255], "expectedAndActualValues": [0] },
+      { "patternId": "Square", "phaseShift": -1e-14, "pointCount": 4, "oldValues": [255, 255, 0, 0], "expectedAndActualValues": [0, 255, 255, 0] },
+      { "patternId": "Square", "phaseShift": 89.99999999999999, "pointCount": 2, "oldValues": [255, 255], "expectedAndActualValues": [255, 0] },
+      { "patternId": "Sawtooth", "phaseShift": 44.99999999999999, "pointCount": 4, "oldValues": [255, 128, 0, 128], "expectedAndActualValues": [255, 127, 255, 127] }
+    ],
+    "deltaVerification": "Each case was also generated with delta enabled. Cumulative reconstruction from the anchored first value matched every expected absolute sample."
+  },
+  "referenceAndOrdinaryOutputPreservation": {
+    "independentOrdinaryCase": "At 999999 samples, the default Low sine/High sine generation matched all four arrays and startValue from the complete old baseline in both measured comparisons.",
+    "implementationValidationReportedSeparately": {
+      "provenance": "Results reported by the implementation agent; not rerun or counted as part of this independent review.",
+      "generatorReferenceScenarios": 181,
+      "generatorHashesUnchanged": true,
+      "originalRawFixtureFileChanged": false,
+      "namedRawReferenceException": "Square(-Number.MIN_VALUE) is intentionally corrected from the original captured +1 to -1. The historical JSON remains unchanged and the exception is asserted explicitly."
+    }
+  },
+  "generationTimings": {
+    "status": "passed",
+    "units": "milliseconds",
+    "scenarioCount": 4,
+    "runsPerImplementationPerScenario": 2,
+    "method": "One 10000-sample warmup per implementation and scenario. Run order is baseline, candidate, candidate, baseline. Node uses --expose-gc and calls global.gc() before each timed generate(settings), outside the measured interval. Correctness comparisons happen after timing stops. Values are rounded to two decimal places.",
+    "squareCommonSettings": {
+      "minimum": 0,
+      "maximum": 255,
+      "mix": false,
+      "activePattern": 0,
+      "delta": false,
+      "patternIdForBoth": "Square",
+      "startPercentForBoth": 100,
+      "endPercentForBoth": 100,
+      "invertForBoth": false,
+      "randomizeForBoth": false,
+      "randomPercentForBoth": 0,
+      "seedForBoth": 1
+    },
+    "scenarios": [
+      {
+        "id": "ordinary-default-sines",
+        "pointCount": 999999,
+        "settings": "defaultSettings(), changing only pointCount to 999999: range 0..255, Pattern A Low sine, Pattern B High sine, one cycle and phase 0 for both, 100 percent amplitude, no noise, inversion, mixing or delta.",
+        "baselineMilliseconds": [184.28, 246.04],
+        "candidateMilliseconds": [189.25, 237.75],
+        "verification": "All four result arrays and startValue exactly match the old baseline on both comparisons.",
+        "passed": true
+      },
+      {
+        "id": "maximum-distinct-cycle-residues",
+        "pointCount": 999999,
+        "phasesForBoth": 499999,
+        "phaseShiftA": -1e-14,
+        "phaseShiftB": 5e-324,
+        "expectedDefinitions": { "r": "(499999 * i) % 999999" },
+        "expectedOutputExpression": "r > 0 && 2 * r < 999999 ? 255 : 0",
+        "expectedPatternBExpression": "2 * r < 999999 ? 255 : 0",
+        "baselineMilliseconds": [190.34, 170.88],
+        "candidateMilliseconds": [175.84, 182.31],
+        "verification": "Every output and Pattern B value matches the independent expectation on both candidate runs.",
+        "passed": true
+      },
+      {
+        "id": "repeated-near-axis-residues",
+        "pointCount": 999998,
+        "phasesForBoth": 499999,
+        "phaseShiftA": -1e-14,
+        "phaseShiftB": 5e-324,
+        "expectedOutputExpression": "i % 2 ? 255 : 0",
+        "expectedPatternBExpression": "i % 2 ? 0 : 255",
+        "baselineMilliseconds": [172.91, 167.92],
+        "candidateMilliseconds": [245.02, 208.94],
+        "verification": "Every output and Pattern B value matches the independent expectation on both candidate runs. Only two distinct cycle residues repeat throughout the table.",
+        "passed": true
+      },
+      {
+        "id": "constant-extreme-shifts",
+        "pointCount": 999999,
+        "phasesForBoth": 0,
+        "phaseShiftA": "Number.MAX_VALUE",
+        "phaseShiftB": "-Number.MAX_VALUE",
+        "exactNormalizedShifts": [128, 52],
+        "expectedOutputValue": 0,
+        "expectedPatternBValue": 255,
+        "baselineMilliseconds": [55.9, 65.1],
+        "candidateMilliseconds": [51.59, 71.06],
+        "verification": "Every output and Pattern B value matches the independent expectation on both candidate runs.",
+        "passed": true
+      }
+    ],
+    "observation": "The repeated-axis scenario measured approximately 209 to 245 ms for the corrected generator versus 168 to 173 ms for the baseline here. The other measured ranges overlap. These observations do not establish a general speedup or a stable overhead bound."
+  },
+  "limits": [
+    "This review proves the reported bounded cases, not every possible input or every waveform formula.",
+    "The independent phase oracle checks grid-cell placement and exact-axis identity. It does not require every ordinary off-axis value to equal a newly rounded exact rational phase; preserving existing correctly classified floating evaluation is intentional.",
+    "The 11822 oracle positions, 510 alias comparisons and maximum-count comparisons are supplemental review checks, not additional Node test-suite totals.",
+    "Diagnostic timings come from one Node/Linux/x64 session with two measured runs per implementation and scenario. Runtime variation is visible. No timing guarantee, cross-device result or heap measurement is claimed.",
+    "Generation timings exclude export formatting, worker transfer, browser rendering, clipboard, download and correctness comparisons.",
+    "Phase provenance does not make later waveform or amplitude arithmetic arbitrary precision. Extremely small positive Sawtooth raw values can still underflow or disappear during subsequent floating division/scaling; this review does not claim to correct that separate behavior.",
+    "Original decimal field text and expressions rounded before reaching phaseShift are not recovered. The phase contract uses the stored binary64 Number, separately from the existing canonical-decimal percentage scaling contract.",
+    "Source hashes identify the reviewed final core checkpoint. Later source changes require considering whether they affect this evidence."
+  ]
+}

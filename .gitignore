@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.sites-runtime/
+.vite/
+.DS_Store
+*.log
+!verification/*.log
+coverage/

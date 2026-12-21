@@ -1,0 +1,112 @@
+{
+  "release": "2.0.4",
+  "date": "2026-11-12",
+  "environment": "Real Chrome browser using the managed Vite preview; a dedicated fixture causes exactly one Worker constructor failure before restoring the native Worker.",
+  "baseline": {
+    "release": "2.0.3",
+    "bundle": "index-CRMKpR6P.js",
+    "error": "Temporary worker startup failure (verification fixture).",
+    "resetResult": "The original error and Check inputs status remain after Reset at unchanged defaults.",
+    "copyEnabled": false,
+    "downloadEnabled": false
+  },
+  "checks": [
+    {
+      "name": "Retry calculation recovers an unchanged default request after one controlled worker startup failure",
+      "metrics": "Values\n256\nMinimum\n0\nMaximum\n255\nFirst value\n255",
+      "copyEnabled": true,
+      "downloadEnabled": true,
+      "retryButtonRemoved": true,
+      "passed": true
+    },
+    {
+      "name": "Reset recovers the same worker failure even when settings already equal the defaults",
+      "countInput": "256",
+      "copyEnabled": true,
+      "downloadEnabled": true,
+      "passed": true
+    },
+    {
+      "name": "Deferred full text remains complete in the actual clipboard",
+      "settings": {
+        "count": 999999,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern": "Square",
+        "cycles": 499999,
+        "delta": true,
+        "format": "kick",
+        "numberBase": "hex"
+      },
+      "actualClipboardCharacters": 12750012,
+      "actualValueCount": 999999,
+      "actualPreviewCharacters": 104471,
+      "expectedValues": "First 999999, then 0, then alternating -1999998 and 1999998; every token compared.",
+      "sha256": "b625302f5c237cb64973b13a555ef8d577c3723b55feb9781870cd5c665f4148",
+      "passed": true
+    },
+    {
+      "name": "The actual maximum-size source download matches the complete clipboard",
+      "actualByteCount": 12750012,
+      "sha256": "b625302f5c237cb64973b13a555ef8d577c3723b55feb9781870cd5c665f4148",
+      "passed": true
+    },
+    {
+      "name": "A constant raw phase still applies the changing amplitude envelope",
+      "settings": {
+        "count": 5,
+        "minimum": -100,
+        "maximum": 100,
+        "pattern": "Full sine",
+        "cycles": 0,
+        "phaseShift": 45,
+        "startAmplitude": 0,
+        "endAmplitude": 100
+      },
+      "actualCsv": "0,25,50,75,100\n",
+      "passed": true
+    },
+    {
+      "name": "An integer multiple of the sample count retains the same phase and envelope",
+      "cycles": 10,
+      "actualCsv": "0,25,50,75,100\n",
+      "passed": true
+    },
+    {
+      "name": "An unsuitable export type offers input correction, with successful Automatic recovery",
+      "retryButtonAbsent": true,
+      "copyDisabledDuringError": true,
+      "downloadDisabledDuringError": true,
+      "actualRecoveredCsv": "0,-25,-50,-75,-100\n",
+      "passed": true
+    },
+    {
+      "name": "Equal negative bounds keep anchored deltas with mixing enabled",
+      "settings": {
+        "count": 17,
+        "minimum": -12,
+        "maximum": -12,
+        "mix": true,
+        "noiseA": true,
+        "delta": true,
+        "noiseAmountA": 0
+      },
+      "actualCsv": "-12,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0\n",
+      "passed": true
+    },
+    {
+      "name": "Actual binary download after the constant-output optimization",
+      "actualByteCount": 17,
+      "actualBytesHex": "F4 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+      "passed": true
+    }
+  ],
+  "limits": [
+    "The recovery fixture injects one Worker constructor failure, then immediately restores the native Worker. It is a controlled integration test, not a real hosting outage.",
+    "The 2.0.3 Reset baseline used its immutable production JavaScript bundle to avoid development hot-reload effects.",
+    "Array identity, paired cache retention, malformed worker responses and transfer contents are verified by automated tests using real structuredClone transfers; browser checks verify the visible behavior.",
+    "The maximum clipboard check compares every one of 999999 integer tokens with independently expected Square delta values.",
+    "No fresh native compiler, Java compiler, assembler, responsive layout, Firefox, Safari or physical-device run was performed for this release.",
+    "Production build and private publication are verified separately from the managed development preview."
+  ]
+}

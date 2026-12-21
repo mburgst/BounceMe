@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BounceMe responsive layout check</title>
+    <style>
+      body { margin: 24px; font: 15px/1.5 system-ui, sans-serif; background: #e9eef4; color: #172736; }
+      h1 { font-size: 22px; }
+      label { display: block; margin: 16px 0; }
+      select { font: inherit; margin-left: 8px; padding: 5px; }
+      iframe { display: block; width: 320px; height: 820px; border: 1px solid #536c83; background: #0b111b; }
+    </style>
+  </head>
+  <body>
+    <h1>BounceMe responsive layout check</h1>
+    <p>Development-only fixture for testing CSS viewport widths in a real browser.</p>
+    <label for="viewport-width">Preview width
+      <select id="viewport-width">
+        <option value="320">320 px</option>
+        <option value="390">390 px</option>
+        <option value="768">768 px</option>
+        <option value="840">840 px</option>
+      </select>
+    </label>
+    <iframe title="Responsive BounceMe preview" src="../index.html"></iframe>
+    <script>
+      const width = document.getElementById('viewport-width');
+      const preview = document.querySelector('iframe');
+      width.addEventListener('change', () => { preview.style.width = `${width.value}px`; });
+    </script>
+  </body>
+</html>

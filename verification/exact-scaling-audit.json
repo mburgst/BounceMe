@@ -1,0 +1,214 @@
+{
+  "release": "2.0.5",
+  "date": "2026-11-12",
+  "sourceVersion": "2.0.4",
+  "sourceCommit": "c466513f035150e6e8da6ce276a9d1baf859aed4",
+  "matrix": {
+    "ranges": [
+      [
+        0,
+        100
+      ],
+      [
+        0,
+        255
+      ],
+      [
+        -100,
+        100
+      ],
+      [
+        -999999,
+        999999
+      ],
+      [
+        123,
+        256
+      ]
+    ],
+    "counts": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      7,
+      10,
+      17,
+      101
+    ],
+    "envelopes": [
+      [
+        0,
+        100
+      ],
+      [
+        100,
+        0
+      ],
+      [
+        9,
+        9
+      ],
+      [
+        15,
+        15
+      ],
+      [
+        80,
+        80
+      ],
+      [
+        3,
+        97
+      ],
+      [
+        1,
+        9
+      ],
+      [
+        9,
+        1
+      ],
+      [
+        13,
+        89
+      ],
+      [
+        43,
+        99
+      ],
+      [
+        99,
+        43
+      ]
+    ],
+    "phaseShifts": [
+      0,
+      90
+    ],
+    "mix": [
+      false,
+      true
+    ]
+  },
+  "patternA": {
+    "id": "Square",
+    "cycles": 1
+  },
+  "patternB": {
+    "id": "Square",
+    "cycles": 2,
+    "phase": "90 minus pattern A phase",
+    "envelope": "Three positions after pattern A, modulo the eleven pairs"
+  },
+  "tables": 1980,
+  "samples": 33000,
+  "before": {
+    "values": 644,
+    "absoluteValues": 644,
+    "pattern1Values": 1116,
+    "pattern2Values": 1116
+  },
+  "after": {
+    "values": 0,
+    "absoluteValues": 0,
+    "pattern1Values": 0,
+    "pattern2Values": 0
+  },
+  "examples": [
+    {
+      "minimum": 0,
+      "maximum": 100,
+      "pointCount": 1,
+      "phaseShift": 0,
+      "envelope": [
+        9,
+        9
+      ],
+      "mix": false,
+      "index": 0,
+      "expected": 54,
+      "before": 55,
+      "after": 54
+    },
+    {
+      "minimum": 0,
+      "maximum": 100,
+      "pointCount": 1,
+      "phaseShift": 0,
+      "envelope": [
+        15,
+        15
+      ],
+      "mix": false,
+      "index": 0,
+      "expected": 58,
+      "before": 57,
+      "after": 58
+    },
+    {
+      "minimum": 0,
+      "maximum": 100,
+      "pointCount": 1,
+      "phaseShift": 0,
+      "envelope": [
+        9,
+        1
+      ],
+      "mix": false,
+      "index": 0,
+      "expected": 54,
+      "before": 55,
+      "after": 54
+    },
+    {
+      "minimum": 0,
+      "maximum": 100,
+      "pointCount": 1,
+      "phaseShift": 90,
+      "envelope": [
+        43,
+        99
+      ],
+      "mix": false,
+      "index": 0,
+      "expected": 28,
+      "before": 29,
+      "after": 28
+    },
+    {
+      "minimum": 0,
+      "maximum": 100,
+      "pointCount": 1,
+      "phaseShift": 90,
+      "envelope": [
+        99,
+        43
+      ],
+      "mix": false,
+      "index": 0,
+      "expected": 0,
+      "before": 1,
+      "after": 0
+    },
+    {
+      "minimum": 0,
+      "maximum": 100,
+      "pointCount": 2,
+      "phaseShift": 0,
+      "envelope": [
+        9,
+        9
+      ],
+      "mix": false,
+      "index": 0,
+      "expected": 54,
+      "before": 55,
+      "after": 54
+    }
+  ],
+  "comparedArrayEntries": 132000,
+  "oracle": "Independent integer-fraction Square evaluation and magnitude-based rational ties-to-even rounding; see tests/generator-rounding.test.ts.",
+  "limits": "The matrix covers the recorded Square settings. It is not a proof of every possible waveform or floating-point combination. Counts under before/after are differing entries, not failed test cases."
+}

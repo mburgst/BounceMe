@@ -1,0 +1,206 @@
+{
+  "title": "Whole-cycle identity audit",
+  "baselineVersion": "2.0.7",
+  "baselineCommit": "da2406b5104ecff48c6b5d488038b6f9b997e2b4",
+  "recordedAt": "2026-11-12T14:18:36.916Z",
+  "runtime": {
+    "node": "v24.22.1",
+    "platform": "linux",
+    "arch": "x64",
+    "kernel": "6.18.57"
+  },
+  "scope": "Only canonicalGenerationSettings reduces valid integer cycle counts modulo pointCount. Core formulas and original input validation are unchanged.",
+  "proof": "For integer sample index i, ((phases % pointCount) * i) % pointCount equals (phases * i) % pointCount. Valid products stay below 10^12 and are exactly representable in binary64. Noise and envelopes advance by sample index, so both previews, mixing and delta remain identical.",
+  "exportSettings": {
+    "format": "binary",
+    "numberBase": "decimal",
+    "elementType": "auto"
+  },
+  "cases": [
+    {
+      "initialSettings": {
+        "pointCount": 256,
+        "minimum": -255,
+        "maximum": 255,
+        "pattern1": {
+          "patternId": "DenseFunction",
+          "phases": 1,
+          "phaseShift": -17.125,
+          "startPercent": 13,
+          "endPercent": 87,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -42
+        },
+        "pattern2": {
+          "patternId": "MolarTooth",
+          "phases": 1,
+          "phaseShift": 45.125,
+          "startPercent": 83,
+          "endPercent": 11,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 21,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "changedField": "pattern1.phases",
+      "changedValue": 257,
+      "baselineObservedBeforeEdit": {
+        "commit": "da2406b5104ecff48c6b5d488038b6f9b997e2b4",
+        "equalGenerationKeys": false,
+        "sameGenerationObject": false,
+        "equalFourArraysAndBinaryBytes": true,
+        "provenance": "Observed in the read-only audit on the clean 2.0.7 baseline before the production edit; not reconstructed from the new key function."
+      },
+      "after": {
+        "equalGenerationKeys": true,
+        "sameGenerationObject": true,
+        "matchesDirectGenerationWithOriginalCycles": true,
+        "equalBinaryBytes": true,
+        "callerCycleCountUnchanged": 257,
+        "arrayPayloadBytes": 4096,
+        "generationNullOnSecondPreparedReply": true,
+        "transferBuffersOnSecondPreparedReply": 1,
+        "generationIdOnSecondPreparedReply": 1,
+        "arrayHashes": {
+          "values": "2ef878c533fe520f9207118b829b19ee410aed5bb3ba6218ee85ebdbcd488ed9",
+          "absoluteValues": "c7bf74582ea835b41a9c25d4ea37e10941e017c5024f99c0523287e1577d155a",
+          "pattern1Values": "886cb65893b01c1f53761969377d7eabf1ae7794cee576fbd64be1bc893f229f",
+          "pattern2Values": "6fc598582bbf0ce3e925a07d6eb053f0349277cd2ffa23a6f498016bcc3bfa24"
+        },
+        "binaryHash": "db49deffe187c1a5f75c12cc64eeb82871aa2ab04d300debafa9697cac7e8a6f"
+      }
+    },
+    {
+      "initialSettings": {
+        "pointCount": 1,
+        "minimum": -255,
+        "maximum": 255,
+        "pattern1": {
+          "patternId": "DenseFunction",
+          "phases": 0,
+          "phaseShift": -17.125,
+          "startPercent": 13,
+          "endPercent": 87,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -42
+        },
+        "pattern2": {
+          "patternId": "MolarTooth",
+          "phases": 1,
+          "phaseShift": 45.125,
+          "startPercent": 83,
+          "endPercent": 11,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 21,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "changedField": "pattern1.phases",
+      "changedValue": 999999,
+      "baselineObservedBeforeEdit": {
+        "commit": "da2406b5104ecff48c6b5d488038b6f9b997e2b4",
+        "equalGenerationKeys": false,
+        "sameGenerationObject": false,
+        "equalFourArraysAndBinaryBytes": true,
+        "provenance": "Observed in the read-only audit on the clean 2.0.7 baseline before the production edit; not reconstructed from the new key function."
+      },
+      "after": {
+        "equalGenerationKeys": true,
+        "sameGenerationObject": true,
+        "matchesDirectGenerationWithOriginalCycles": true,
+        "equalBinaryBytes": true,
+        "callerCycleCountUnchanged": 999999,
+        "arrayPayloadBytes": 16,
+        "generationNullOnSecondPreparedReply": true,
+        "transferBuffersOnSecondPreparedReply": 1,
+        "generationIdOnSecondPreparedReply": 1,
+        "arrayHashes": {
+          "values": "0ab677189bbd88d8d69abceb88946f32a36333b36d4e75cb1ae69ef3c4cf1fc2",
+          "absoluteValues": "0ab677189bbd88d8d69abceb88946f32a36333b36d4e75cb1ae69ef3c4cf1fc2",
+          "pattern1Values": "097328e8c957de2428283954f6a1ee8ff7ad7def12e100a600178407f5decf24",
+          "pattern2Values": "dd5e8ff17033e3d207902e855fc1f6d5ff1b0b34c5edfb94234d9e86078aca5a"
+        },
+        "binaryHash": "333e0a1e27815d0ceee55c473fe3dc93d56c63e3bee2b3b4aee8eed6d70191a3"
+      }
+    },
+    {
+      "initialSettings": {
+        "pointCount": 999999,
+        "minimum": -255,
+        "maximum": 255,
+        "pattern1": {
+          "patternId": "DenseFunction",
+          "phases": 0,
+          "phaseShift": -17.125,
+          "startPercent": 13,
+          "endPercent": 87,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -42
+        },
+        "pattern2": {
+          "patternId": "MolarTooth",
+          "phases": 1,
+          "phaseShift": 45.125,
+          "startPercent": 83,
+          "endPercent": 11,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 21,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "changedField": "pattern1.phases",
+      "changedValue": 999999,
+      "baselineObservedBeforeEdit": {
+        "commit": "da2406b5104ecff48c6b5d488038b6f9b997e2b4",
+        "equalGenerationKeys": false,
+        "sameGenerationObject": false,
+        "equalFourArraysAndBinaryBytes": true,
+        "provenance": "Observed in the read-only audit on the clean 2.0.7 baseline before the production edit; not reconstructed from the new key function."
+      },
+      "after": {
+        "equalGenerationKeys": true,
+        "sameGenerationObject": true,
+        "matchesDirectGenerationWithOriginalCycles": true,
+        "equalBinaryBytes": true,
+        "callerCycleCountUnchanged": 999999,
+        "arrayPayloadBytes": 15999984,
+        "generationNullOnSecondPreparedReply": true,
+        "transferBuffersOnSecondPreparedReply": 1,
+        "generationIdOnSecondPreparedReply": 1,
+        "arrayHashes": {
+          "values": "6afcd0a73a71a5ddc1861fd0c267059ff2d5874549f3992788d78bcb2b92bc76",
+          "absoluteValues": "9e962c803ce312699e30a1f6cc1c35df17602247bbd0cc6114c6150853dd7d4a",
+          "pattern1Values": "58aa694dd713e39cfaa28c7b685cdbca9c6a30ca2fdd73338ea48a74ea211e08",
+          "pattern2Values": "ac8f78279041a98e5be375a28fb447960a5584f1b3219e3e37b3e3cdf979fb50"
+        },
+        "binaryHash": "a0af3d70ae23c9330f160503f576c5aa5e69d3f7ba5b8fc4ed56b89dd31ec821"
+      }
+    }
+  ],
+  "limitations": [
+    "The four-array byte count is the actual sum of typed-array byteLength properties, not a heap measurement or a speed claim.",
+    "This script checks EngineSession and prepared worker replies. Actual App ready/in-flight suppression and raw draft preservation are covered separately by app-calculation.test.ts and root browser checks.",
+    "No benchmark timings or warmup measurements are reported.",
+    "Before-edit array hashes were not captured; baseline provenance records the actual equality and cache-identity assertions observed at that time."
+  ],
+  "release": "2.0.8",
+  "status": "passed"
+}

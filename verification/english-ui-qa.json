@@ -1,0 +1,19 @@
+{
+  "date": "2026-11-12",
+  "environment": "Cloud Chrome, managed Sites development preview",
+  "scope": "English interface update",
+  "checks": [
+    { "check": "English document language, interface, help, formula details, noise controls, accessibility descriptions and statuses", "passed": true },
+    { "check": "Comma-separated input 1,000 is rejected in English and disables both export actions", "passed": true },
+    { "check": "Eight signed Full sine samples retain the exact CSV output", "passed": true },
+    { "check": "Unsigned export of a signed table reports an English error and recovers with Automatic", "passed": true },
+    { "check": "Decimal-point phase input 45.5 and slider keyboard increment synchronize at 46", "passed": true },
+    { "check": "Generated JavaScript uses sineTable and matches the actual clipboard exactly", "passed": true },
+    { "check": "Actual download uses an English filename and matches all 62 expected UTF-8 bytes", "passed": true }
+  ],
+  "csvReference": "0,71,100,71,0,-71,-100,-71\n",
+  "downloadFileName": "bounceme-full-sine-8.js",
+  "downloadBytes": 62,
+  "downloadReference": "const sineTable = [\n    100, 68, -3, -73, -100, -68, 3, 73\n];\n",
+  "productionBrowserScope": "Existing private sign-in gate observed; production deployment status is checked through the hosting service."
+}

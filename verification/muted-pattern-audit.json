@@ -1,0 +1,119 @@
+{
+  "release": "2.0.7",
+  "date": "2026-11-12",
+  "sourceVersion": "2.0.6",
+  "sourceCommit": "994e9375cf6becc5683dfd01f063d3ceb9c79a87",
+  "environment": {
+    "nodeVersion": "v24.22.1",
+    "v8Version": "13.6.233.17-node.58",
+    "platform": "linux",
+    "architecture": "x64",
+    "kernelRelease": "6.18.57",
+    "kernelVersion": "#1 SMP Tue Oct 20 21:56:04 UTC 2026",
+    "invocation": "node --import tsx --input-type=module"
+  },
+  "caseCount": 540,
+  "comparedArrayEntries": 555120,
+  "caseMatrix": {
+    "patterns": 45,
+    "noisePercentages": [
+      0,
+      37.5,
+      100
+    ],
+    "inversion": [
+      false,
+      true
+    ],
+    "mixing": [
+      false,
+      true
+    ],
+    "pointCount": 257,
+    "range": [
+      -999999,
+      999999
+    ],
+    "otherPattern": "Nonzero noisy Blunted peak, preserving the existing floating mixed path"
+  },
+  "allPreserved": true,
+  "maximumFullyMutedCase": {
+    "pointCount": 999999,
+    "patterns": [
+      "DenseFunction",
+      "BonusFxBluntedPeak"
+    ],
+    "noisePercent": 100,
+    "mix": true,
+    "delta": true,
+    "settings": {
+      "pointCount": 999999,
+      "minimum": 0,
+      "maximum": 255,
+      "pattern1": {
+        "patternId": "DenseFunction",
+        "phases": 321,
+        "phaseShift": 17.125,
+        "startPercent": 0,
+        "endPercent": 0,
+        "invert": false,
+        "randomize": true,
+        "randomPercent": 100,
+        "seed": 1
+      },
+      "pattern2": {
+        "patternId": "BonusFxBluntedPeak",
+        "phases": 47,
+        "phaseShift": -97.125,
+        "startPercent": 0,
+        "endPercent": 0,
+        "invert": false,
+        "randomize": true,
+        "randomPercent": 100,
+        "seed": -12345678
+      },
+      "mix": true,
+      "activePattern": 0,
+      "delta": true
+    },
+    "identicalArrays": true,
+    "avoidedRawEvaluations": 1999998,
+    "avoidedPrivateNoiseDraws": 1999998,
+    "avoidedWorkProvenance": {
+      "method": "Source-derived counts, not instrumented counters.",
+      "derivation": "999999 samples times two fully muted patterns. In the baseline, cycle counts 321 and 47 are not multiples of 999999, so each pattern evaluates its raw function for every sample. Both patterns have enabled 100 percent noise and a positive raw span, so each also calls its private PRNG once per sample. The fully muted sampler bypasses both operations.",
+      "scope": "Counts raw pattern evaluations and StableRandom.nextDouble calls in the sample loops; does not quantify other arithmetic, setup, memory usage or browser work."
+    },
+    "timingMethod": {
+      "clock": "Node's global performance.now(), measured in milliseconds.",
+      "versions": "Unmodified 2.0.6 core files were extracted with git show from sourceCommit into an isolated temporary directory and imported beside the 2.0.7 candidate core in the same Node process.",
+      "precedingWork": "The 540-case correctness comparison ran in the same process before the explicit warmup.",
+      "warmup": {
+        "runsPerVersion": 3,
+        "pointCount": 4096,
+        "otherSettings": "Identical to the complete maximum-case settings above."
+      },
+      "measuredPairedRuns": 3,
+      "order": "Each pair ran the baseline first and the candidate immediately afterward; the order was not randomized.",
+      "timedRegion": "The complete synchronous generate(settings) call, including validation, result-array allocation, sampler setup and sample generation.",
+      "outsideTimedRegion": "Module loading, Git extraction, comparison assertions, JSON serialization and report writing. All four output arrays were compared after each measured pair.",
+      "garbageCollection": "No explicit garbage collection was requested. Ordinary runtime garbage collection could occur during a timed call.",
+      "isolation": "Runs shared one Node process; no browser, network, export formatting or UI rendering was measured."
+    },
+    "generationOnlyTimings": [
+      {
+        "baselineMilliseconds": 322.932527,
+        "currentMilliseconds": 90.250899
+      },
+      {
+        "baselineMilliseconds": 310.5272399999999,
+        "currentMilliseconds": 91.28583700000013
+      },
+      {
+        "baselineMilliseconds": 314.732481,
+        "currentMilliseconds": 76.89310100000012
+      }
+    ]
+  },
+  "timingScope": "Local Node generation only; not a browser performance guarantee."
+}

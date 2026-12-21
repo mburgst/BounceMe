@@ -1,0 +1,9 @@
+{
+  "status": "passed",
+  "assets": 13,
+  "scripts": 2,
+  "checkedReferences": 4,
+  "bytes": 869385,
+  "externalRuntimeDependencies": 0,
+  "dotnetOrWasmFiles": 0
+}

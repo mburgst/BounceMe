@@ -1,0 +1,9 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bounceme-web@2.0.8 check
+> svelte-check --tsconfig ./tsconfig.json
+
+Loading svelte-check in workspace: /workspace/scratch/77dcfe7ce574/bounceme-web
+Getting Svelte diagnostics...
+
+svelte-check found 0 errors and 0 warnings

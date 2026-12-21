@@ -1,0 +1,16 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm.
+
+> bounceme-web@2.0.8 build
+> vite build
+
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 130 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                         0.82 kB │ gzip:  0.46 kB
+dist/assets/engine.worker-CDHde4rR.js  26.57 kB
+dist/assets/index-BKOha1OJ.css         21.03 kB │ gzip:  5.50 kB
+dist/assets/index-CTaXFqx8.js          88.59 kB │ gzip: 33.00 kB
+
+✓ built in 1.27s

@@ -1,0 +1,400 @@
+{
+  "release": "2.0.8",
+  "date": "2026-11-12",
+  "baselineVersion": "2.0.7",
+  "baselineCommit": "da2406b5104ecff48c6b5d488038b6f9b997e2b4",
+  "status": "passed",
+  "environment": {
+    "node": "v24.22.1",
+    "platform": "linux",
+    "architecture": "x64"
+  },
+  "scope": "Bounded source encoding and preview allocation review; the source syntax, literals, binary implementation and worker payload contract remain unchanged.",
+  "sourceSha256": {
+    "src/lib/export/index.ts": "9fe4a35101d14b39a31f88f7c31fe5a43a013915c7b35fb9f090c9b428428fcb",
+    "src/lib/engine-task.ts": "c58e5d5308cabb2114f1958f856160b4e42679bae244baefc5e8cfdde22faef4"
+  },
+  "preRefactorReference": {
+    "file": "tests/reference/export-streaming-reference.json",
+    "cases": 26,
+    "capturedBeforeImplementation": true,
+    "scope": "All ten formats and both bases at 8193 signed-byte samples, plus Java Int32 at 4097 and C UInt16/Int32 at 8193; complete source/bytes, previews and metadata."
+  },
+  "maximumWork": {
+    "baseline": {
+      "encodeCalls": [
+        {
+          "characters": 12750012,
+          "bytes": 12750012
+        },
+        {
+          "characters": 104471,
+          "bytes": 104471
+        }
+      ],
+      "encodeIntoCallCount": 0,
+      "maximumEncodeIntoCharacters": 0,
+      "encodedIntoBytes": 0,
+      "joinsAbove65536Characters": [
+        {
+          "parts": 62501,
+          "characters": 12750011
+        },
+        {
+          "parts": 513,
+          "characters": 104470
+        }
+      ],
+      "fullTextIsLazy": false,
+      "outputBytes": 12750012,
+      "previewCharacters": 104471,
+      "byteSha256": "b625302f5c237cb64973b13a555ef8d577c3723b55feb9781870cd5c665f4148",
+      "previewSha256": "de185b91082f0fc512b302d330a8dd4a0240ccef5e7806b494c6a3115ffaa7b9"
+    },
+    "current": {
+      "encodeCalls": [],
+      "encodeIntoCallCount": 195,
+      "maximumEncodeIntoCharacters": 65507,
+      "encodedIntoBytes": 12750012,
+      "joinsAbove65536Characters": [
+        {
+          "parts": 513,
+          "characters": 104470
+        }
+      ],
+      "fullTextIsLazy": true,
+      "outputBytes": 12750012,
+      "previewCharacters": 104471,
+      "byteSha256": "b625302f5c237cb64973b13a555ef8d577c3723b55feb9781870cd5c665f4148",
+      "previewSha256": "de185b91082f0fc512b302d330a8dd4a0240ccef5e7806b494c6a3115ffaa7b9"
+    }
+  },
+  "representativeCases": [
+    {
+      "name": "maximum-kick-hex",
+      "generationSettings": {
+        "pointCount": 999999,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "Square",
+          "phases": 499999,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "SinusHi",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": true
+      },
+      "exportSettings": {
+        "format": "kick",
+        "numberBase": "hex",
+        "elementType": "auto"
+      },
+      "pointCount": 999999,
+      "outputBytes": 12750012,
+      "fullTextCharacters": 12750012,
+      "previewCharacters": 104471,
+      "byteSha256": "b625302f5c237cb64973b13a555ef8d577c3723b55feb9781870cd5c665f4148",
+      "previewSha256": "de185b91082f0fc512b302d330a8dd4a0240ccef5e7806b494c6a3115ffaa7b9",
+      "outputsAndMetadataIdentical": true,
+      "iterationsPerTimingSample": 1,
+      "samples": [
+        {
+          "round": 1,
+          "baselineMillisecondsPerRun": 829.9059820000002,
+          "baselineFirstTextReadMilliseconds": 0.0022140000000945292,
+          "currentMillisecondsPerRun": 797.7421000000013,
+          "currentFirstTextReadMilliseconds": 18.185911999997188
+        },
+        {
+          "round": 2,
+          "currentMillisecondsPerRun": 726.4138060000005,
+          "currentFirstTextReadMilliseconds": 17.781049000001076,
+          "baselineMillisecondsPerRun": 719.9846619999989,
+          "baselineFirstTextReadMilliseconds": 0.0018230000023322646
+        },
+        {
+          "round": 3,
+          "baselineMillisecondsPerRun": 586.1159030000017,
+          "baselineFirstTextReadMilliseconds": 0.0014929999997548293,
+          "currentMillisecondsPerRun": 555.1017299999985,
+          "currentFirstTextReadMilliseconds": 16.876374999999825
+        }
+      ]
+    },
+    {
+      "name": "maximum-csv-decimal",
+      "generationSettings": {
+        "pointCount": 999999,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "SinusComplete",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "SinusHi",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "exportSettings": {
+        "format": "csv",
+        "numberBase": "decimal",
+        "elementType": "auto"
+      },
+      "pointCount": 999999,
+      "outputBytes": 7429151,
+      "fullTextCharacters": 7429151,
+      "previewCharacters": 47382,
+      "byteSha256": "7d8823b997679b6205b5f414f077708c38480b20d3bd725cca86de4effce28a2",
+      "previewSha256": "bc2eb2cb30491e26fc7251964e8477ce8cc4ea7f31b0d2ffc9fa2a4c0a376799",
+      "outputsAndMetadataIdentical": true,
+      "iterationsPerTimingSample": 1,
+      "samples": [
+        {
+          "round": 1,
+          "baselineMillisecondsPerRun": 398.7037569999993,
+          "baselineFirstTextReadMilliseconds": 0.003784999997151317,
+          "currentMillisecondsPerRun": 343.22018500000195,
+          "currentFirstTextReadMilliseconds": 61.82959000000119
+        },
+        {
+          "round": 2,
+          "currentMillisecondsPerRun": 306.6008299999994,
+          "currentFirstTextReadMilliseconds": 42.77870299999995,
+          "baselineMillisecondsPerRun": 338.2245230000008,
+          "baselineFirstTextReadMilliseconds": 0.0021729999971284997
+        },
+        {
+          "round": 3,
+          "baselineMillisecondsPerRun": 297.41042899999957,
+          "baselineFirstTextReadMilliseconds": 0.002012999997532461,
+          "currentMillisecondsPerRun": 415.7113969999991,
+          "currentFirstTextReadMilliseconds": 50.902695000000676
+        }
+      ]
+    },
+    {
+      "name": "maximum-java-hex",
+      "generationSettings": {
+        "pointCount": 999999,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "SinusComplete",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "SinusHi",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "exportSettings": {
+        "format": "java",
+        "numberBase": "hex",
+        "elementType": "auto"
+      },
+      "pointCount": 999999,
+      "outputBytes": 9521881,
+      "fullTextCharacters": 9521881,
+      "previewCharacters": 74299,
+      "byteSha256": "4ccac137a3b1e7be3b4ec010026a94bfcb05d64c3d322dc45e9944a4a950349a",
+      "previewSha256": "744a404eb8addc076e2f3258ac14541e0f771242d25f9c71c96d1c171b59a710",
+      "outputsAndMetadataIdentical": true,
+      "iterationsPerTimingSample": 1,
+      "samples": [
+        {
+          "round": 1,
+          "baselineMillisecondsPerRun": 565.0348520000007,
+          "baselineFirstTextReadMilliseconds": 0.0019829999982903246,
+          "currentMillisecondsPerRun": 467.16935900000317,
+          "currentFirstTextReadMilliseconds": 12.063454999999522
+        },
+        {
+          "round": 2,
+          "currentMillisecondsPerRun": 445.4890950000008,
+          "currentFirstTextReadMilliseconds": 3.6783849999992526,
+          "baselineMillisecondsPerRun": 560.011348,
+          "baselineFirstTextReadMilliseconds": 0.00174200000037672
+        },
+        {
+          "round": 3,
+          "baselineMillisecondsPerRun": 430.8863259999998,
+          "baselineFirstTextReadMilliseconds": 0.0016120000000228174,
+          "currentMillisecondsPerRun": 411.56823099999747,
+          "currentFirstTextReadMilliseconds": 2.55112999999983
+        }
+      ]
+    },
+    {
+      "name": "small-kick-decimal",
+      "generationSettings": {
+        "pointCount": 256,
+        "minimum": 0,
+        "maximum": 255,
+        "pattern1": {
+          "patternId": "SinusLo",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "SinusHi",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "exportSettings": {
+        "format": "kick",
+        "numberBase": "decimal",
+        "elementType": "auto"
+      },
+      "pointCount": 256,
+      "outputBytes": 1430,
+      "fullTextCharacters": 1430,
+      "previewCharacters": 1430,
+      "byteSha256": "b0a3777739ab5421bd946f955080aadda43e58cc8c02732a684639b88661b373",
+      "previewSha256": "b0a3777739ab5421bd946f955080aadda43e58cc8c02732a684639b88661b373",
+      "outputsAndMetadataIdentical": true,
+      "iterationsPerTimingSample": 1000,
+      "samples": [
+        {
+          "round": 1,
+          "baselineMillisecondsPerRun": 0.06713739400000122,
+          "baselineFirstTextReadMilliseconds": 0.0017829999997047707,
+          "currentMillisecondsPerRun": 0.05914593400000012,
+          "currentFirstTextReadMilliseconds": 0.005709000000933884
+        },
+        {
+          "round": 2,
+          "currentMillisecondsPerRun": 0.046092819000001325,
+          "currentFirstTextReadMilliseconds": 0.0006209999992279336,
+          "baselineMillisecondsPerRun": 0.05195483999999851,
+          "baselineFirstTextReadMilliseconds": 0.0005600000004051253
+        },
+        {
+          "round": 3,
+          "baselineMillisecondsPerRun": 0.030035488999998052,
+          "baselineFirstTextReadMilliseconds": 0.0005109999983687885,
+          "currentMillisecondsPerRun": 0.04188328399999955,
+          "currentFirstTextReadMilliseconds": 0.0006609999982174486
+        }
+      ]
+    }
+  ],
+  "measurementMethod": [
+    "The baseline exporter was loaded directly from the immutable source commit and transpiled in memory.",
+    "Generation arrays were prepared once outside timing. Each measured pipeline includes full export and the existing bounded preview behavior; it does not force a full text read when only bytes and preview are needed.",
+    "Two warm-up calls per implementation preceded three samples with alternating baseline/current order. Explicit GC ran outside each measured batch. The small case batches 1000 runs.",
+    "The subsequent first-text-read measurement makes the deferred direct-API join visible. Receiver clipboard decoding was already lazy before this change.",
+    "Synthetic tests separately verify multibyte UTF-8 and malformed UTF-16 replacement, direct text independence from sample/byte mutation and transfer, cached reads and writable text.",
+    "The measurements ran in a shared workspace; other work and runtime scheduling can affect individual samples."
+  ],
+  "allocationFindings": [
+    "The maximum worker-path export no longer constructs an eager 12,750,012-character full-source string. It writes the same 12,750,012 final bytes through bounded encoding groups.",
+    "The 104,471-byte preview encoding allocation is removed; preview formatting still returns the same bounded 104,471-character source.",
+    "The large-source encoder allocates one exact-size final Uint8Array. Its destination subarrays are views, and it does not assemble a second full list of byte chunks.",
+    "Immutable row strings remain available for the direct ExportResult.text API until its first read or assignment. This preserves text after returned bytes are mutated or transferred, then releases the row references."
+  ],
+  "limits": [
+    "Timing samples are local diagnostics, not stable speed guarantees or browser measurements.",
+    "No fixed total-heap or peak-heap reduction is claimed; garbage collection, string representations, retained direct-API row strings and platform behavior affect memory usage.",
+    "The full source still exists when a caller explicitly requests text; the optimization defers that work in byte/preview consumers.",
+    "No compiler or assembler audit was repeated because captured complete outputs are unchanged.",
+    "Real browser clipboard/download results and the complete release checks are recorded separately in quality-review-2.0.8.json and build-summary.json."
+  ],
+  "focusedVerification": {
+    "newTests": 4,
+    "focusedTestsPassed": 39,
+    "failed": 0,
+    "typeCheck": {
+      "errors": 0,
+      "warnings": 0
+    },
+    "referenceCases": 26,
+    "maximumTransportCase": "Exact byte/preview SHA-256 equality and bounded encodeInto work assertions passed.",
+    "independentReview": {
+      "reviewer": "UI/engine agent",
+      "status": "passed",
+      "exactBaselineComparisons": 90,
+      "lazyLargeSourceCases": 18,
+      "scope": "All nine text formats and both bases at counts 16, 17, 4096, 4097 and 20000; complete text, bytes and metadata compared to immutable 2.0.7, including exact-size buffers. Reported separately from this reviewer's tests and timings.",
+      "sampleConstruction": "Int32Array.from({ length: count }, (_, i) => (i * 73) % 256 - 128)",
+      "requestedElementType": "int8",
+      "counts": [
+        16,
+        17,
+        4096,
+        4097,
+        20000
+      ],
+      "baselineLoading": "Read src/lib/export/index.ts with git show at immutable commit da2406b5104ecff48c6b5d488038b6f9b997e2b4; transpileModule with the installed TypeScript package (ES2022 target/module); import through a base64 data URL.",
+      "limits": "Inline output-compatibility review; no separate source hash, native compiler run, maximum-length case or independent target-language syntax proof."
+    }
+  }
+}

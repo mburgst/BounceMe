@@ -1,0 +1,189 @@
+{
+  "date": "2026-11-12",
+  "scope": "Compile and execute Java exports, checking every value by SHA-256 of big-endian Int32 bytes.",
+  "status": "passed",
+  "javaVersion": "openjdk version \"21.0.13\" 2026-10-20\nOpenJDK Runtime Environment (build 21.0.13+9-1-deb13u2-Debian)\nOpenJDK 64-Bit Server VM (build 21.0.13+9-1-deb13u2-Debian, mixed mode, sharing)",
+  "cases": [
+    {
+      "count": 4096,
+      "numberBase": "decimal",
+      "context": "method",
+      "sourceBytes": 50093,
+      "classBytes": 54733,
+      "sha256": "8a817189ded2d0fe14a480773e18ef6ed59cfc2c892c4dc5124a8420c2944efa",
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "count": 4096,
+      "numberBase": "decimal",
+      "context": "field",
+      "sourceBytes": 50093,
+      "classBytes": 54707,
+      "sha256": "8a817189ded2d0fe14a480773e18ef6ed59cfc2c892c4dc5124a8420c2944efa",
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "count": 4096,
+      "numberBase": "hex",
+      "context": "method",
+      "sourceBytes": 52257,
+      "classBytes": 54727,
+      "sha256": "8a817189ded2d0fe14a480773e18ef6ed59cfc2c892c4dc5124a8420c2944efa",
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "count": 4096,
+      "numberBase": "hex",
+      "context": "field",
+      "sourceBytes": 52257,
+      "classBytes": 54701,
+      "sha256": "8a817189ded2d0fe14a480773e18ef6ed59cfc2c892c4dc5124a8420c2944efa",
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "count": 4097,
+      "numberBase": "decimal",
+      "context": "method",
+      "sourceBytes": 45446,
+      "classBytes": 47248,
+      "sha256": "70ef107d70a765cc2f4486ef9396bed252576d2ce6103dc5a451e37853b8e515",
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "count": 4097,
+      "numberBase": "decimal",
+      "context": "field",
+      "sourceBytes": 45446,
+      "classBytes": 47229,
+      "sha256": "70ef107d70a765cc2f4486ef9396bed252576d2ce6103dc5a451e37853b8e515",
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "count": 4097,
+      "numberBase": "hex",
+      "context": "method",
+      "sourceBytes": 39404,
+      "classBytes": 41198,
+      "sha256": "70ef107d70a765cc2f4486ef9396bed252576d2ce6103dc5a451e37853b8e515",
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "count": 4097,
+      "numberBase": "hex",
+      "context": "field",
+      "sourceBytes": 39404,
+      "classBytes": 41179,
+      "sha256": "70ef107d70a765cc2f4486ef9396bed252576d2ce6103dc5a451e37853b8e515",
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "count": 12000,
+      "numberBase": "decimal",
+      "context": "method",
+      "sourceBytes": 132390,
+      "classBytes": 134193,
+      "sha256": "da3f551bbc1fe83c0b80079c4246887162f156eca3b2df764cbf1bcf91cb2552",
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "count": 12000,
+      "numberBase": "decimal",
+      "context": "field",
+      "sourceBytes": 132390,
+      "classBytes": 134174,
+      "sha256": "da3f551bbc1fe83c0b80079c4246887162f156eca3b2df764cbf1bcf91cb2552",
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "count": 12000,
+      "numberBase": "hex",
+      "context": "method",
+      "sourceBytes": 114647,
+      "classBytes": 116442,
+      "sha256": "da3f551bbc1fe83c0b80079c4246887162f156eca3b2df764cbf1bcf91cb2552",
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "count": 12000,
+      "numberBase": "hex",
+      "context": "field",
+      "sourceBytes": 114647,
+      "classBytes": 116423,
+      "sha256": "da3f551bbc1fe83c0b80079c4246887162f156eca3b2df764cbf1bcf91cb2552",
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "count": 999999,
+      "numberBase": "decimal",
+      "context": "method",
+      "sourceBytes": 11004405,
+      "classBytes": 11009874,
+      "sha256": "78ccd578130df423080d3dad6a7d74ed1f8533120e3dcf39f160fbbd7e64adad",
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "count": 999999,
+      "numberBase": "decimal",
+      "context": "field",
+      "sourceBytes": 11004405,
+      "classBytes": 11009858,
+      "sha256": "78ccd578130df423080d3dad6a7d74ed1f8533120e3dcf39f160fbbd7e64adad",
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "count": 999999,
+      "numberBase": "hex",
+      "context": "method",
+      "sourceBytes": 9521876,
+      "classBytes": 9527337,
+      "sha256": "78ccd578130df423080d3dad6a7d74ed1f8533120e3dcf39f160fbbd7e64adad",
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "count": 999999,
+      "numberBase": "hex",
+      "context": "field",
+      "sourceBytes": 9521876,
+      "classBytes": 9527321,
+      "sha256": "78ccd578130df423080d3dad6a7d74ed1f8533120e3dcf39f160fbbd7e64adad",
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    }
+  ],
+  "limits": [
+    "The Java compiler is an optional verification dependency, not an application or npm test dependency.",
+    "The maximum checked length is the application limit of 999999 values.",
+    "Method-local and instance-field contexts are checked; callers must retain the generated initialization block."
+  ]
+}

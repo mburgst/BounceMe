@@ -1,0 +1,182 @@
+{
+  "version": "2.0.8",
+  "baselineVersion": "2.0.7",
+  "browser": "Chrome (cloud CDP)",
+  "checks": [
+    {
+      "name": "Multi-character seed correction with noise disabled retains focus",
+      "passed": true,
+      "observed": {
+        "value": "42",
+        "focused": true,
+        "noiseEnabled": false
+      }
+    },
+    {
+      "name": "Focus can move between valid disabled-noise fields without hiding the group",
+      "passed": true,
+      "observed": {
+        "seedFieldCount": 1,
+        "amountFocused": true
+      }
+    },
+    {
+      "name": "Valid disabled-noise group hides after focus leaves",
+      "passed": true,
+      "observed": {
+        "seedFieldCount": 0,
+        "amountFieldCount": 0
+      }
+    },
+    {
+      "name": "Invalid disabled noise remains visible and blocks export after blur",
+      "passed": true,
+      "observed": {
+        "amount": "101",
+        "downloadEnabled": false
+      }
+    },
+    {
+      "name": "Multi-character fractional noise-amount correction retains focus",
+      "passed": true,
+      "observed": {
+        "value": "37.5",
+        "focused": true,
+        "noiseEnabled": false
+      }
+    },
+    {
+      "name": "Keyboard noise toggling preserves entered values and checkbox focus",
+      "passed": true,
+      "observed": {
+        "enabledAfterKeyboard": {
+          "enabled": true,
+          "amount": "37.5",
+          "seed": "42"
+        },
+        "disabledAfterKeyboard": {
+          "enabled": false,
+          "checkboxFocused": true,
+          "seedFieldCount": 0
+        }
+      }
+    },
+    {
+      "name": "256 samples: 1 to 257 cycles preserves result, worker counters, input text and Copy feedback",
+      "passed": true,
+      "observed": {
+        "cycles": "257",
+        "counters": "Worker starts: 1 · Terminations: 0 · Requests: 1 · Responses: 1 · Active: 0 · Full generation replies: 1 · Full generation bytes: 4096",
+        "previewUnchanged": true,
+        "copyFeedback": "256 values copied to the clipboard."
+      }
+    },
+    {
+      "name": "Out-of-range cycle text remains invalid even when its remainder matches the cached result",
+      "passed": true,
+      "observed": {
+        "raw": "1000193",
+        "invalid": "true",
+        "copyEnabled": false,
+        "downloadEnabled": false,
+        "counters": "Worker starts: 1 · Terminations: 0 · Requests: 1 · Responses: 1 · Active: 0 · Full generation replies: 1 · Full generation bytes: 4096"
+      }
+    },
+    {
+      "name": "A distinct cycle remainder generates a changed result after validation recovery",
+      "passed": true,
+      "observed": {
+        "counters": "Worker starts: 1 · Terminations: 0 · Requests: 2 · Responses: 2 · Active: 0 · Full generation replies: 2 · Full generation bytes: 8192",
+        "previewChanged": true
+      }
+    },
+    {
+      "name": "999999 samples: equivalent cycles reuse ready mixed/noisy/enveloped delta output without another 15,999,984-byte generation reply",
+      "passed": true,
+      "observed": {
+        "count": 999999,
+        "fromCycles": 0,
+        "toCycles": "999999",
+        "countersBefore": "Worker starts: 4 · Terminations: 3 · Requests: 6 · Responses: 3 · Active: 0 · Full generation replies: 3 · Full generation bytes: 16008176",
+        "countersAfter": "Worker starts: 4 · Terminations: 3 · Requests: 6 · Responses: 3 · Active: 0 · Full generation replies: 3 · Full generation bytes: 16008176",
+        "previewUnchanged": true,
+        "ready": true
+      }
+    },
+    {
+      "name": "A count change recalculates, then one sample reuses all valid cycle counts",
+      "passed": true,
+      "observed": {
+        "count": 1,
+        "fromCycles": 999999,
+        "toCycles": 0,
+        "countersBefore": "Worker starts: 4 · Terminations: 3 · Requests: 7 · Responses: 4 · Active: 0 · Full generation replies: 4 · Full generation bytes: 16008192",
+        "countersAfter": "Worker starts: 4 · Terminations: 3 · Requests: 7 · Responses: 4 · Active: 0 · Full generation replies: 4 · Full generation bytes: 16008192",
+        "previewBefore": "-46\n",
+        "previewAfter": "-46\n"
+      }
+    },
+    {
+      "name": "Complete maximum Kick/hex clipboard matches the prior file and every independently expected value",
+      "passed": true,
+      "observed": {
+        "valuesChecked": 999999,
+        "clipboardCharacters": 12750012,
+        "previewCharacters": 104471,
+        "previewValues": 8192,
+        "sha256": "b625302f5c237cb64973b13a555ef8d577c3723b55feb9781870cd5c665f4148",
+        "allValuesMatchIndependentSquareDeltaSequence": true
+      }
+    },
+    {
+      "name": "Actual maximum text download contains the complete unchanged 12,750,012-byte file",
+      "passed": true,
+      "observed": {
+        "bytes": 12750012,
+        "sha256": "b625302f5c237cb64973b13a555ef8d577c3723b55feb9781870cd5c665f4148",
+        "matchesClipboard": true
+      }
+    },
+    {
+      "name": "Switching to binary reuses arrays and downloads all 999,999 signed Int32 delta values",
+      "passed": true,
+      "observed": {
+        "bytes": 3999996,
+        "valuesChecked": 999999,
+        "sha256": "3b2482556d5414911282700c25a84813a3523bcd106e1d3fae5fed01e4ed382e",
+        "countersBefore": "Worker starts: 2 · Terminations: 1 · Requests: 3 · Responses: 2 · Active: 0 · Full generation replies: 2 · Full generation bytes: 16004080",
+        "countersAfter": "Worker starts: 2 · Terminations: 1 · Requests: 4 · Responses: 3 · Active: 0 · Full generation replies: 2 · Full generation bytes: 16004080",
+        "previewCharacters": 1052,
+        "copyDisabled": true
+      }
+    }
+  ],
+  "baseline": [
+    {
+      "name": "Disabled-noise seed correction loses focus after its first valid digit",
+      "intendedValue": "42",
+      "firstCharacter": "4",
+      "seedFieldCount": 0,
+      "activeElement": {
+        "id": "",
+        "tagName": "BODY"
+      }
+    }
+  ],
+  "release": "2.0.8",
+  "date": "2026-11-12",
+  "environment": "Real Chrome, managed Vite development preview and native worker observation fixture",
+  "baselineCommit": "da2406b5104ecff48c6b5d488038b6f9b997e2b4",
+  "checkCount": 14,
+  "status": "passed",
+  "screenshot": {
+    "file": "BounceMe-Web-2.0.8.jpg",
+    "scope": "Actual current application, ready Full sine table, valid corrected seed42 focused while Add noise remains disabled."
+  },
+  "limits": [
+    "The ready-state reuse cases use native browser workers. In-flight reuse is covered by deterministic tests of the actual compiled Svelte App script, not claimed from uncontrolled browser timing.",
+    "Interactive checks use the managed Vite development preview. The production bundle and private publication are checked separately.",
+    "No new Firefox, Safari, physical-device, responsive-layout, screen-reader, native compiler or assembler run is included.",
+    "The large text and binary downloads were each compared at every sample; no browser heap or speed benchmark is claimed."
+  ]
+}

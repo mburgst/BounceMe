@@ -1,0 +1,52 @@
+{
+  "date": "2026-11-12",
+  "environment": "Cloud Chrome, managed Sites preview",
+  "checks": [
+    {
+      "check": "8 signed sine samples",
+      "passed": true
+    },
+    {
+      "check": "numeric field and slider stay synchronized",
+      "passed": true
+    },
+    {
+      "check": "empty sample count clears preview and disables copy/download",
+      "passed": true
+    },
+    {
+      "check": "Square and inverted Square mix to 15,15,15,15",
+      "passed": true
+    },
+    {
+      "check": "delta preserves first value and differences",
+      "passed": true
+    },
+    {
+      "check": "actual browser clipboard contains the exported CSV",
+      "passed": true
+    },
+    {
+      "check": "browser binary download completed and bytes verified in workspace",
+      "passed": true
+    },
+    {
+      "check": "8192-value preview preserves complete 10000-value clipboard export",
+      "passed": true
+    },
+    {
+      "check": "single sample and 0..0 range calculate and render",
+      "passed": true
+    },
+    {
+      "check": "corrected Battlements on High remains in 0..255",
+      "passed": true
+    }
+  ],
+  "downloadBytes": [
+    15,
+    0,
+    0,
+    0
+  ]
+}

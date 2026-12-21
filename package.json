@@ -1,0 +1,25 @@
+{
+  "name": "bounceme-web",
+  "version": "2.0.8",
+  "private": true,
+  "type": "module",
+  "description": "BounceMe — Sine and pattern tables, entirely in your browser.",
+  "engines": { "node": ">=22.12.0" },
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "verify": "npm run check && npm test && npm run build && node scripts/check-build.mjs"
+  },
+  "dependencies": { "svelte": "5.57.3" },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "7.3.1",
+    "@types/node": "^24.0.0",
+    "svelte-check": "4.7.8",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "vite": "8.3.8"
+  }
+}

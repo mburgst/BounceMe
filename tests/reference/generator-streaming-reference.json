@@ -1,0 +1,6162 @@
+{
+  "sourceVersion": "2.0.2",
+  "sourceCommit": "12ef5e59ed32d3e273a6a2c32b7950fa29da53c8",
+  "provenance": "Captured before replacing full floating-point waveform temporaries with per-sample evaluation.",
+  "encoding": "SHA-256 over values, absoluteValues, pattern1Values and pattern2Values, each serialized as little-endian signed Int32.",
+  "cases": [
+    {
+      "name": "SinusLo / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "SinusLo",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "Splash",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "6718100baf4167aeb7d584814c19b6133fab3c8383db0bf5802afa5554331623"
+    },
+    {
+      "name": "SinusLo / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "SinusLo",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "Splash",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "406eaefa95a98eccf46a7da1df337592a2a305450d1e029d37c0bf424be846b9"
+    },
+    {
+      "name": "SinusLo / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "SinusLo",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "Splash",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "b8702669cd7c6c012d3548645a7b4a3e31baeb799e65c20d6d5cf2eb676afa28"
+    },
+    {
+      "name": "SinusLo / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "SinusLo",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "Splash",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "SinusHi / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "SinusHi",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "IvoryTowerWithMoat",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "42b2f18159263454b27656d8b96c460a0b7b0094dc527a515d684d1c0f04c0ac"
+    },
+    {
+      "name": "SinusHi / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "SinusHi",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "IvoryTowerWithMoat",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "f3ea5c850978f33e84124d7a22b63dfe646564ed664a9a7564c1bb80605eec5d"
+    },
+    {
+      "name": "SinusHi / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "SinusHi",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "IvoryTowerWithMoat",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "2eb2cc4dbfbdf449d4c9170b27bf556b6e56e2af356c2a842e28371ef0ddc5db"
+    },
+    {
+      "name": "SinusHi / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "SinusHi",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "IvoryTowerWithMoat",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "SinusComplete / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "SinusComplete",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "Rollercoaster",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "aa61aa738966a44af4087ae03d55b95e3217addfba30422bf542051877c3ebe7"
+    },
+    {
+      "name": "SinusComplete / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "SinusComplete",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "Rollercoaster",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "53493801a29550c05b0ece1f1a8d9c8805528eeae99a78be043ebef110c168ae"
+    },
+    {
+      "name": "SinusComplete / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "SinusComplete",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "Rollercoaster",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "b34d11989fc9ae2dde6d81c3b4c80145c3102bdcfde31b74eb8b4ac063fb3bdb"
+    },
+    {
+      "name": "SinusComplete / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "SinusComplete",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "Rollercoaster",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "RisingWaves / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "RisingWaves",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "Depression",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "070bde938e5c70cf99bae30c184976132aa118dd0b9a35d006da191f59add400"
+    },
+    {
+      "name": "RisingWaves / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "RisingWaves",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "Depression",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "4b4cad6e59e9c75f524b6ed74e0d41b194b5dec31aa7e92ee98347a0009da650"
+    },
+    {
+      "name": "RisingWaves / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "RisingWaves",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "Depression",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "d8abc06a0b9c2fc95cd50c53a175bf5cc0384986199f91f3c6bd66264784fed1"
+    },
+    {
+      "name": "RisingWaves / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "RisingWaves",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "Depression",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "TwoUpTwoDown / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "TwoUpTwoDown",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "MoreWaves",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "8fece2f74c3add4e8ad1bcf0d659ccb1c630a484d1ac543ac4f5af28140b39fe"
+    },
+    {
+      "name": "TwoUpTwoDown / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "TwoUpTwoDown",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "MoreWaves",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "a54133f45187634b20b6dc4cc59c022ad48664dcc035df55dff3fbec3df6d819"
+    },
+    {
+      "name": "TwoUpTwoDown / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "TwoUpTwoDown",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "MoreWaves",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "3c81905408420d5a496a981043a3944ca2bcf80d38eb5c395f066e22a6afcfe7"
+    },
+    {
+      "name": "TwoUpTwoDown / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "TwoUpTwoDown",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "MoreWaves",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "BigAndLittleVolcano / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "BigAndLittleVolcano",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "WTrailingAway",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "e8b7322e9f422a171b3390b556a41a86e01722380f2c6cc5a88694c9f502e035"
+    },
+    {
+      "name": "BigAndLittleVolcano / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "BigAndLittleVolcano",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "WTrailingAway",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "4c6a13ab9704360b8076fae36da0968213ce20a547c922b1f505bccbca67d443"
+    },
+    {
+      "name": "BigAndLittleVolcano / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "BigAndLittleVolcano",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "WTrailingAway",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "38e67d96a53bcf3de25f2bdfd5ef866ea1e954b0012768d5d12322e6d0f4c6a1"
+    },
+    {
+      "name": "BigAndLittleVolcano / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "BigAndLittleVolcano",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "WTrailingAway",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "Whatever / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "Whatever",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "TheTwoTowers",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "cc257db7bb793b9a37747f40cddd4548a2a1388c24ca69b4124385e483f677cb"
+    },
+    {
+      "name": "Whatever / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "Whatever",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "TheTwoTowers",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "04d65c6afb388a3c11ea77d519740c6c2d9b165672048c81e3487069ca8c519a"
+    },
+    {
+      "name": "Whatever / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "Whatever",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "TheTwoTowers",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "b4de2f5697f9b3998ca42b379a4428a028d0fcabed7e6609794197ee04eacb24"
+    },
+    {
+      "name": "Whatever / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "Whatever",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "TheTwoTowers",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "SunglassesOrBra / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "SunglassesOrBra",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "ConstructionWorkerLyingDown",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "c67997e31e5a4dfb61211e48145f90db16dceb9756ecbc85825733e9ad1bbc68"
+    },
+    {
+      "name": "SunglassesOrBra / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "SunglassesOrBra",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "ConstructionWorkerLyingDown",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "c3ea8dda5e2c15a83f39ad5d8d90afe3a78aad587679ed6d28a502e1d2184657"
+    },
+    {
+      "name": "SunglassesOrBra / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "SunglassesOrBra",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "ConstructionWorkerLyingDown",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "ce08bdda6e8c2aaac1c97b43f02e88fe699027e3fcc4bf01faf17cbbe0eac5b7"
+    },
+    {
+      "name": "SunglassesOrBra / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "SunglassesOrBra",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "ConstructionWorkerLyingDown",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "DenseFunction / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "DenseFunction",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "TheEndOfFunctions",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "6155815bc1b432a4e798c29814a5b7bf4844b074026adcb68805598297c7b23a"
+    },
+    {
+      "name": "DenseFunction / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "DenseFunction",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "TheEndOfFunctions",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "e33929f02e7c9298dbf690554164421b1102108a48817f3428bcb0205bcdc5e3"
+    },
+    {
+      "name": "DenseFunction / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "DenseFunction",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "TheEndOfFunctions",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "b333d41673298a5bbb1f22361bb8c023dc0758c3c33ada50b2217b64c7266f96"
+    },
+    {
+      "name": "DenseFunction / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "DenseFunction",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "TheEndOfFunctions",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "AlcopocoCliffDiving / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "AlcopocoCliffDiving",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "WixBouncerANewBeginning",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "52927a4a8df2bb9bf7aea05729290638b2a4daa0d93a73a28ef66672ef4b8d5a"
+    },
+    {
+      "name": "AlcopocoCliffDiving / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "AlcopocoCliffDiving",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "WixBouncerANewBeginning",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "11de8ecb9f117e8b72c60d23a5f292e2d819aab1339c4c47d508e95007813c03"
+    },
+    {
+      "name": "AlcopocoCliffDiving / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "AlcopocoCliffDiving",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "WixBouncerANewBeginning",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "4c756e76f5e084f26e5c53b43ad5cdd1be9f7e5e279dd4684b98d8da4b15fe47"
+    },
+    {
+      "name": "AlcopocoCliffDiving / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "AlcopocoCliffDiving",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "WixBouncerANewBeginning",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "MolarTooth / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "MolarTooth",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "FallingWaves",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "f1c6f034e5be7643c8aa438d31e014c15e32811561af2d5c4e9179abdf1ba661"
+    },
+    {
+      "name": "MolarTooth / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "MolarTooth",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "FallingWaves",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "0b824222c00165982ed7f53e4a3b3a5326522fdba0863a56b1129dd803bedac8"
+    },
+    {
+      "name": "MolarTooth / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "MolarTooth",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "FallingWaves",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "bf016300cf5436d9d36f722e8266f7a653db6c4ac8be255e8603c863d1bd07e9"
+    },
+    {
+      "name": "MolarTooth / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "MolarTooth",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "FallingWaves",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "Tonsils / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "Tonsils",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "Oscilloscope",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "1bf163c6615b7e87647a1ef62e66b51a9c147f67c8f47be441e460cf70804b89"
+    },
+    {
+      "name": "Tonsils / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "Tonsils",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "Oscilloscope",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "a5fdf043fba98f88ec4f662b50abb91ae3e3ac74efee944c54d0aeacb5fc4d6c"
+    },
+    {
+      "name": "Tonsils / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "Tonsils",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "Oscilloscope",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "6136f655d6aaac10abe126e31bb157477e326f8ac9a6b0279f14a930c91f521e"
+    },
+    {
+      "name": "Tonsils / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "Tonsils",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "Oscilloscope",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "BattlementsOnHigh / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "BattlementsOnHigh",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "WatchThat3rdStep",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "47de9a498ba5ac833c6d71e6c285979fb81601f1817f62384b71f8980146a26c"
+    },
+    {
+      "name": "BattlementsOnHigh / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "BattlementsOnHigh",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "WatchThat3rdStep",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "53c84eab8e617573427eb0331688878ac8776e1c184f3ec4fd5ceb20a67eed9a"
+    },
+    {
+      "name": "BattlementsOnHigh / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "BattlementsOnHigh",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "WatchThat3rdStep",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "75cdce6530a07134c242e784db7a09f9564283621ed28a37c8d4a92b5487f3b6"
+    },
+    {
+      "name": "BattlementsOnHigh / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "BattlementsOnHigh",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "WatchThat3rdStep",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "LowerFangs / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "LowerFangs",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "BigLips",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "6ba554781a678a71dba521a62a415a063ac4deb1b3db2e4036f9986a1206ffad"
+    },
+    {
+      "name": "LowerFangs / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "LowerFangs",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "BigLips",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "466a7ebca4f47c49c5153d8f36aaa173b76a976b165c711df691f4993f4e4947"
+    },
+    {
+      "name": "LowerFangs / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "LowerFangs",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "BigLips",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "d3dc30f0ab7351d5fb60ce27cb4f3e3eb6f3527169880d90b990f27dd5736e10"
+    },
+    {
+      "name": "LowerFangs / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "LowerFangs",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "BigLips",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "BigNosedManLyingDown / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "BigNosedManLyingDown",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "MoreFallingWaves",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "d169ea2710eec9c8a9a60dfa00e6f95ecaf8bdeed80f4de82f3142442df8dd15"
+    },
+    {
+      "name": "BigNosedManLyingDown / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "BigNosedManLyingDown",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "MoreFallingWaves",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "83c8c5d03195eaca5f6d7875d0dc1913eae58773654e3a1adf93fac50acfaf2c"
+    },
+    {
+      "name": "BigNosedManLyingDown / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "BigNosedManLyingDown",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "MoreFallingWaves",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "79d206f98cf8d73efa2274168a082c9c458e20fc4b7c796966f04ecffc500048"
+    },
+    {
+      "name": "BigNosedManLyingDown / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "BigNosedManLyingDown",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "MoreFallingWaves",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "TwoUpTwoDownsTwin / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "TwoUpTwoDownsTwin",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "ArachnidPhobia",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "6e23f5eb2a7ce4d11add815fcaaaf292ac0f5a7115013cca81cb741dce839193"
+    },
+    {
+      "name": "TwoUpTwoDownsTwin / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "TwoUpTwoDownsTwin",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "ArachnidPhobia",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "b16da51859d3d5742e6a64db4d9f826691969169b082c6b60f67c6a2ccb5796d"
+    },
+    {
+      "name": "TwoUpTwoDownsTwin / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "TwoUpTwoDownsTwin",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "ArachnidPhobia",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "25adc739aa191a9249e7d05426e25efcf75da96756bcad5a30b3575545195abe"
+    },
+    {
+      "name": "TwoUpTwoDownsTwin / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "TwoUpTwoDownsTwin",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "ArachnidPhobia",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "KrogerCostCutters / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "KrogerCostCutters",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "OopsLookFamiliar",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "42c63162d50eb0fc71c1b5db6ebfaf381744835c44d0213df866b78737b1b1ff"
+    },
+    {
+      "name": "KrogerCostCutters / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "KrogerCostCutters",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "OopsLookFamiliar",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "6b7b1f8af73ce1bf6ad974650a203a3875480c970d96b39eaca5ef0d78d60313"
+    },
+    {
+      "name": "KrogerCostCutters / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "KrogerCostCutters",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "OopsLookFamiliar",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "50b82573fc84199c4c1f8e375b82a8988a31cd8fbcdc3755c8643af402145436"
+    },
+    {
+      "name": "KrogerCostCutters / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "KrogerCostCutters",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "OopsLookFamiliar",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "Splash / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "Splash",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "JustAnotherPatternInTheUtility",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "898d23bb7bff470f42076451f5b05cf70e0d8896908e919e2c2b8bc592fd9c23"
+    },
+    {
+      "name": "Splash / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "Splash",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "JustAnotherPatternInTheUtility",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "cad63ddc6cb24f5e47be414f979314819483b4fbafbd645a92c3c405bc3569d1"
+    },
+    {
+      "name": "Splash / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "Splash",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "JustAnotherPatternInTheUtility",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "ca00578e1d5a8055b109fae2290f32c1fec22516e0830a7cdf15e727885051ee"
+    },
+    {
+      "name": "Splash / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "Splash",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "JustAnotherPatternInTheUtility",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "IvoryTowerWithMoat / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "IvoryTowerWithMoat",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "AnotherRollercoaster",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "be2b1c820fda60ce65a5b6ee89664af3f88d5254873a693a44f00d005e75d788"
+    },
+    {
+      "name": "IvoryTowerWithMoat / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "IvoryTowerWithMoat",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "AnotherRollercoaster",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "0539a6c71c47cef5ffe3c2005cc257a156ab572548035d049afe742360937e7f"
+    },
+    {
+      "name": "IvoryTowerWithMoat / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "IvoryTowerWithMoat",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "AnotherRollercoaster",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "204e8020e8e83f45a13cc2d78c4a5e94def1537eb93fc1c0440488a99a1411c0"
+    },
+    {
+      "name": "IvoryTowerWithMoat / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "IvoryTowerWithMoat",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "AnotherRollercoaster",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "Rollercoaster / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "Rollercoaster",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "OoohhhFascinating",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "7dfa681198d3af9c81a565699fcce71e7685e570e1fa2152b3acebe529a33afa"
+    },
+    {
+      "name": "Rollercoaster / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "Rollercoaster",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "OoohhhFascinating",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "e3da27cef1190b53d2fc2ad6b4eec883d8370920ceb7ef93e0ad607f37ea3b0b"
+    },
+    {
+      "name": "Rollercoaster / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "Rollercoaster",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "OoohhhFascinating",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "16540538010514072c04acd9049378fd7059657a3499cf2ff31cdd6a3fcd34e1"
+    },
+    {
+      "name": "Rollercoaster / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "Rollercoaster",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "OoohhhFascinating",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "Depression / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "Depression",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "FascinatingSmoothedOut",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "8ddca9f8b9d21adf2e60edbb6c4f9ff7d65e2ad1d79458d1eeb887cc2a911d89"
+    },
+    {
+      "name": "Depression / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "Depression",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "FascinatingSmoothedOut",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "d1ad1126c52586f9b7223233e6100ce5fdfb113d04b3a29d8e297f3b6b9c2ea8"
+    },
+    {
+      "name": "Depression / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "Depression",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "FascinatingSmoothedOut",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "7317300dfe7ceca11d192e1826c161f42b1cdb9a197ae35b806b22ca3e7c5f2e"
+    },
+    {
+      "name": "Depression / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "Depression",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "FascinatingSmoothedOut",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "MoreWaves / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "MoreWaves",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "SecondToLast",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "151a85c002f6e2981ab4a93d1aa094eb8e8f3f3c4dcfcc57329404681a21ccd4"
+    },
+    {
+      "name": "MoreWaves / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "MoreWaves",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "SecondToLast",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "6f996468976685c1508c654af4897fde934d3a50ff8013acf540221d8eb5ba18"
+    },
+    {
+      "name": "MoreWaves / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "MoreWaves",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "SecondToLast",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "479df99b67d0c532eb13d8f5d95efb90b4d4b29d04f3256b2428eb81ca456ff3"
+    },
+    {
+      "name": "MoreWaves / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "MoreWaves",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "SecondToLast",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "WTrailingAway / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "WTrailingAway",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "TheEndOfFunctions2",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "79e0a9f75684c86d05e06d9d7deefb20ef506af719b73d5986fa639b7db65959"
+    },
+    {
+      "name": "WTrailingAway / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "WTrailingAway",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "TheEndOfFunctions2",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "68a3bb02758e1366aaa69dabc795312da2c7c2651a09e29c82d265e6d78d0347"
+    },
+    {
+      "name": "WTrailingAway / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "WTrailingAway",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "TheEndOfFunctions2",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "7dc212bcfa7271634b85bb37e4d7e7ee5e7498be983e0379e4abc91ac4e10ee1"
+    },
+    {
+      "name": "WTrailingAway / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "WTrailingAway",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "TheEndOfFunctions2",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "TheTwoTowers / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "TheTwoTowers",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "BonusFxElektrokardiogramm",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "737cd47a0b35738f91f9c62660beca17d14fbc477d0b227eaebcfacf0d48776b"
+    },
+    {
+      "name": "TheTwoTowers / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "TheTwoTowers",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "BonusFxElektrokardiogramm",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "59b8bf1d2c9146b5c413d944ef9fc876c9157f27eed180c31a05887162bc4da0"
+    },
+    {
+      "name": "TheTwoTowers / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "TheTwoTowers",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "BonusFxElektrokardiogramm",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "0ae968db1e0954456fdf42cda43d6cb909be5f7b03f39adbf2efae9a259f27b9"
+    },
+    {
+      "name": "TheTwoTowers / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "TheTwoTowers",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "BonusFxElektrokardiogramm",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "ConstructionWorkerLyingDown / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "ConstructionWorkerLyingDown",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "BonusFxBluntedPeak",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "51388487f63c572738fd02801a9dada75464b035755e46b15b6a96a9890204db"
+    },
+    {
+      "name": "ConstructionWorkerLyingDown / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "ConstructionWorkerLyingDown",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "BonusFxBluntedPeak",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "683fcb77e5eebcafa60262e5f06658824597691762f4852f2b0c48c331a48516"
+    },
+    {
+      "name": "ConstructionWorkerLyingDown / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "ConstructionWorkerLyingDown",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "BonusFxBluntedPeak",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "2c8082a65476a7bf17a4d566ee67d4c54d3a050564cf433e5c667c28d1733ae6"
+    },
+    {
+      "name": "ConstructionWorkerLyingDown / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "ConstructionWorkerLyingDown",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "BonusFxBluntedPeak",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "TheEndOfFunctions / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "TheEndOfFunctions",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "Square",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "9e1ae7da1affb846c2fbeb1f403f8035201aa02c3a91a5c7bd6e48925bc30705"
+    },
+    {
+      "name": "TheEndOfFunctions / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "TheEndOfFunctions",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "Square",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "caf7d24d1f48e101ac88f8c20c4033e62151687d0d5f95278bbe6b8bef2cfc47"
+    },
+    {
+      "name": "TheEndOfFunctions / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "TheEndOfFunctions",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "Square",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "d9d56641309e01c3d27270243be5bcfae2bee9a975ed0a5d281656802e24f7a0"
+    },
+    {
+      "name": "TheEndOfFunctions / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "TheEndOfFunctions",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "Square",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "WixBouncerANewBeginning / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "WixBouncerANewBeginning",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "Triangle",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "01776e34d5aa2acac0d12c3ec66c8dc31a18726baf8686253e6816d7c399a97a"
+    },
+    {
+      "name": "WixBouncerANewBeginning / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "WixBouncerANewBeginning",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "Triangle",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "c67dfd9d4b01baac76e13f5824ee7251559ed6d8d82981014557d1a68c10609e"
+    },
+    {
+      "name": "WixBouncerANewBeginning / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "WixBouncerANewBeginning",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "Triangle",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "5ae809d89b6b7198d77bc42a30d9ec889e609cc0327e6efc14b81b7fcfa17d3f"
+    },
+    {
+      "name": "WixBouncerANewBeginning / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "WixBouncerANewBeginning",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "Triangle",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "FallingWaves / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "FallingWaves",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "Sawtooth",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "82d26f1445ad363011cb33ca95957f223f749bcdd87a86921be50b60c4bffcbc"
+    },
+    {
+      "name": "FallingWaves / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "FallingWaves",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "Sawtooth",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "c70c73ad2e778b6b182635df7245b50bf2ff2442a2a4b3380345fac589d60b7d"
+    },
+    {
+      "name": "FallingWaves / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "FallingWaves",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "Sawtooth",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "1fbd27b163b603eeece577b75844ad6b6142d49ef267ef3488764f3bcd6c1721"
+    },
+    {
+      "name": "FallingWaves / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "FallingWaves",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "Sawtooth",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "Oscilloscope / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "Oscilloscope",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "SinusLo",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "848582365d5f99bab4903a262806a2e78818041bfd28ccfa5281db034f2b483f"
+    },
+    {
+      "name": "Oscilloscope / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "Oscilloscope",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "SinusLo",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "70e7404e466e2e2e0e81dbc55d1d995c5cc0dbbfa39255f94dc2a700ed7a78f2"
+    },
+    {
+      "name": "Oscilloscope / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "Oscilloscope",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "SinusLo",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "912552b170650a2a4c67f13e02a516943cb4854e633ed6cc76399faea724582a"
+    },
+    {
+      "name": "Oscilloscope / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "Oscilloscope",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "SinusLo",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "WatchThat3rdStep / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "WatchThat3rdStep",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "SinusHi",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "3fdf7b30d39d3cf9c983bbcc0819591d6dc7ab37c4266a19dba5c3d9c42ea3c7"
+    },
+    {
+      "name": "WatchThat3rdStep / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "WatchThat3rdStep",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "SinusHi",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "ccad814c95e8068b03aca225afedf5757afa0771d52ec1c43fece1af90b1d876"
+    },
+    {
+      "name": "WatchThat3rdStep / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "WatchThat3rdStep",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "SinusHi",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "926bca3f25c42b343698bd9e3f2c06923d1723989aba90235db9e80dcb8d8ae9"
+    },
+    {
+      "name": "WatchThat3rdStep / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "WatchThat3rdStep",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "SinusHi",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "BigLips / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "BigLips",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "SinusComplete",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "8a692e2c64c6f81ed53b877937cce7ab3a527960432432053ccfc40adc4807be"
+    },
+    {
+      "name": "BigLips / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "BigLips",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "SinusComplete",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "6aa68b6c039e101abd8910ebdbec57297b4cc7d84d85a4934da2c7e910578626"
+    },
+    {
+      "name": "BigLips / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "BigLips",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "SinusComplete",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "0a677139f7fb4b0368ac03cb3c3736f0b2bc0be3facdb86e51aeccb5d9c86b9a"
+    },
+    {
+      "name": "BigLips / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "BigLips",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "SinusComplete",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "MoreFallingWaves / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "MoreFallingWaves",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "RisingWaves",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "aed6396bd75c59c1522ab41db3389ce1ffe1e3160e5ea505223b51bdf7a2f21a"
+    },
+    {
+      "name": "MoreFallingWaves / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "MoreFallingWaves",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "RisingWaves",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "6098a3f932922c75d13123aea03da0691d598b4c46358679b25b912dbdaf83b0"
+    },
+    {
+      "name": "MoreFallingWaves / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "MoreFallingWaves",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "RisingWaves",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "2c750b4f444428503bdebf12518b651820d931a67c2fb25000a15c46f0dc2818"
+    },
+    {
+      "name": "MoreFallingWaves / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "MoreFallingWaves",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "RisingWaves",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "ArachnidPhobia / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "ArachnidPhobia",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "TwoUpTwoDown",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "888842d73b9cb98c92d78a481185500d45c8e2c4746be0eec01705877fff6f03"
+    },
+    {
+      "name": "ArachnidPhobia / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "ArachnidPhobia",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "TwoUpTwoDown",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "5b015767ee2b34de8a23bbaf847246351d86d3a839fbe3b0f08c59f0d4eb12a0"
+    },
+    {
+      "name": "ArachnidPhobia / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "ArachnidPhobia",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "TwoUpTwoDown",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "ab81d9ad91aa1bbd764970ad38ff849e131dda285650ab758196e43acf5170fc"
+    },
+    {
+      "name": "ArachnidPhobia / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "ArachnidPhobia",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "TwoUpTwoDown",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "OopsLookFamiliar / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "OopsLookFamiliar",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "BigAndLittleVolcano",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "d6ab18100201da2dc8a4009325175b00148091c651b500747471d0b971259e93"
+    },
+    {
+      "name": "OopsLookFamiliar / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "OopsLookFamiliar",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "BigAndLittleVolcano",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "d3807ace816a26bb1bdc7db2e9fabee0623257171559c52339ceac613b2ee01d"
+    },
+    {
+      "name": "OopsLookFamiliar / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "OopsLookFamiliar",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "BigAndLittleVolcano",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "662f8db6e293098caa7eb87fc7dbf6bdbd9827f3b1a404bd8be8cc3b8004e175"
+    },
+    {
+      "name": "OopsLookFamiliar / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "OopsLookFamiliar",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "BigAndLittleVolcano",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "JustAnotherPatternInTheUtility / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "JustAnotherPatternInTheUtility",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "Whatever",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "ee7a17833ddc6eb792a025dc3aceb44e447951bd80ee5f03b22347160c8871a0"
+    },
+    {
+      "name": "JustAnotherPatternInTheUtility / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "JustAnotherPatternInTheUtility",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "Whatever",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "72b7c0261f2e81271e367158f0d76f3f3342f69ecf8fb78f047642eb921df6d9"
+    },
+    {
+      "name": "JustAnotherPatternInTheUtility / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "JustAnotherPatternInTheUtility",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "Whatever",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "632693d4d2b19908b1830f5f88f23039319709634716fa945023000def237a21"
+    },
+    {
+      "name": "JustAnotherPatternInTheUtility / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "JustAnotherPatternInTheUtility",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "Whatever",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "AnotherRollercoaster / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "AnotherRollercoaster",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "SunglassesOrBra",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "446fc22c1899f635962b966008c9997f4c5a5bb1376e9620c0f7756351d73d76"
+    },
+    {
+      "name": "AnotherRollercoaster / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "AnotherRollercoaster",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "SunglassesOrBra",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "8a325c483d39798874d5bc3ca15a27cedfe2f798c216f29db9b791b03f241b99"
+    },
+    {
+      "name": "AnotherRollercoaster / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "AnotherRollercoaster",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "SunglassesOrBra",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "e6cd74869f9fb1e2071ae49876c719955b903c01574ac8bd274379379bbdc64b"
+    },
+    {
+      "name": "AnotherRollercoaster / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "AnotherRollercoaster",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "SunglassesOrBra",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "OoohhhFascinating / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "OoohhhFascinating",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "DenseFunction",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "90cbaff186c9379d778375d30f8dff0b4dd0ba070debfebe421475110b2311be"
+    },
+    {
+      "name": "OoohhhFascinating / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "OoohhhFascinating",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "DenseFunction",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "36de88413a5c76c971c1457897e485d60dc91fbb4ab12bba30b62ab54973c98b"
+    },
+    {
+      "name": "OoohhhFascinating / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "OoohhhFascinating",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "DenseFunction",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "fd0dac6acb6a226568546c0da8db54242aa6c486560230213c3136b4c1100f17"
+    },
+    {
+      "name": "OoohhhFascinating / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "OoohhhFascinating",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "DenseFunction",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "FascinatingSmoothedOut / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "FascinatingSmoothedOut",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "AlcopocoCliffDiving",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "ef91d6d0f1fb52adff422477ce5cf9c9fc51dfda33589c55ebe0b17ae0c991b9"
+    },
+    {
+      "name": "FascinatingSmoothedOut / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "FascinatingSmoothedOut",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "AlcopocoCliffDiving",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "764c22e77a19543b7d7f5b635df5cec1419541503cacc82be5276f3c01627c7f"
+    },
+    {
+      "name": "FascinatingSmoothedOut / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "FascinatingSmoothedOut",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "AlcopocoCliffDiving",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "49d22044e6edb5bcff493f4cef071821259e2137b5de311f5afa55bba0a91464"
+    },
+    {
+      "name": "FascinatingSmoothedOut / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "FascinatingSmoothedOut",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "AlcopocoCliffDiving",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "SecondToLast / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "SecondToLast",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "MolarTooth",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "0e9a424a2db3a6b76ed3d3dff90a269bedfee7b505e41d09c0af0e4c9afb2e4e"
+    },
+    {
+      "name": "SecondToLast / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "SecondToLast",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "MolarTooth",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1dabee19782ac32f2e0a939b1f43128de62438cc3a0be58f712b90f82c6862c4"
+    },
+    {
+      "name": "SecondToLast / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "SecondToLast",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "MolarTooth",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "8e0fe39c8a5b2be6c71889eeaf975f9073f93fb36eb55b5e92cdf94b6bb78074"
+    },
+    {
+      "name": "SecondToLast / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "SecondToLast",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "MolarTooth",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "TheEndOfFunctions2 / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "TheEndOfFunctions2",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "Tonsils",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "fd845e27619619378b9f02bb18e3ad95739848b3b2715dd95b4360844efe54d5"
+    },
+    {
+      "name": "TheEndOfFunctions2 / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "TheEndOfFunctions2",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "Tonsils",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "62373bd3e20e579c6eacec9a8781bc3b56df6001a76cc320024e254da658cb6d"
+    },
+    {
+      "name": "TheEndOfFunctions2 / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "TheEndOfFunctions2",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "Tonsils",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "63e7ba6b1f9ca022e9d3fda5d2c75687aecd78c47852121014111069ea2637b0"
+    },
+    {
+      "name": "TheEndOfFunctions2 / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "TheEndOfFunctions2",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "Tonsils",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "BonusFxElektrokardiogramm / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "BonusFxElektrokardiogramm",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "BattlementsOnHigh",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "4b54a28777575fd8d509292c9ca9c9c5c91ab470c93e8201f1429be88d62f20a"
+    },
+    {
+      "name": "BonusFxElektrokardiogramm / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "BonusFxElektrokardiogramm",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "BattlementsOnHigh",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "d7dfe6add6f8d097ed88e69dc8c59b8f1a2e17e6cd378d7ba710496946bbf1d0"
+    },
+    {
+      "name": "BonusFxElektrokardiogramm / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "BonusFxElektrokardiogramm",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "BattlementsOnHigh",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "7a70bd4d34ca31285480f502c65ced6618bd8cb72809eb6dac989968b478f42d"
+    },
+    {
+      "name": "BonusFxElektrokardiogramm / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "BonusFxElektrokardiogramm",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "BattlementsOnHigh",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "BonusFxBluntedPeak / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "BonusFxBluntedPeak",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "LowerFangs",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "8a3f39a3f4539145a5064f593b2185a1566404e1e25b878c371eb3f781fec5d5"
+    },
+    {
+      "name": "BonusFxBluntedPeak / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "BonusFxBluntedPeak",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "LowerFangs",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "637e236a7f4b498aac4354e8ec3bbe869981f8990566e914c95f341a49ccac01"
+    },
+    {
+      "name": "BonusFxBluntedPeak / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "BonusFxBluntedPeak",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "LowerFangs",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "2c098152bae8e5a797b88bc34ba0747afe284eeea0e327eaebc741f96ee32f8e"
+    },
+    {
+      "name": "BonusFxBluntedPeak / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "BonusFxBluntedPeak",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "LowerFangs",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "Square / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "Square",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "BigNosedManLyingDown",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "b647b5e678d9222d77d1dc2ce57268cd4e1b79bcd3f39dfd8fdaf24b61061209"
+    },
+    {
+      "name": "Square / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "Square",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "BigNosedManLyingDown",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "fc6eed3fc4defeb3e06e2ef74b6657a7d7584ef641cf955653a1bff24ea677f8"
+    },
+    {
+      "name": "Square / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "Square",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "BigNosedManLyingDown",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "37ff86818de7202ae6cff2f91d24b501373896c93095be7867916be0a4f41fde"
+    },
+    {
+      "name": "Square / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "Square",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "BigNosedManLyingDown",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "Triangle / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "Triangle",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "TwoUpTwoDownsTwin",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "f64cee1c4b00d3f9c35ae990d4944217e9c26c6a12fe28a0a2cc6fa7eded1c1e"
+    },
+    {
+      "name": "Triangle / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "Triangle",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "TwoUpTwoDownsTwin",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "7ddd807134cde086e44deadb35fc6922ebfc23184313c053d2496e5d55d5ff3e"
+    },
+    {
+      "name": "Triangle / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "Triangle",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "TwoUpTwoDownsTwin",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "1b4b829113c208bddf9493e2add04adc4d1925e2a99737b12711d572f24705a0"
+    },
+    {
+      "name": "Triangle / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "Triangle",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "TwoUpTwoDownsTwin",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "Sawtooth / variant 0",
+      "settings": {
+        "pointCount": 17,
+        "minimum": 0,
+        "maximum": 253,
+        "pattern1": {
+          "patternId": "Sawtooth",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "KrogerCostCutters",
+          "phases": 1,
+          "phaseShift": 0,
+          "startPercent": 100,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": false,
+          "randomPercent": 0,
+          "seed": 1
+        },
+        "mix": false,
+        "activePattern": 0,
+        "delta": false
+      },
+      "sha256": "1b1aff4c1ab23ec1de0d453ec8d0c13158b8902fccc114da00920d0961fe5028"
+    },
+    {
+      "name": "Sawtooth / variant 1",
+      "settings": {
+        "pointCount": 257,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "Sawtooth",
+          "phases": 9,
+          "phaseShift": -45.125,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 37.5,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "KrogerCostCutters",
+          "phases": 13,
+          "phaseShift": 405.25,
+          "startPercent": 100,
+          "endPercent": 25,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "3877655993c2004fa39042c6ab6015c16bd8fcd56bbd1512520351f6c6a7c13f"
+    },
+    {
+      "name": "Sawtooth / variant 2",
+      "settings": {
+        "pointCount": 2048,
+        "minimum": -253,
+        "maximum": 100,
+        "pattern1": {
+          "patternId": "Sawtooth",
+          "phases": 0,
+          "phaseShift": 135,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -37
+        },
+        "pattern2": {
+          "patternId": "KrogerCostCutters",
+          "phases": 999999,
+          "phaseShift": -180.5,
+          "startPercent": 12.5,
+          "endPercent": 87.5,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 55.5,
+          "seed": 0
+        },
+        "mix": false,
+        "activePattern": 1,
+        "delta": true
+      },
+      "sha256": "5c5cfd7a4bc028d41b5de923af4c7c4eaa25c42fe55662ee09126f188c81914b"
+    },
+    {
+      "name": "Sawtooth / variant 3",
+      "settings": {
+        "pointCount": 1,
+        "minimum": -12,
+        "maximum": -12,
+        "pattern1": {
+          "patternId": "Sawtooth",
+          "phases": 999999,
+          "phaseShift": 1.7976931348623157e+308,
+          "startPercent": 33,
+          "endPercent": 99,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 1
+        },
+        "pattern2": {
+          "patternId": "KrogerCostCutters",
+          "phases": 0,
+          "phaseShift": -1.7976931348623157e+308,
+          "startPercent": 0,
+          "endPercent": 100,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 45,
+          "seed": -1
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "1b0f726553fe9f39967798da0b4f18ca95fd2af6f04ee05c2ec1f093127cae5b"
+    },
+    {
+      "name": "Maximum sample count with mixed seeded noise and delta",
+      "settings": {
+        "pointCount": 999999,
+        "minimum": -999999,
+        "maximum": 999999,
+        "pattern1": {
+          "patternId": "RisingWaves",
+          "phases": 999999,
+          "phaseShift": -12.25,
+          "startPercent": 5,
+          "endPercent": 95,
+          "invert": true,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -2147483648
+        },
+        "pattern2": {
+          "patternId": "BonusFxBluntedPeak",
+          "phases": 713,
+          "phaseShift": 403.125,
+          "startPercent": 100,
+          "endPercent": 0,
+          "invert": false,
+          "randomize": true,
+          "randomPercent": 47.5,
+          "seed": 2147483647
+        },
+        "mix": true,
+        "activePattern": 0,
+        "delta": true
+      },
+      "sha256": "cbc3366db0ddbb6597b9c45fbeaeff00a8d91653ea2de41498be6f9efa1847aa"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+[
+  {
+    "check": "typecheck",
+    "exitCode": 0,
+    "seconds": 13.588
+  },
+  {
+    "check": "tests",
+    "exitCode": 0,
+    "seconds": 7.405
+  },
+  {
+    "check": "core-boundary-audit",
+    "exitCode": 0,
+    "seconds": 0.75
+  },
+  {
+    "check": "production-build",
+    "exitCode": 0,
+    "seconds": 3.156
+  },
+  {
+    "check": "bundle-check",
+    "exitCode": 0,
+    "seconds": 0.135
+  }
+]

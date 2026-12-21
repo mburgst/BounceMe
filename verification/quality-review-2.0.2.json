@@ -1,0 +1,72 @@
+{
+  "release": "2.0.2",
+  "date": "2026-11-12",
+  "environment": "Real Chrome browser using the managed Vite development preview",
+  "checks": [
+    {
+      "name": "Composite harmonic zero crossings",
+      "settings": { "count": 4, "minimum": 0, "maximum": 253 },
+      "actualCsv": {
+        "Rising Waves": "126,0,126,253\n",
+        "Whatever": "126,253,126,0\n",
+        "Dense function": "126,126,126,126\n",
+        "Splash": "126,126,126,126\n"
+      },
+      "passed": true
+    },
+    {
+      "name": "Expanded slider interaction area",
+      "actualHeightCssPixels": 32,
+      "action": "Pointer click within the input rectangle about 12 CSS pixels above the visual track",
+      "actualPhase": "90",
+      "passed": true
+    },
+    {
+      "name": "Equivalent numeric input retains preset selection",
+      "actualCountText": "2.56e2",
+      "preset": "256",
+      "actualAriaPressed": "true",
+      "passed": true
+    },
+    {
+      "name": "Reset clears action feedback even at equivalent default settings",
+      "previousStatus": "256 values copied to the clipboard.",
+      "actualAfterReset": "No action message",
+      "passed": true
+    },
+    {
+      "name": "Actual binary download after the Blob allocation change",
+      "downloadFilename": "bounceme-rising-waves-4.bin",
+      "actualDownloadedBytesHex": "7E 00 7E FD",
+      "actualByteCount": 4,
+      "passed": true
+    },
+    {
+      "name": "Complete chunked Java clipboard output",
+      "count": 12000,
+      "numberBase": "hex",
+      "actualClipboardValueCount": 12000,
+      "actualPreviewValueCount": 8192,
+      "actualClipboardDeclaration": "int[] sineTable = new int[12000];",
+      "actualParseRadix": 16,
+      "passed": true
+    },
+    {
+      "name": "Narrow layout and Pattern B slider appearance",
+      "observations": [
+        { "fixtureWidth": 320, "clientWidth": 305, "documentWidth": 305, "sliderHeights": [32, 32, 32] },
+        { "fixtureWidth": 390, "clientWidth": 375, "documentWidth": 375, "sliderHeights": [32, 32, 32] }
+      ],
+      "patternBSliderTint": "#c7e8857a",
+      "statusVisibleAtBothWidths": true,
+      "passed": true
+    }
+  ],
+  "limits": [
+    "The late Copy versus Download race is covered by controlled deferred-promise tests and source integration review; no browser permission prompt delay was simulated.",
+    "Responsive tests use CSS-sized Chrome iframes, not physical mobile devices.",
+    "Firefox and Safari were not run separately.",
+    "Compilation and execution of Java exports are recorded separately in java-export-audit.json.",
+    "Production build and publication are checked separately from the development preview."
+  ]
+}

@@ -1,0 +1,244 @@
+import { getPattern } from './patterns';
+import { createPhaseSampler } from './phase';
+import { createExactUnitScale, ExactMix, type ExactRounding } from './exact-scaling';
+import type { GenerationResult, GeneratorSettings, PatternSettings } from './types';
+
+export const limits = Object.freeze({
+  maximumPointCount: 999_999,
+  minimumPhaseCount: 0,
+  maximumPhaseCount: 999_999,
+  minimumOutputValue: -999_999,
+  maximumOutputValue: 999_999,
+  minimumSeed: -2_147_483_648,
+  maximumSeed: 2_147_483_647,
+});
+
+/** Round exact halfway values toward the even integer, including negative inputs. */
+export function roundToEven(value: number): number {
+  if (!Number.isFinite(value)) throw new RangeError('Cannot round a non-finite number.');
+  const lower = Math.floor(value);
+  const fraction = value - lower;
+  const rounded = fraction < 0.5 ? lower
+    : fraction > 0.5 ? lower + 1
+    : lower % 2 === 0 ? lower : lower + 1;
+  return rounded === 0 ? 0 : rounded;
+}
+
+/** Validate untrusted/imported settings as well as normal TypeScript callers. */
+export function validateSettings(settings: GeneratorSettings): void {
+  if (settings === null || typeof settings !== 'object' || Array.isArray(settings)) {
+    throw new TypeError('Settings must be an object.');
+  }
+  integerInRange(settings.pointCount, 1, limits.maximumPointCount, 'pointCount');
+  integerInRange(settings.minimum, limits.minimumOutputValue, limits.maximumOutputValue, 'minimum');
+  integerInRange(settings.maximum, limits.minimumOutputValue, limits.maximumOutputValue, 'maximum');
+  if (settings.minimum > settings.maximum) {
+    throw new RangeError('minimum must not be greater than maximum.');
+  }
+  integerInRange(settings.activePattern, 0, 1, 'activePattern');
+  booleanValue(settings.mix, 'mix');
+  booleanValue(settings.delta, 'delta');
+  validatePattern(settings.pattern1, 'pattern1');
+  validatePattern(settings.pattern2, 'pattern2');
+}
+
+/**
+ * Pure, synchronous calculation with no DOM, server or platform dependency.
+ * Run this function in a worker when generating large tables in the UI.
+ */
+export function generate(settings: GeneratorSettings): GenerationResult {
+  validateSettings(settings);
+  const count = settings.pointCount;
+  const pattern1Values = new Int32Array(count);
+  const pattern2Values = new Int32Array(count);
+  const absoluteValues = new Int32Array(count);
+  const values = new Int32Array(count);
+
+  if (settings.minimum === settings.maximum) {
+    // Valid equal bounds determine every sample independently of the patterns.
+    pattern1Values.fill(settings.minimum);
+    pattern2Values.fill(settings.minimum);
+    absoluteValues.fill(settings.minimum);
+    if (settings.delta) values[0] = settings.minimum;
+    else values.fill(settings.minimum);
+    return { values, absoluteValues, pattern1Values, pattern2Values, startValue: absoluteValues[0]! };
+  }
+
+  const first = createPatternSampler(settings.pattern1, settings);
+  const second = createPatternSampler(settings.pattern2, settings);
+  const mixed = first.exact && second.exact ? new ExactMix(first.exact, second.exact) : undefined;
+  // Qualified samples have an exact unit raw value or a proven muted midpoint. This conservative
+  // band covers the bounded percentage/scaling operations and decimal input
+  // conversion. It only selects exact verification; it never snaps a value.
+  const verificationBand = 64 * Number.EPSILON * Math.max(1, Math.abs(settings.minimum), Math.abs(settings.maximum));
+  for (let i = 0; i < count; i++) {
+    const a = first.sample(i);
+    const b = second.sample(i);
+    pattern1Values[i] = quantize(a, settings.minimum, settings.maximum, first.exact, verificationBand);
+    pattern2Values[i] = quantize(b, settings.minimum, settings.maximum, second.exact, verificationBand);
+
+    // Mix before rounding: qualified exact fractions, otherwise the original
+    // doubles. Averaging already rounded previews is not equivalent.
+    absoluteValues[i] = settings.mix
+      ? quantize((a + b) / 2, settings.minimum, settings.maximum, mixed, verificationBand)
+      : settings.activePattern === 0 ? pattern1Values[i]! : pattern2Values[i]!;
+
+    // The absolute first value anchors a reconstructible stream of signed deltas.
+    // With the allowed range, every difference fits exactly in Int32.
+    values[i] = settings.delta && i > 0
+      ? absoluteValues[i]! - absoluteValues[i - 1]!
+      : absoluteValues[i]!;
+  }
+
+  return { values, absoluteValues, pattern1Values, pattern2Values, startValue: absoluteValues[0]! };
+}
+
+/** Prepare coefficients and independent noise state once, without waveform temporaries. */
+function createPatternSampler(settings: PatternSettings, output: GeneratorSettings) {
+  const definition = getPattern(settings.patternId);
+  const count = output.pointCount;
+  const rawSpan = definition.rawMaximum - definition.rawMinimum;
+  const noiseSpan = settings.randomize ? rawSpan * (settings.randomPercent / 100) : 0;
+  // Ivory's reversed legacy bounds also reversed its raw perturbation. Preserve
+  // that sign before applying the explicit default inversion below.
+  const noiseDirection = definition.invertedByDefault ? -1 : 1;
+  const effectiveMinimum = definition.rawMinimum - noiseSpan / 2;
+  const effectiveMaximum = definition.rawMaximum + noiseSpan / 2;
+  const effectiveSpan = effectiveMaximum - effectiveMinimum;
+  const outputSpan = output.maximum - output.minimum;
+  const inverted = settings.invert !== definition.invertedByDefault;
+  const exact = createExactUnitScale(settings, output, inverted, definition.rawMinimum === -definition.rawMaximum);
+  const scaledSource = `Scaled pattern '${definition.id}'`;
+
+  if (settings.startPercent === 0 && (count === 1 || settings.endPercent === 0)) {
+    // Every active amplitude is zero. Preserve the existing natural-zero
+    // mapping (including asymmetric/noisy bounds), without evaluating phases,
+    // raw formulas or a private noise sequence that cannot affect any sample.
+    let fraction = (0 - effectiveMinimum) / effectiveSpan;
+    if (inverted) fraction = 1 - fraction;
+    const value = guardRange(output.minimum + outputSpan * fraction, output.minimum, output.maximum, scaledSource);
+    return {
+      sample: (index: number): number => { exact?.select(index, 0, 0); return value; },
+      exact,
+    };
+  }
+
+  const phaseAt = createPhaseSampler(settings.phaseShift, count);
+  const shift = phaseAt(0);
+  const random = new StableRandom(settings.seed);
+  const patternSource = `Pattern '${definition.id}'`;
+  const envelopeSource = `Envelope for '${definition.id}'`;
+  // Integer cycle counts that are multiples of the sample count return to the
+  // same phase at every sample. Noise and the envelope still advance below.
+  const constantRaw = settings.phases % count === 0
+    ? guardRange(definition.evaluate(shift), definition.rawMinimum, definition.rawMaximum, patternSource)
+    : undefined;
+
+  const sample = (i: number): number => {
+    let phase = shift;
+    let raw: number;
+    if (constantRaw !== undefined) raw = constantRaw;
+    else {
+      // The maximum integer product is below 10^12, well below Number's exact
+      // integer limit 2^53. Do not use bitwise coercion or Math.imul here.
+      const cycleNumerator = (settings.phases * i) % count;
+      phase = phaseAt(cycleNumerator);
+      raw = guardRange(definition.evaluate(phase), definition.rawMinimum, definition.rawMaximum, patternSource);
+    }
+    exact?.select(i, phase, raw);
+    if (noiseSpan > 0) raw += noiseDirection * (random.nextDouble() - 0.5) * noiseSpan;
+
+    // STYLE scales the raw waveform around its natural zero, which need not be
+    // the center of an asymmetric range. EndPercent includes the final sample.
+    const percent = count === 1 || i === 0 ? settings.startPercent
+      : i === count - 1 ? settings.endPercent
+      : settings.startPercent + (settings.endPercent - settings.startPercent) * i / (count - 1);
+    raw *= percent / 100;
+    raw = guardRange(raw, effectiveMinimum, effectiveMaximum, envelopeSource);
+
+    let fraction = (raw - effectiveMinimum) / effectiveSpan;
+    if (inverted) fraction = 1 - fraction;
+    return guardRange(output.minimum + outputSpan * fraction, output.minimum, output.maximum, scaledSource);
+  };
+  return { sample, exact };
+}
+
+function quantize(value: number, minimum: number, maximum: number,
+  exact?: ExactRounding, verificationBand = 0): number {
+  const bounded = guardRange(value, minimum, maximum, 'Output');
+  if (exact?.available && Math.abs(bounded - (Math.floor(bounded) + 0.5)) <= verificationBand) {
+    return exact.round(bounded);
+  }
+  return roundToEven(bounded);
+}
+
+/** Snap only a few rounding ulps; significant formula errors remain visible. */
+function guardRange(value: number, minimum: number, maximum: number, source: string): number {
+  if (!Number.isFinite(value)) throw new Error(`${source} produced a non-finite value.`);
+  const tolerance = 64 * Number.EPSILON * Math.max(1, Math.abs(minimum), Math.abs(maximum));
+  if (value < minimum) {
+    if (minimum - value > tolerance) {
+      throw new Error(`${source} produced ${value}, below the allowed minimum ${minimum}.`);
+    }
+    return minimum;
+  }
+  if (value > maximum) {
+    if (value - maximum > tolerance) {
+      throw new Error(`${source} produced ${value}, above the allowed maximum ${maximum}.`);
+    }
+    return maximum;
+  }
+  return value;
+}
+
+function validatePattern(settings: PatternSettings, name: string): void {
+  if (settings === null || typeof settings !== 'object' || Array.isArray(settings)) {
+    throw new TypeError(`${name} must be an object.`);
+  }
+  if (typeof settings.patternId !== 'string' || settings.patternId.trim() === '') {
+    throw new TypeError(`${name}.patternId is required.`);
+  }
+  getPattern(settings.patternId);
+  integerInRange(settings.phases, limits.minimumPhaseCount, limits.maximumPhaseCount, `${name}.phases`);
+  if (!Number.isFinite(settings.phaseShift)) throw new RangeError(`${name}.phaseShift must be a finite number.`);
+  percentage(settings.startPercent, `${name}.startPercent`);
+  percentage(settings.endPercent, `${name}.endPercent`);
+  percentage(settings.randomPercent, `${name}.randomPercent`);
+  booleanValue(settings.invert, `${name}.invert`);
+  booleanValue(settings.randomize, `${name}.randomize`);
+  integerInRange(settings.seed, limits.minimumSeed, limits.maximumSeed, `${name}.seed`);
+}
+
+function integerInRange(value: number, minimum: number, maximum: number, name: string): void {
+  if (!Number.isInteger(value) || value < minimum || value > maximum) {
+    throw new RangeError(`${name} must be an integer between ${minimum} and ${maximum}.`);
+  }
+}
+
+function percentage(value: number, name: string): void {
+  if (!Number.isFinite(value) || value < 0 || value > 100) {
+    throw new RangeError(`${name} must be a finite percentage between 0 and 100.`);
+  }
+}
+
+function booleanValue(value: boolean, name: string): void {
+  if (typeof value !== 'boolean') throw new TypeError(`${name} must be true or false.`);
+}
+
+/** Version-stable uint32 Weyl sequence plus the MurmurHash3 finalizer. */
+class StableRandom {
+  private state: number;
+
+  constructor(seed: number) {
+    this.state = seed >>> 0;
+  }
+
+  nextDouble(): number {
+    this.state = (this.state + 0x9e3779b9) >>> 0;
+    let value = this.state;
+    value = Math.imul(value ^ (value >>> 16), 0x85ebca6b);
+    value = Math.imul(value ^ (value >>> 13), 0xc2b2ae35);
+    value = (value ^ (value >>> 16)) >>> 0;
+    return value / 4294967296;
+  }
+}

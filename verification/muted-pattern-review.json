@@ -1,0 +1,245 @@
+{
+  "release": "2.0.7",
+  "date": "2026-11-12",
+  "status": "passed",
+  "reviewScope": "Independent bounded review of proven zero-amplitude midpoint scaling, the fully muted sampler, and ineffective-noise generation identity.",
+  "baseline": {
+    "version": "2.0.6",
+    "commit": "994e9375cf6becc5683dfd01f063d3ceb9c79a87",
+    "comparisonMethod": "Load generator.ts and exact-scaling.ts from the immutable baseline commit, transpile them in memory, and resolve their remaining imports to core modules unchanged in this release. Compare actual generated arrays, not a rewritten floating-point approximation of the baseline."
+  },
+  "environment": {
+    "node": "v24.22.1",
+    "platform": "linux",
+    "architecture": "x64",
+    "execution": "Node with the existing tsx loader; no browser, dependency installation, or compiler audit."
+  },
+  "sourceSha256": {
+    "src/lib/core/generator.ts": "69ed9e8ed92cf081713f89d309a27cfa91ada227688b13220499ab0b578e1f99",
+    "src/lib/core/exact-scaling.ts": "d981a616325bd6f4db6e2027ec564e41974b454c20fc75e8fe81d21c76d27f56",
+    "src/lib/engine-task.ts": "1ce6b16b43786e0d8fd4147f26e9a6ee69cdc8c339fdb8ed3d3035bb6955186f"
+  },
+  "mathematicalOracle": {
+    "implementation": "Independent BigInt numerator/denominator arithmetic in an inline review harness; production exact-scaling helpers were not used by the oracle.",
+    "envelope": "For N > 1, P(i) = (start * (N - 1 - i) + end * i) / (N - 1); N = 1 uses start. Decimal percentages are parsed from their canonical Number strings into rational values.",
+    "symmetricMapping": "For an exact raw sign s, value = (minimum + maximum) / 2 + s * (maximum - minimum) * P(i) / 200. A proven zero-amplitude symmetric sample uses s = 0.",
+    "mixing": "Average the two exact rational values before quantization.",
+    "rounding": "Compare twice the absolute remainder with the positive denominator; exact ties select the even integer, including negative values.",
+    "scope": "The oracle covers the selected proven midpoint and exact Square partner cases. It does not claim an independent mathematical proof of off-axis transcendental waveform formulas."
+  },
+  "baseMixedSettings": {
+    "pointCount": 1,
+    "minimum": -100,
+    "maximum": 100,
+    "mix": true,
+    "delta": false,
+    "activePattern": 0,
+    "pattern1": {
+      "patternId": "SinusComplete",
+      "phases": 0,
+      "phaseShift": 17,
+      "startPercent": 0,
+      "endPercent": 0
+    },
+    "pattern2": {
+      "patternId": "Square",
+      "phases": 0,
+      "phaseShift": 0,
+      "startPercent": 9,
+      "endPercent": 9
+    },
+    "unspecifiedSettings": "Use defaultSettings(), then apply the stated overrides."
+  },
+  "independentCoreCases": {
+    "originalReproduction": {
+      "settings": "baseMixedSettings",
+      "baselineValues": [5],
+      "currentValues": [4],
+      "exactMixedValue": "9/2",
+      "expectedRoundedValue": 4
+    },
+    "singleSampleMatrix": {
+      "cases": 30,
+      "patternIds": ["SinusComplete", "DenseFunction", "Rollercoaster", "Splash", "IvoryTowerWithMoat"],
+      "pattern1Overrides": {
+        "startPercent": 0,
+        "endPercent": 61,
+        "noiseVariants": [
+          { "randomize": false, "randomPercent": 0, "seed": 1 },
+          { "randomize": true, "randomPercent": 100, "seed": 2 },
+          { "randomize": true, "randomPercent": "Number.MIN_VALUE", "seed": -37 }
+        ],
+        "invert": [false, true]
+      },
+      "assertions": "Both pattern previews and the mixed output agree with the independent rational oracle. Every mixed output is 4; the unused nonzero end percentage does not prevent a single muted sample.",
+      "passed": true
+    },
+    "unroundedMidpoint": {
+      "cases": 2,
+      "range": [0, 255],
+      "pattern2Overrides": {
+        "startPercent": 80,
+        "endPercent": 80,
+        "phaseShifts": [0, 90]
+      },
+      "pattern1RoundedPreview": 128,
+      "pattern1UnroundedMidpoint": "255/2",
+      "expectedMixedValuesByPhase": [178, 76],
+      "assertions": "The mixed results use 127.5, not the independently rounded preview 128.",
+      "passed": true
+    },
+    "varyingPartner": {
+      "cases": 2,
+      "pointCount": 5,
+      "pattern2Overrides": {
+        "startPercent": 9,
+        "endPercent": 17,
+        "phaseShifts": [0, 90]
+      },
+      "expectedValuesByPhase": [[4, 6, 6, 8, 8], [-4, -6, -6, -8, -8]],
+      "assertions": "Every mixed value agrees with the oracle. The fully muted first sampler advances the exact-mixing sample index.",
+      "passed": true
+    },
+    "partialEnvelopeAndScopeGuards": {
+      "cases": 5,
+      "noisyEndpoints": {
+        "cases": 2,
+        "pointCount": 7,
+        "pattern1Overrides": {
+          "phases": 1,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": 2,
+          "startEndPairs": [[0, 100], [100, 0]]
+        },
+        "assertions": "The proven zero endpoint becomes 4. Both complete pattern preview arrays and every other mixed output remain identical to the immutable baseline, preserving the private noise sequence."
+      },
+      "positiveSubnormalEnvelope": {
+        "cases": 2,
+        "pointCount": 4,
+        "startEndPairs": [["Number.MIN_VALUE", 0], [0, "Number.MIN_VALUE"]],
+        "expectedValues": [[5, 5, 5, 4], [4, 5, 5, 5]],
+        "assertions": "A computed percentage that underflows to zero does not qualify as a proven zero-amplitude sample. Only the actual zero endpoint changes precision scope."
+      },
+      "noisyPositiveAmplitude": {
+        "cases": 1,
+        "pointCount": 3,
+        "pattern1Overrides": {
+          "patternId": "Square",
+          "phaseShift": 0,
+          "startPercent": 0,
+          "endPercent": 100,
+          "randomize": true,
+          "randomPercent": 100,
+          "seed": -1013904242
+        },
+        "assertions": "The first mixed output is corrected to 4. The second remains 5 although its noisy raw value is exactly zero. Both nonzero-amplitude outputs and the entire first-pattern preview match the baseline; pre-noise Square qualification does not leak into this path."
+      },
+      "passed": true
+    },
+    "asymmetricBaselinePreservation": {
+      "cases": 12,
+      "pointCount": 7,
+      "delta": true,
+      "pattern1Overrides": {
+        "patternIds": ["MolarTooth", "WTrailingAway", "BonusFxBluntedPeak"],
+        "phases": 6,
+        "phaseShift": 17,
+        "startPercent": 0,
+        "endPercent": 0,
+        "seed": -37,
+        "noiseVariants": [{ "randomize": false, "randomPercent": 0 }, { "randomize": true, "randomPercent": 100 }],
+        "invert": [false, true]
+      },
+      "assertions": "All four generated arrays and startValue match the immutable baseline in every case.",
+      "molarNaturalZeroExamples": [
+        { "randomPercent": 0, "invert": false, "mixedFirstValue": -34 },
+        { "randomPercent": 100, "invert": false, "mixedFirstValue": -15 }
+      ],
+      "passed": true
+    },
+    "mutedValidation": {
+      "cases": 5,
+      "invalidVariants": ["pattern1.phaseShift = NaN", "pattern1.seed = 2147483648", "pattern1.endPercent = 101", "pattern1.patternId = unknown", "activePattern = 2"],
+      "assertions": "generate rejects every invalid variant even though the first pattern is fully muted and a single sample does not consume its end percentage.",
+      "passed": true
+    }
+  },
+  "independentGenerationIdentityCases": {
+    "baseSettings": {
+      "pointCount": 71,
+      "minimum": -100,
+      "maximum": 100,
+      "mix": true,
+      "pattern1Overrides": { "patternId": "MolarTooth", "randomize": false, "randomPercent": 77, "seed": -37 },
+      "pattern2Overrides": { "patternId": "SinusComplete", "randomize": false, "randomPercent": 0, "seed": 99 },
+      "unspecifiedSettings": "Use defaultSettings(), then apply the stated overrides."
+    },
+    "equivalentVariants": {
+      "cases": 6,
+      "variants": [
+        "pattern1.seed = 125 while disabled",
+        "pattern1.randomPercent = 42 while disabled",
+        "pattern1.randomize = true, randomPercent = 0, seed = -2",
+        "pattern1.randomize = false, randomPercent = 100, seed = 2147483647",
+        "pattern2.randomize = true, randomPercent = 0, seed = -2",
+        "activePattern = 1 while mixing"
+      ],
+      "assertions": "Every variant has the same generation key, identical actual generated arrays and startValue, and the identical cached EngineSession generation object.",
+      "passed": true
+    },
+    "inputImmutability": {
+      "assertions": "Deep-freeze the original settings and both patterns. Canonicalization returns a distinct root and two distinct pattern objects, maps inactive noise to false/0/seed 1, and leaves the original deep-equal to its initial clone.",
+      "passed": true
+    },
+    "activeNoiseAndSubnormalIdentity": {
+      "activeChecks": 2,
+      "activeNoisePercent": 25,
+      "activeSeeds": [1, 2],
+      "assertions": "Enabled 25% noise differs from the inactive identity; seeds 1 and 2 have distinct keys and different actual generated values.",
+      "subnormalChecks": 2,
+      "subnormalAssertions": "Enabled Number.MIN_VALUE noise has a distinct key from inactive noise; seeds 1 and 2 retain distinct keys. Output differences are not asserted for subnormal amounts.",
+      "passed": true
+    },
+    "inactiveValidationBeforeReuse": {
+      "cases": 6,
+      "invalidVariants": ["pattern1.randomPercent = -1", "pattern1.randomPercent = 101", "pattern1.randomPercent = NaN", "pattern1.seed = 2147483648", "pattern1.seed = NaN", "pattern2.randomize = string false"],
+      "assertions": "EngineSession rejects every original invalid setting before canonical reuse; a subsequent valid request still reuses the original generation object.",
+      "passed": true
+    },
+    "asymmetricMutedNoiseAmounts": {
+      "pattern1Overrides": { "patternId": "MolarTooth", "startPercent": 0, "endPercent": 0, "randomize": true },
+      "noisePercentages": [100, 50],
+      "assertions": "The generation keys and actual mixed values differ. Canonicalization does not collapse meaningful noise-expanded normalization for a fully muted asymmetric waveform.",
+      "passed": true
+    },
+    "structuredCloneTransferPair": {
+      "method": "Run EngineSession, prepare its worker response, and use native structuredClone with the real transfer list. Repeat with equivalent zero-noise settings and binary export, then restore using the first received generation.",
+      "initialTransferredBuffers": 5,
+      "reusedTransferredBuffers": 1,
+      "assertions": "The second response contains a null generation and the same generation ID; reconstruction keeps the exact same received generation object. Only the new export buffer transfers on the second reply.",
+      "passed": true
+    }
+  },
+  "sourceReviewConclusions": [
+    "Exact midpoint eligibility is proved from nonnegative endpoint settings and symmetric declared raw bounds, not an interpolated floating percentage or noisy raw cancellation.",
+    "Partial envelopes still advance their original private noise sequence. Fully muted samplers skip only raw, phase, and private noise work that cannot affect any sample.",
+    "The fully muted sampler preserves the unrounded natural-zero value and updates the exact sample index for every output, including mixed varying envelopes.",
+    "Asymmetric natural-zero mappings and their noise-expanded normalization remain unchanged.",
+    "Only disabled noise or an exactly zero noise amount is canonicalized. Original settings are validated before EngineSession reuse, and the App derives identity after form validation while retaining its raw drafts."
+  ],
+  "relatedEvidenceNotRerunByThisReview": {
+    "report": "verification/muted-pattern-audit.json",
+    "owner": "Core implementation agent",
+    "baselinePreservationCases": 540,
+    "comparedArrayEntries": 555120,
+    "maximumPointCount": 999999,
+    "timingScope": "That separate report contains local Node generation-only timing samples for a maximum-count fully muted case. This independent review did not repeat those timings and makes no browser speed or total-heap claim."
+  },
+  "limits": [
+    "These are supplemental review cases, separate from the repository's Node test count and the root agent's browser checks.",
+    "The bounded review found no regression in the stated cases; it is not an exhaustive proof of every pattern and setting combination.",
+    "No new export-format, clipboard API, browser download, or cross-browser compatibility claim is made by this report.",
+    "No production implementation file was changed by this reviewer."
+  ]
+}

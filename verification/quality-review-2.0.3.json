@@ -1,0 +1,98 @@
+{
+  "release": "2.0.3",
+  "date": "2026-11-12",
+  "environment": "Real Chrome browser using the managed Vite development preview",
+  "checks": [
+    {
+      "name": "A fractional integer input remains invalid after ArrowUp",
+      "input": "1.0000000000000001",
+      "copyEnabled": false,
+      "downloadEnabled": false,
+      "passed": true
+    },
+    {
+      "name": "Exact whole-number scientific notation is accepted",
+      "input": "2.56e2",
+      "metrics": "Values\n256\nMinimum\n0\nMaximum\n255\nFirst value\n255",
+      "presetSelected": "true",
+      "passed": true
+    },
+    {
+      "name": "Nonzero decimal underflow is rejected",
+      "input": "1e-400",
+      "copyEnabled": false,
+      "downloadEnabled": false,
+      "passed": true
+    },
+    {
+      "name": "The streaming generator completes at the maximum table length",
+      "count": 999999,
+      "metrics": "Values\n999,999\nMinimum\n0\nMaximum\n255\nFirst value\n255",
+      "previewNote": "Preview: 8,192 of 999,999 values. Copy and download include the complete table.\n.csv",
+      "passed": true
+    },
+    {
+      "name": "Export-only changes immediately clear old source and metadata while retaining the matching graph",
+      "from": "CSV",
+      "to": "Binary data",
+      "pending": {
+        "metrics": "Values999,999 Minimum0 Maximum255 First value255",
+        "note": "Preparing the current export … ",
+        "plotBusy": null,
+        "plotLabel": "Output waveform, 999,999 values. All values are represented in the chart.",
+        "preview": "// Preparing table …",
+        "title": "HEX PREVIEW—"
+      },
+      "copyAndDownloadDisabled": true,
+      "passed": true
+    },
+    {
+      "name": "Numerical changes immediately clear stale graphs, statistics and source",
+      "change": "Enable delta values at 999999 samples",
+      "pending": {
+        "metrics": "Values— Minimum— Maximum— First value—",
+        "plotLabel": "Output as delta values: no valid data yet.",
+        "preview": "// Preparing table …",
+        "title": "HEX PREVIEW—"
+      },
+      "passed": true
+    },
+    {
+      "name": "An export type error preserves the valid matching graph and blocks export",
+      "elementType": "UInt8",
+      "settings": {
+        "pattern": "Full sine",
+        "count": 8,
+        "minimum": -100,
+        "maximum": 100
+      },
+      "state": {
+        "metrics": "Values8 Minimum-100 Maximum100 First value0",
+        "note": "No valid export available. ",
+        "plotLabel": "Output waveform, 8 values. All values are represented in the chart.",
+        "preview": "// Please correct the inputs."
+      },
+      "copyEnabled": false,
+      "downloadEnabled": false,
+      "passed": true
+    },
+    {
+      "name": "Automatic element type recovers the exact signed output",
+      "actualCsv": "0,71,100,71,0,-71,-100,-71\n",
+      "passed": true
+    },
+    {
+      "name": "Actual signed binary download after the streaming generator change",
+      "actualDownloadedBytesHex": "00 47 64 47 00 B9 9C B9",
+      "actualByteCount": 8,
+      "passed": true
+    }
+  ],
+  "limits": [
+    "The 120 ms pending-state checks use ordinary UI actions and read-only DOM observations; worker internals were not modified.",
+    "Generator array identity, equivalent-input reuse and stale worker responses are additionally covered by automated tests.",
+    "No new responsive layout, Firefox, Safari or physical-device run was performed for this release.",
+    "No fresh Java compiler or assembler run was performed; C/C++ and JavaScript integration results are recorded separately in native-export-audit.json.",
+    "Interactive checks use the managed development preview. Production build and private publication are verified separately."
+  ]
+}

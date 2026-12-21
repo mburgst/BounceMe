@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BounceMe export reuse check</title>
+  </head>
+  <body>
+    <aside style="padding: 12px 24px; font: 13px/1.5 system-ui; color: #e5eff7; background: #25374b;">
+      <strong>Development-only worker observation</strong>
+      <p style="margin: 4px 0;">This page runs the actual application and native browser workers. Counters observe requests and transfers without delaying them.</p>
+      <output id="worker-counters" aria-label="Worker observation counters"></output>
+      <details style="margin-top: 6px;">
+        <summary>Recent worker events</summary>
+        <pre id="worker-events" style="max-height: 200px; overflow: auto; white-space: pre-wrap;"></pre>
+      </details>
+    </aside>
+    <div id="app"></div>
+    <script type="module">
+      const observationStarted = performance.now();
+      const NativeWorker = window.Worker;
+      const counters = { starts: 0, terminations: 0, requests: 0, responses: 0, active: 0, fullGenerationReplies: 0, fullGenerationBytes: 0 };
+      const pending = new Map();
+      const events = [];
+      function record(message) {
+        events.push(`${(performance.now() - observationStarted).toFixed(1)} ms · ${message}`);
+        if (events.length > 40) events.shift();
+        counters.active = [...pending.values()].reduce((total, ids) => total + ids.size, 0);
+        document.getElementById('worker-counters').textContent =
+          `Worker starts: ${counters.starts} · Terminations: ${counters.terminations} · Requests: ${counters.requests} · Responses: ${counters.responses} · Active: ${counters.active} · Full generation replies: ${counters.fullGenerationReplies} · Full generation bytes: ${counters.fullGenerationBytes}`;
+        document.getElementById('worker-events').textContent = events.join('\n');
+      }
+      window.Worker = class extends NativeWorker {
+        constructor(...args) {
+          super(...args);
+          this.observationId = ++counters.starts;
+          this.observationTerminated = false;
+          pending.set(this.observationId, new Set());
+          record(`Worker ${this.observationId} started.`);
+          this.addEventListener('message', event => {
+            const data = event.data;
+            pending.get(this.observationId)?.delete(data?.id);
+            counters.responses++;
+            const generation = data?.ok ? data.snapshot?.generation : null;
+            const bytes = generation ? ['values', 'absoluteValues', 'pattern1Values', 'pattern2Values']
+              .reduce((total, field) => total + (generation[field]?.byteLength ?? 0), 0) : 0;
+            if (generation) {
+              counters.fullGenerationReplies++;
+              counters.fullGenerationBytes += bytes;
+            }
+            record(`Worker ${this.observationId}, response ${data?.id}: ${data?.ok ? 'success' : 'error'}, ${bytes} generation bytes.`);
+          });
+          for (const type of ['error', 'messageerror']) {
+            this.addEventListener(type, () => {
+              pending.get(this.observationId)?.clear();
+              record(`Worker ${this.observationId}: ${type}.`);
+            });
+          }
+        }
+        postMessage(message, ...args) {
+          counters.requests++;
+          pending.get(this.observationId)?.add(message?.id);
+          record(`Worker ${this.observationId}, request ${message?.id}: ${message?.exportSettings?.format}, ${message?.settings?.pointCount} values.`);
+          super.postMessage(message, ...args);
+        }
+        terminate() {
+          if (!this.observationTerminated) {
+            this.observationTerminated = true;
+            counters.terminations++;
+            pending.get(this.observationId)?.clear();
+            record(`Worker ${this.observationId} terminated.`);
+          }
+          super.terminate();
+        }
+      };
+      record('Observation ready.');
+      await import('../src/main.ts');
+    </script>
+  </body>
+</html>

@@ -1,0 +1,284 @@
+{
+  "release": "2.0.6",
+  "date": "2026-11-12",
+  "environment": "Real Chrome browser using the managed Vite development preview",
+  "baseline": {
+    "release": "2.0.5",
+    "phaseCases": [
+      {
+        "pattern": "Square",
+        "count": "1",
+        "shift": "-1e-14",
+        "expected": "0\n",
+        "minimum": 0,
+        "maximum": 255,
+        "actual": "255\n"
+      },
+      {
+        "pattern": "Square",
+        "count": "4",
+        "shift": "-1e-14",
+        "expected": "0,255,255,0\n",
+        "minimum": 0,
+        "maximum": 255,
+        "actual": "255,255,0,0\n"
+      },
+      {
+        "pattern": "Square",
+        "count": "2",
+        "shift": "89.99999999999999",
+        "expected": "255,0\n",
+        "minimum": 0,
+        "maximum": 255,
+        "actual": "255,255\n"
+      },
+      {
+        "pattern": "Sawtooth",
+        "count": "4",
+        "shift": "44.99999999999999",
+        "expected": "255,127,255,127\n",
+        "minimum": 0,
+        "maximum": 255,
+        "actual": "255,128,0,128\n"
+      }
+    ],
+    "sliderCases": [
+      {
+        "input": "179.9",
+        "key": "ArrowRight",
+        "expected": "0.4",
+        "typed": "179.9",
+        "actual": "0.4000000000000057"
+      },
+      {
+        "input": "180.1",
+        "key": "ArrowRight",
+        "expected": "0.6",
+        "typed": "180.1",
+        "actual": "0.5999999999999943"
+      },
+      {
+        "input": "359.9",
+        "key": "ArrowRight",
+        "expected": "0.4",
+        "typed": "359.9",
+        "actual": "0.39999999999997726"
+      }
+    ]
+  },
+  "checks": [
+    {
+      "name": "Corrected sampled phase stays on the proven side of a boundary",
+      "settings": {
+        "pattern": "Square",
+        "count": 1,
+        "phaseShift": "-1e-14",
+        "minimum": 0,
+        "maximum": 255
+      },
+      "actualCsv": "0\n",
+      "expectedCsv": "0\n",
+      "passed": true
+    },
+    {
+      "name": "Corrected sampled phase stays on the proven side of a boundary",
+      "settings": {
+        "pattern": "Square",
+        "count": 4,
+        "phaseShift": "-1e-14",
+        "minimum": 0,
+        "maximum": 255
+      },
+      "actualCsv": "0,255,255,0\n",
+      "expectedCsv": "0,255,255,0\n",
+      "passed": true
+    },
+    {
+      "name": "Corrected sampled phase stays on the proven side of a boundary",
+      "settings": {
+        "pattern": "Square",
+        "count": 2,
+        "phaseShift": "89.99999999999999",
+        "minimum": 0,
+        "maximum": 255
+      },
+      "actualCsv": "255,0\n",
+      "expectedCsv": "255,0\n",
+      "passed": true
+    },
+    {
+      "name": "Corrected sampled phase stays on the proven side of a boundary",
+      "settings": {
+        "pattern": "Sawtooth",
+        "count": 4,
+        "phaseShift": "44.99999999999999",
+        "minimum": 0,
+        "maximum": 255
+      },
+      "actualCsv": "255,127,255,127\n",
+      "expectedCsv": "255,127,255,127\n",
+      "passed": true
+    },
+    {
+      "name": "Phase slider keyboard wrap keeps canonical decimal steps",
+      "input": "179.9",
+      "key": "ArrowRight",
+      "typedBeforeAction": "179.9",
+      "actual": "0.4",
+      "expected": "0.4",
+      "passed": true
+    },
+    {
+      "name": "Phase slider keyboard wrap keeps canonical decimal steps",
+      "input": "180.1",
+      "key": "ArrowRight",
+      "typedBeforeAction": "180.1",
+      "actual": "0.6",
+      "expected": "0.6",
+      "passed": true
+    },
+    {
+      "name": "Phase slider keyboard wrap keeps canonical decimal steps",
+      "input": "359.9",
+      "key": "ArrowRight",
+      "typedBeforeAction": "359.9",
+      "actual": "0.4",
+      "expected": "0.4",
+      "passed": true
+    },
+    {
+      "name": "Typed phase text is preserved until an actual slider action",
+      "typedBeforeAction": "000405.2500",
+      "sliderProjection": "45.25",
+      "afterArrowRight": "45.75",
+      "passed": true
+    },
+    {
+      "name": "Negative subnormal phase stays before the wrap",
+      "pattern": "Square",
+      "count": 1,
+      "shift": "-5e-324",
+      "actual": "0\n",
+      "expected": "0\n",
+      "passed": true
+    },
+    {
+      "name": "Stored binary Number phase plus exact cycle fraction",
+      "pattern": "Square",
+      "count": 1800,
+      "shift": "-0.1",
+      "expectedFirstFour": [
+        0,
+        0,
+        255,
+        255
+      ],
+      "actualFirstFour": [
+        0,
+        0,
+        255,
+        255
+      ],
+      "passed": true
+    },
+    {
+      "name": "Delta export of corrected Square values",
+      "expected": "0,255,0,-255\n",
+      "actual": "0,255,0,-255\n",
+      "passed": true
+    },
+    {
+      "name": "Actual clipboard matches corrected delta CSV",
+      "expected": "0,255,0,-255\n",
+      "actual": "0,255,0,-255\n",
+      "passed": true
+    },
+    {
+      "name": "Actual signed binary download uses corrected delta values",
+      "byteLength": 8,
+      "expectedHex": "0000ff00000001ff",
+      "actualHex": "0000ff00000001ff",
+      "sha256": "05174fd213ab3fb398e2b4f8fe336b492d1783ab2113d382bdb74e6d9149ba9d",
+      "passed": true
+    },
+    {
+      "name": "Canvas and thumbnails clear on invalid input",
+      "observed": "Empty waveform message, empty pattern thumbnails and metric placeholders; no previous waveform visible in the screenshot.",
+      "copy": false,
+      "download": false,
+      "plotLabel": "Output waveform: no valid data yet.",
+      "metrics": "Values\n—\nMinimum\n—\nMaximum\n—\nFirst value\n—",
+      "passed": true
+    },
+    {
+      "name": "Canvas returns after invalid-to-valid transition",
+      "expected": "0,255,255,0\n",
+      "actual": "0,255,255,0\n",
+      "passed": true
+    },
+    {
+      "name": "Responsive canvas at 320 CSS pixels",
+      "canvases": [
+        {
+          "cssHeight": 204,
+          "cssWidth": 245,
+          "height": 204,
+          "width": 245
+        },
+        {
+          "cssHeight": 64,
+          "cssWidth": 98.5,
+          "height": 64,
+          "width": 99
+        },
+        {
+          "cssHeight": 64,
+          "cssWidth": 98.5,
+          "height": 64,
+          "width": 99
+        }
+      ],
+      "clientWidth": 305,
+      "scrollWidth": 305,
+      "observed": "Waveform and axes visible; two-column metrics and status remain inside the viewport.",
+      "passed": true
+    },
+    {
+      "name": "Responsive canvas resizes from 320 to 390 CSS pixels",
+      "canvases": [
+        {
+          "cssHeight": 204,
+          "cssWidth": 315,
+          "height": 204,
+          "width": 315
+        },
+        {
+          "cssHeight": 64,
+          "cssWidth": 133.5,
+          "height": 64,
+          "width": 134
+        },
+        {
+          "cssHeight": 64,
+          "cssWidth": 133.5,
+          "height": 64,
+          "width": 134
+        }
+      ],
+      "clientWidth": 375,
+      "scrollWidth": 375,
+      "observed": "Waveform and axis labels redraw at the wider size without horizontal overflow.",
+      "passed": true
+    }
+  ],
+  "summary": {
+    "checks": 17,
+    "failures": 0
+  },
+  "scope": [
+    "Real Chrome through the managed Vite development preview; the production bundle is built and checked separately.",
+    "Responsive checks use sized CSS iframes, not physical mobile devices.",
+    "Canvas visual checks cover valid, empty, recovered and resized states; draw-command equivalence and avoided dimension writes are covered by automated tests.",
+    "No Firefox, Safari, physical touch-device or native compiler run was performed in this browser review."
+  ]
+}

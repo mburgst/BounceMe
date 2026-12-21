@@ -1,0 +1,227 @@
+{
+  "release": "2.0.5",
+  "date": "2026-11-12",
+  "environment": "Real Chrome browser using the managed Vite development preview and native browser workers.",
+  "baseline": {
+    "release": "2.0.4",
+    "settings": {
+      "pattern": "Square",
+      "count": 1,
+      "minimum": 0,
+      "maximum": 100,
+      "phaseShift": 0
+    },
+    "cases": [
+      {
+        "amplitude": 9,
+        "actualCsv": "55\n",
+        "expectedCsv": "54\n"
+      },
+      {
+        "amplitude": 15,
+        "actualCsv": "57\n",
+        "expectedCsv": "58\n"
+      },
+      {
+        "amplitude": 80,
+        "maximum": 255,
+        "phaseShift": 90,
+        "actualCsv": "25\n",
+        "expectedCsv": "26\n"
+      }
+    ],
+    "exportSwitch": {
+      "before": "Worker starts: 1 · Terminations: 0 · Requests: 6 · Responses: 6 · Active: 0 · Full generation replies: 5 · Full generation bytes: 64004032",
+      "after": "Worker starts: 2 · Terminations: 1 · Requests: 8 · Responses: 7 · Active: 0 · Full generation replies: 6 · Full generation bytes: 80004016",
+      "formatSequence": "Binary → Kick Assembler hexadecimal → Binary while the text export is running"
+    }
+  },
+  "checks": [
+    {
+      "name": "A larger native export follows bounded cancellation and the latest format completes",
+      "settings": {
+        "count": 999999,
+        "minimum": -999999,
+        "maximum": 999999,
+        "patternA": "Dense function",
+        "patternB": "Splash",
+        "mix": true
+      },
+      "formatSequence": "Binary → Kick Assembler hexadecimal → Binary while the text export is running",
+      "before": "Worker starts: 3 · Terminations: 2 · Requests: 12 · Responses: 11 · Active: 0 · Full generation replies: 10 · Full generation bytes: 128008064",
+      "after": "Worker starts: 4 · Terminations: 3 · Requests: 14 · Responses: 12 · Active: 0 · Full generation replies: 11 · Full generation bytes: 144008048",
+      "outcome": "The latest Binary export completed after the earlier worker was terminated. The precise deadline and within-debounce reuse branch are covered separately by the controlled Svelte integration tests.",
+      "passed": true
+    },
+    {
+      "name": "Square exact amplitude rounding",
+      "settings": {
+        "count": 1,
+        "minimum": 0,
+        "maximum": 100,
+        "phaseShift": 0,
+        "amplitude": "9"
+      },
+      "actualCsv": "54\n",
+      "expectedCsv": "54\n",
+      "passed": true
+    },
+    {
+      "name": "Square exact amplitude rounding",
+      "settings": {
+        "count": 1,
+        "minimum": 0,
+        "maximum": 100,
+        "phaseShift": 0,
+        "amplitude": "15"
+      },
+      "actualCsv": "58\n",
+      "expectedCsv": "58\n",
+      "passed": true
+    },
+    {
+      "name": "Square exact amplitude rounding",
+      "settings": {
+        "count": 1,
+        "minimum": 0,
+        "maximum": 255,
+        "phaseShift": 90,
+        "amplitude": "80"
+      },
+      "actualCsv": "26\n",
+      "expectedCsv": "26\n",
+      "passed": true
+    },
+    {
+      "name": "Square exact amplitude rounding",
+      "settings": {
+        "count": 1,
+        "minimum": 0,
+        "maximum": 1000,
+        "phaseShift": 0,
+        "amplitude": "0.3"
+      },
+      "actualCsv": "502\n",
+      "expectedCsv": "502\n",
+      "passed": true
+    },
+    {
+      "name": "Only the exact sine axis receives qualified scaling",
+      "settings": {
+        "count": 1,
+        "minimum": 0,
+        "maximum": 1000,
+        "amplitude": "0.3",
+        "phaseShift": "44.99999999999999"
+      },
+      "actualCsv": "501\n",
+      "expectedCsv": "501\n",
+      "passed": true
+    },
+    {
+      "name": "Only the exact sine axis receives qualified scaling",
+      "settings": {
+        "count": 1,
+        "minimum": 0,
+        "maximum": 1000,
+        "amplitude": "0.3",
+        "phaseShift": "45"
+      },
+      "actualCsv": "502\n",
+      "expectedCsv": "502\n",
+      "passed": true
+    },
+    {
+      "name": "Only the exact sine axis receives qualified scaling",
+      "settings": {
+        "count": 1,
+        "minimum": 0,
+        "maximum": 1000,
+        "amplitude": "0.3",
+        "phaseShift": "45.00000000000001"
+      },
+      "actualCsv": "501\n",
+      "expectedCsv": "501\n",
+      "passed": true
+    },
+    {
+      "name": "Exact fractions survive mixing before final rounding",
+      "settings": {
+        "count": 1,
+        "minimum": 0,
+        "maximum": 100,
+        "patternA": {
+          "pattern": "Square",
+          "phaseShift": 0,
+          "amplitude": 10
+        },
+        "patternB": {
+          "pattern": "Square",
+          "phaseShift": 90,
+          "amplitude": 72
+        },
+        "mix": true
+      },
+      "actualCsv": "34\n",
+      "expectedCsv": "34\n",
+      "passed": true
+    },
+    {
+      "name": "A seven-sample mixed envelope rounds exact positive and negative halves",
+      "settings": {
+        "count": 7,
+        "minimum": -100,
+        "maximum": 100,
+        "patternA": {
+          "pattern": "Square",
+          "cycles": 1,
+          "phaseShift": 0,
+          "startAmplitude": 43,
+          "endAmplitude": 99
+        },
+        "patternB": {
+          "pattern": "Square",
+          "cycles": 2,
+          "phaseShift": 90,
+          "startAmplitude": 100,
+          "endAmplitude": 0
+        },
+        "mix": true
+      },
+      "actualCsv": "-28,-16,64,60,-57,-53,-50\n",
+      "expectedCsv": "-28,-16,64,60,-57,-53,-50\n",
+      "passed": true
+    },
+    {
+      "name": "Corrected mixed values remain reconstructible as delta output and match the actual clipboard",
+      "actualCsv": "-28,12,80,-4,-117,4,3\n",
+      "actualClipboard": "-28,12,80,-4,-117,4,3\n",
+      "expected": "-28,12,80,-4,-117,4,3\n",
+      "passed": true
+    },
+    {
+      "name": "Actual binary download contains the corrected mixed delta values",
+      "byteCount": 7,
+      "actualHex": "E4 0C 50 FC 8B 04 03",
+      "expectedHex": "E4 0C 50 FC 8B 04 03",
+      "sha256": "fb986ee4f8991ed0776ca1674fd513b95a956a5ccbf013a5dff6e82d00ff9fa2",
+      "passed": true
+    },
+    {
+      "name": "Single-value copy, chart accessibility and binary metadata use correct English singular labels",
+      "actualClipboard": "54\n",
+      "actualBinaryPreview": "1 element · UInt8 · 1 byte · little-endian\n\n00000000  36\n",
+      "singularChartLabel": true,
+      "singularCopyFeedback": true,
+      "passed": true
+    }
+  ],
+  "limits": [
+    "The worker observation fixture exposes native events and transfer byte counts without injecting delays or scripted input changes.",
+    "Native timing in this browser run exercised cancellation; it did not establish successful reuse within the debounce. That branch and the precise deadline are verified by nine tests using the actual Svelte application script and controlled worker completion.",
+    "The exact correction follows the recorded ten-pattern/phase rules, canonical numeric percentage settings and disabled or zero noise. It is not arbitrary-precision evaluation of all patterns or all original decimal text.",
+    "The independently expected seven-sample mixed table and deltas were also checked with rational arithmetic outside the application.",
+    "No fresh external compiler, assembler, responsive-layout, Firefox, Safari or physical-device run was performed for this release.",
+    "Interactive checks use the managed development preview. The production bundle and private publication are verified separately."
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "release": "2.0.1",
+  "date": "2026-11-12",
+  "environment": "Real Chrome browser with the managed Vite development preview",
+  "checks": [
+    {
+      "name": "Exact Full sine zero crossings",
+      "settings": { "count": 4, "minimum": 0, "maximum": 253 },
+      "actualCsv": "126,253,126,0\n",
+      "passed": true
+    },
+    {
+      "name": "Unsupported numeric text remains invalid after ArrowUp",
+      "input": "0x10",
+      "actualInput": "0x10",
+      "copyEnabled": false,
+      "passed": true
+    },
+    {
+      "name": "Periodic phase slider preserves typed values",
+      "observations": [
+        { "typed": "-45", "slider": 135 },
+        { "typed": "405.25", "slider": 45.25 },
+        { "typed": "179.5", "action": "ArrowRight on slider", "actualInput": "0", "slider": 0 }
+      ],
+      "passed": true
+    },
+    {
+      "name": "Equivalent count and mixed editor tab reuse",
+      "observations": [
+        "Changing the count from 4 to 4.0 preserves the result and successful Copy feedback.",
+        "Switching from pattern A to B while mixing preserves the result and successful Copy feedback."
+      ],
+      "passed": true
+    },
+    {
+      "name": "Maximum table and complete clipboard export",
+      "count": 999999,
+      "actualPreviewValues": 8192,
+      "actualClipboardValues": 999999,
+      "binaryPreviewElementType": "UInt8",
+      "binaryPreviewByteCount": 999999,
+      "passed": true
+    },
+    {
+      "name": "Recovery from an unsigned export range error",
+      "settings": { "pattern": "Full sine", "count": 4, "minimum": -100, "maximum": 100 },
+      "recovery": "Selecting Automatic after the UInt8 range error succeeds.",
+      "actualCsv": "0,100,0,-100\n",
+      "downloadFilename": "bounceme-full-sine-4.bin",
+      "actualDownloadedBytesHex": "00 64 00 9C",
+      "passed": true
+    },
+    {
+      "name": "Narrow layout with signed delta extrema",
+      "settings": { "pattern": "Square", "count": 4, "minimum": -999999, "maximum": 999999, "delta": true },
+      "observations": [
+        { "fixtureWidth": 320, "clientWidth": 305, "documentWidth": 305, "metricColumns": 2 },
+        { "fixtureWidth": 390, "clientWidth": 375, "documentWidth": 375, "metricColumns": 2 },
+        { "fixtureWidth": 768, "clientWidth": 753, "documentWidth": 753, "metricColumns": 4 },
+        { "fixtureWidth": 840, "clientWidth": 825, "documentWidth": 825, "metricColumns": 4 }
+      ],
+      "statusVisibleAtAllWidths": true,
+      "valueMetricOverflowAtAnyWidth": false,
+      "axisLabels": "Visually inspected after increasing the plot's left margin.",
+      "passed": true
+    },
+    {
+      "name": "Keyboard skip link",
+      "action": "Press Enter on Skip to generator",
+      "actual": "The main generator element receives focus.",
+      "passed": true
+    }
+  ],
+  "limits": [
+    "Browser checks used the development preview; the production build is checked separately.",
+    "Responsive checks used explicitly sized Chrome iframes, not physical mobile devices.",
+    "Firefox and Safari were not run separately.",
+    "No browser timing speedup is claimed."
+  ]
+}

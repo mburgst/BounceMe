@@ -1,0 +1,253 @@
+{
+  "release": "2.0.7",
+  "date": "2026-11-12",
+  "environment": "Real Chrome, managed Vite preview and native worker observation fixture",
+  "baseline": {
+    "release": "2.0.6",
+    "noise": [
+      {
+        "action": "Enable noise at 0%",
+        "before": "Worker starts: 1 · Terminations: 0 · Requests: 2 · Responses: 2 · Active: 0 · Full generation replies: 2 · Full generation bytes: 16004080",
+        "after": "Worker starts: 1 · Terminations: 0 · Requests: 3 · Responses: 3 · Active: 0 · Full generation replies: 3 · Full generation bytes: 32004064",
+        "previewUnchanged": true
+      },
+      {
+        "action": "Change seed while noise amount is 0%",
+        "before": "Worker starts: 1 · Terminations: 0 · Requests: 3 · Responses: 3 · Active: 0 · Full generation replies: 3 · Full generation bytes: 32004064",
+        "after": "Worker starts: 1 · Terminations: 0 · Requests: 4 · Responses: 4 · Active: 0 · Full generation replies: 4 · Full generation bytes: 48004048",
+        "previewUnchanged": true
+      },
+      {
+        "action": "Disable noise at 0%",
+        "before": "Worker starts: 1 · Terminations: 0 · Requests: 4 · Responses: 4 · Active: 0 · Full generation replies: 4 · Full generation bytes: 48004048",
+        "after": "Worker starts: 1 · Terminations: 0 · Requests: 5 · Responses: 5 · Active: 0 · Full generation replies: 5 · Full generation bytes: 64004032",
+        "previewUnchanged": true
+      }
+    ],
+    "rounding": [
+      {
+        "case": "Muted Full sine at phase 17 mixed with Square at 9%",
+        "count": 1,
+        "minimum": -100,
+        "maximum": 100,
+        "actual": "5\n",
+        "expected": "4\n"
+      },
+      {
+        "case": "Muted Dense function mixed with Square at 9%",
+        "count": 1,
+        "minimum": -100,
+        "maximum": 100,
+        "actual": "5\n",
+        "expected": "4\n"
+      },
+      {
+        "case": "One sample uses zero start amplitude despite unused end amplitude 61 and noise 100%",
+        "count": 1,
+        "minimum": -100,
+        "maximum": 100,
+        "actual": "5\n",
+        "expected": "4\n"
+      }
+    ],
+    "percentDescription": {
+      "describedBy": "pattern1-start-help",
+      "descriptions": [
+        "Amplitude at the first sample, relative to the formula’s natural zero."
+      ],
+      "label": "Start amplitude"
+    }
+  },
+  "checks": [
+    {
+      "name": "Enabling noise at 0% reuses the complete result",
+      "count": 999999,
+      "countersBefore": "Worker starts: 1 · Terminations: 0 · Requests: 2 · Responses: 2 · Active: 0 · Full generation replies: 2 · Full generation bytes: 16004080",
+      "countersAfter": "Worker starts: 1 · Terminations: 0 · Requests: 2 · Responses: 2 · Active: 0 · Full generation replies: 2 · Full generation bytes: 16004080",
+      "previewUnchanged": true,
+      "copyFeedback": "999,999 values copied to the clipboard.",
+      "passed": true
+    },
+    {
+      "name": "Changing a seed at 0% keeps the result and copy feedback",
+      "count": 999999,
+      "typedSeed": "2",
+      "countersAfter": "Worker starts: 1 · Terminations: 0 · Requests: 2 · Responses: 2 · Active: 0 · Full generation replies: 2 · Full generation bytes: 16004080",
+      "passed": true
+    },
+    {
+      "name": "Disabling noise at 0% keeps the complete result",
+      "count": 999999,
+      "countersAfter": "Worker starts: 1 · Terminations: 0 · Requests: 2 · Responses: 2 · Active: 0 · Full generation replies: 2 · Full generation bytes: 16004080",
+      "passed": true
+    },
+    {
+      "name": "Nonzero noise applies the retained seed and generates a new result",
+      "count": 999999,
+      "retainedSeed": "2",
+      "countersAfter": "Worker starts: 1 · Terminations: 0 · Requests: 3 · Responses: 3 · Active: 0 · Full generation replies: 3 · Full generation bytes: 32004064",
+      "previewChanged": true,
+      "passed": true
+    },
+    {
+      "name": "Changing an active noise seed generates a new result",
+      "count": 999999,
+      "countersAfter": "Worker starts: 1 · Terminations: 0 · Requests: 4 · Responses: 4 · Active: 0 · Full generation replies: 4 · Full generation bytes: 48004048",
+      "previewChanged": true,
+      "passed": true
+    },
+    {
+      "name": "Disabling and reenabling nonzero noise retains the entered setup",
+      "amount": "25",
+      "seed": "3",
+      "disabledRestored": true,
+      "enabledRestored": true,
+      "passed": true
+    },
+    {
+      "name": "Inactive invalid noise settings remain invalid",
+      "seed": "1.0000000000000001",
+      "error": "!\nPlease check your settings\n\nPattern A · Seed: Enter a whole number.",
+      "copyEnabled": false,
+      "downloadEnabled": false,
+      "passed": true
+    },
+    {
+      "name": "All six percent controls expose their unit through resolved descriptions",
+      "controls": [
+        {
+          "label": "Start amplitude",
+          "slider": false,
+          "descriptions": [
+            "Amplitude at the first sample, relative to the formula’s natural zero.",
+            "Unit: percent."
+          ],
+          "ids": "pattern1-start-help pattern1-start-unit"
+        },
+        {
+          "label": "Start amplitude",
+          "slider": true,
+          "descriptions": [
+            "Amplitude at the first sample, relative to the formula’s natural zero.",
+            "Unit: percent."
+          ],
+          "ids": "pattern1-start-help pattern1-start-unit"
+        },
+        {
+          "label": "End amplitude",
+          "slider": false,
+          "descriptions": [
+            "Amplitude at the last sample, with linear interpolation between the endpoints.",
+            "Unit: percent."
+          ],
+          "ids": "pattern1-end-help pattern1-end-unit"
+        },
+        {
+          "label": "End amplitude",
+          "slider": true,
+          "descriptions": [
+            "Amplitude at the last sample, with linear interpolation between the endpoints.",
+            "Unit: percent."
+          ],
+          "ids": "pattern1-end-help pattern1-end-unit"
+        },
+        {
+          "label": "Noise amount",
+          "slider": false,
+          "descriptions": [
+            "Unit: percent."
+          ],
+          "ids": "pattern1-noise-unit"
+        },
+        {
+          "label": "Noise amount",
+          "slider": true,
+          "descriptions": [
+            "Unit: percent."
+          ],
+          "ids": "pattern1-noise-unit"
+        }
+      ],
+      "passed": true
+    },
+    {
+      "name": "Correcting an inactive invalid seed restores the valid result",
+      "previewRestored": true,
+      "passed": true
+    },
+    {
+      "name": "Muted Full sine mixes with exact midpoint rounding",
+      "actual": "4\n",
+      "expected": "4\n",
+      "passed": true
+    },
+    {
+      "name": "Muted Dense function mixes with exact midpoint rounding",
+      "actual": "4\n",
+      "expected": "4\n",
+      "passed": true
+    },
+    {
+      "name": "A one-sample muted start ignores unused end amplitude and noise",
+      "actual": "4\n",
+      "expected": "4\n",
+      "passed": true
+    },
+    {
+      "name": "A zero start endpoint of a varying noisy envelope rounds exactly in the mix",
+      "actual": [
+        4,
+        2,
+        -42
+      ],
+      "expectedFirst": 4,
+      "passed": true
+    },
+    {
+      "name": "A zero end endpoint of a varying noisy envelope rounds exactly in the mix",
+      "actual": [
+        29,
+        2,
+        4
+      ],
+      "expectedLast": 4,
+      "passed": true
+    },
+    {
+      "name": "Positive and negative half ties in the same corrected mixed table",
+      "expected": "4,4,-4,-4\n",
+      "actual": "4,4,-4,-4\n",
+      "passed": true
+    },
+    {
+      "name": "Delta output reconstructs the corrected mixed table",
+      "expected": "4,0,-8,0\n",
+      "actual": "4,0,-8,0\n",
+      "passed": true
+    },
+    {
+      "name": "Actual clipboard matches corrected delta CSV",
+      "expected": "4,0,-8,0\n",
+      "actual": "4,0,-8,0\n",
+      "passed": true
+    },
+    {
+      "name": "Actual binary download contains the corrected signed delta values",
+      "actualHex": "0400f800",
+      "expectedHex": "0400f800",
+      "byteLength": 4,
+      "sha256": "ecb5f0519efca0fdd6d9829470c0431fda4604522cc2cbab90a6739855875670",
+      "passed": true
+    }
+  ],
+  "summary": {
+    "checks": 18,
+    "failures": 0
+  },
+  "scope": [
+    "Real Chrome with the managed Vite development preview; the production bundle is built and checked separately.",
+    "The development observation fixture wraps native browser workers to count requests and generation bytes without altering timing.",
+    "Percent-unit checks inspect resolved aria-describedby text; no separate screen-reader application was run.",
+    "No new responsive-layout, physical mobile-device, Firefox, Safari or native compiler run was performed."
+  ]
+}

@@ -1,0 +1,640 @@
+{
+  "release": "2.0.5",
+  "date": "2026-11-12",
+  "status": "passed",
+  "scope": "Independent review of provenance-qualified exact percentage/envelope scaling and unrounded mixing in the working-tree candidate after 2.0.4.",
+  "environment": {
+    "node": "v24.22.1",
+    "platform": "linux",
+    "architecture": "x64"
+  },
+  "baseline": {
+    "release": "2.0.4",
+    "commit": "c466513f035150e6e8da6ce276a9d1baf859aed4",
+    "generatorSource": "src/lib/core/generator.ts",
+    "loadingMethod": "Read the baseline generator with git show, transpile it with the installed TypeScript package, and import it as an in-memory module. Its pattern and phase imports refer to the unchanged current modules.",
+    "purpose": "Compare unchanged numerical paths and diagnostic generation times. Known percentage-rounding errors in the baseline are not accepted as correctness expectations."
+  },
+  "reviewedSourceSha256": {
+    "src/lib/core/generator.ts": "24c24788aa227463f1b577ca81f1483b1e98661c181743b54fee55f17841bdb1",
+    "src/lib/core/exact-scaling.ts": "5b36c17d8fd66ad34b6c7dcc2fa6d8cf34766ddb6fa5478da85a35cf4c051653"
+  },
+  "sourceReview": {
+    "result": "No correctness defect found in the reviewed implementation.",
+    "eligibility": "Square at every normalized phase; Low/High sine at phases 0 and 90; Full sine, Rising Waves, Whatever, Sunglasses, Ivory Tower, Triangle and Sawtooth at phases exactly 0, 45, 90 or 135. Nonzero enabled noise is excluded.",
+    "provenance": "A rounded raw value of 1 alone is insufficient. Eligibility also requires the explicit pattern and phase rule. Phase qualification follows the existing normalized numeric-phase contract.",
+    "rounding": "The near-half band only triggers exact verification. Exact fractions determine below-half, above-half and ties-to-even decisions; the band does not snap values.",
+    "mixing": "Qualified fractions are combined before final quantization. Corrected integer previews are not averaged. Mixed outputs keep the previous floating path if either sample is ineligible.",
+    "integerSafety": "Integer-endpoint lines share denominator 200 * max(1, N - 1). Conservative intermediate bounds below 8e14 remain below 2^53 under validated limits. Their averages use the shared denominator rather than unsafe cross-products. Decimal mixing combines BigInt coefficients with gcd-reduced denominators.",
+    "boundedState": "Each sampler holds at most three sign-specific affine expressions, and mixing holds at most nine sign-pair expressions. Each fractional expression caches one half-integer crossing or one constant result; caches do not grow with the sample count."
+  },
+  "independentOracle": {
+    "method": "A separate BigInt rational calculation parses canonical decimal endpoints, evaluates the weighted envelope directly, maps exact raw signs to the output interval, combines complete fractions for mixing, and compares the integer remainder with one half before ties-to-even rounding. It does not call the new exact-scaling implementation.",
+    "envelope": "For N > 1, P(i) = (startPercent * (N - 1 - i) + endPercent * i) / (N - 1). For N = 1, P(0) = startPercent.",
+    "scaling": "For an exact percentage U/D and an inversion-adjusted raw sign s, output = [100 * (minimum + maximum) * D + s * (maximum - minimum) * U] / (200 * D).",
+    "decimalSemantics": "Canonical String(number) decimals describe the already parsed numeric settings. This does not recover arbitrary original field text or exact pre-normalization phase expressions.",
+    "axisCases": {
+      "count": 288,
+      "status": "passed",
+      "pointCount": 1,
+      "endPercent": 87.5,
+      "invertChoices": [
+        false,
+        true
+      ],
+      "contexts": [
+        {
+          "startPercent": 9,
+          "minimum": 0,
+          "maximum": 100
+        },
+        {
+          "startPercent": 15,
+          "minimum": 0,
+          "maximum": 100
+        },
+        {
+          "startPercent": 0.3,
+          "minimum": 0,
+          "maximum": 1000
+        },
+        {
+          "startPercent": 13.25,
+          "minimum": -999999,
+          "maximum": 999998
+        }
+      ],
+      "rawSignReferences": [
+        {
+          "patternId": "Square",
+          "phaseAndRawSign": [
+            [
+              0,
+              1
+            ],
+            [
+              17,
+              1
+            ],
+            [
+              90,
+              -1
+            ],
+            [
+              137,
+              -1
+            ]
+          ],
+          "invertedByDefault": false
+        },
+        {
+          "patternId": "SinusLo",
+          "phaseAndRawSign": [
+            [
+              0,
+              1
+            ],
+            [
+              90,
+              -1
+            ]
+          ],
+          "invertedByDefault": false
+        },
+        {
+          "patternId": "SinusHi",
+          "phaseAndRawSign": [
+            [
+              0,
+              -1
+            ],
+            [
+              90,
+              1
+            ]
+          ],
+          "invertedByDefault": false
+        },
+        {
+          "patternId": "SinusComplete",
+          "phaseAndRawSign": [
+            [
+              0,
+              0
+            ],
+            [
+              45,
+              1
+            ],
+            [
+              90,
+              0
+            ],
+            [
+              135,
+              -1
+            ]
+          ],
+          "invertedByDefault": false
+        },
+        {
+          "patternId": "RisingWaves",
+          "phaseAndRawSign": [
+            [
+              0,
+              0
+            ],
+            [
+              45,
+              -1
+            ],
+            [
+              90,
+              0
+            ],
+            [
+              135,
+              1
+            ]
+          ],
+          "invertedByDefault": false
+        },
+        {
+          "patternId": "Whatever",
+          "phaseAndRawSign": [
+            [
+              0,
+              0
+            ],
+            [
+              45,
+              1
+            ],
+            [
+              90,
+              0
+            ],
+            [
+              135,
+              -1
+            ]
+          ],
+          "invertedByDefault": false
+        },
+        {
+          "patternId": "SunglassesOrBra",
+          "phaseAndRawSign": [
+            [
+              0,
+              0
+            ],
+            [
+              45,
+              1
+            ],
+            [
+              90,
+              0
+            ],
+            [
+              135,
+              -1
+            ]
+          ],
+          "invertedByDefault": false
+        },
+        {
+          "patternId": "IvoryTowerWithMoat",
+          "phaseAndRawSign": [
+            [
+              0,
+              0
+            ],
+            [
+              45,
+              -1
+            ],
+            [
+              90,
+              0
+            ],
+            [
+              135,
+              1
+            ]
+          ],
+          "invertedByDefault": true
+        },
+        {
+          "patternId": "Triangle",
+          "phaseAndRawSign": [
+            [
+              0,
+              0
+            ],
+            [
+              45,
+              1
+            ],
+            [
+              90,
+              0
+            ],
+            [
+              135,
+              -1
+            ]
+          ],
+          "invertedByDefault": false
+        },
+        {
+          "patternId": "Sawtooth",
+          "phaseAndRawSign": [
+            [
+              0,
+              0
+            ],
+            [
+              45,
+              -1
+            ],
+            [
+              90,
+              0
+            ],
+            [
+              135,
+              -1
+            ]
+          ],
+          "invertedByDefault": false
+        }
+      ],
+      "checked": [
+        "values[0]",
+        "pattern1Values[0]"
+      ]
+    },
+    "adjacentPercentageCases": {
+      "count": 9,
+      "status": "passed",
+      "settings": "One positive Square sample, minimum 0, identical start/end percentages, default inversion disabled and no noise.",
+      "cases": [
+        {
+          "percent": 8.999999999999998,
+          "maximum": 100,
+          "expected": 54
+        },
+        {
+          "percent": 9,
+          "maximum": 100,
+          "expected": 54
+        },
+        {
+          "percent": 9.000000000000002,
+          "maximum": 100,
+          "expected": 55
+        },
+        {
+          "percent": 14.999999999999998,
+          "maximum": 100,
+          "expected": 57
+        },
+        {
+          "percent": 15,
+          "maximum": 100,
+          "expected": 58
+        },
+        {
+          "percent": 15.000000000000002,
+          "maximum": 100,
+          "expected": 58
+        },
+        {
+          "percent": 0.29999999999999993,
+          "maximum": 1000,
+          "expected": 501
+        },
+        {
+          "percent": 0.3,
+          "maximum": 1000,
+          "expected": 502
+        },
+        {
+          "percent": 0.30000000000000004,
+          "maximum": 1000,
+          "expected": 502
+        }
+      ]
+    },
+    "envelopeMixAndDeltaCases": {
+      "tables": 36,
+      "samplePositions": 480,
+      "status": "passed",
+      "pointCounts": [
+        2,
+        7,
+        31
+      ],
+      "outputRanges": [
+        [
+          0,
+          1000
+        ],
+        [
+          -100,
+          100
+        ]
+      ],
+      "settings": "Pattern A is Square at zero cycles and phase 0. Pattern B is Square at zero cycles and phase 90. Both are uninverted with noise disabled. Mixing and delta output are enabled.",
+      "endpointTuples": {
+        "order": [
+          "A startPercent",
+          "A endPercent",
+          "B startPercent",
+          "B endPercent"
+        ],
+        "values": [
+          [
+            0,
+            100,
+            100,
+            0
+          ],
+          [
+            43,
+            99,
+            100,
+            0
+          ],
+          [
+            9,
+            9.000000000000002,
+            13,
+            12.999999999999998
+          ],
+          [
+            0.3,
+            0.30000000000000004,
+            0.7,
+            0.6999999999999998
+          ],
+          [
+            0.30000000000000004,
+            0.3,
+            0.6999999999999998,
+            0.7
+          ],
+          [
+            5e-324,
+            1e-323,
+            1e-323,
+            5e-324
+          ]
+        ]
+      },
+      "checkedAtEveryPosition": [
+        "pattern1Values",
+        "pattern2Values",
+        "absoluteValues",
+        "anchored delta values"
+      ]
+    },
+    "baselinePreservationCases": {
+      "count": 5,
+      "status": "passed",
+      "cases": [
+        {
+          "cases": 2,
+          "description": "Both patterns are Full sine at zero cycles, 17 samples, range 0..1000, constant 0.3 percent, no mixing or delta. Test phases 44.99999999999999 and 45.00000000000001 separately. Every result array equals the baseline.",
+          "reason": "These immediately adjacent phases both evaluate to floating raw 1 but must remain ineligible."
+        },
+        {
+          "cases": 2,
+          "description": "Both patterns are Square at one cycle and phase 0, 257 samples, range -100..100, 9-to-15 percent envelope, seed -19, mixing and delta enabled. Test enabled noise amounts 5e-324 and 17.5 separately. Every result array equals the baseline.",
+          "reason": "Any enabled nonzero noise, including a subnormal requested amount, excludes exact scaling."
+        },
+        {
+          "cases": 1,
+          "description": "Seven mixed samples, range 0..100. Pattern A is constant positive Square; Pattern B is Full sine at zero cycles and phase 44.99999999999999. Both use a 9-to-15 percent envelope with noise disabled. The absolute mixed output equals the baseline.",
+          "reason": "One ineligible sample keeps mixed quantization on the previous floating path; corrected individual previews are not averaged."
+        }
+      ]
+    }
+  },
+  "maximumCountReview": {
+    "status": "passed",
+    "scenarioCount": 7,
+    "candidateRunsPerScenario": 2,
+    "verifiedValuesPerCandidateRun": 999999,
+    "totalVerifiedCandidateValues": 13999986,
+    "reproduction": "Start with commonSettings and merge each scenario's top-level overrides. Merge its pattern1 and pattern2 overrides into the corresponding pattern objects separately. Expected expressions use zero-based sample index i and N = 999999.",
+    "commonSettings": {
+      "pointCount": 999999,
+      "minimum": 0,
+      "maximum": 1000,
+      "mix": false,
+      "activePattern": 0,
+      "delta": false,
+      "pattern1": {
+        "patternId": "Square",
+        "phases": 0,
+        "phaseShift": 0,
+        "startPercent": 100,
+        "endPercent": 100,
+        "invert": false,
+        "randomize": false,
+        "randomPercent": 0,
+        "seed": 1
+      },
+      "pattern2": {
+        "patternId": "Square",
+        "phases": 0,
+        "phaseShift": 0,
+        "startPercent": 100,
+        "endPercent": 100,
+        "invert": false,
+        "randomize": false,
+        "randomPercent": 0,
+        "seed": 1
+      }
+    },
+    "scenarios": [
+      {
+        "id": "near-constant-decimal",
+        "overrides": {
+          "pattern1": {
+            "phases": 1,
+            "startPercent": 0.3,
+            "endPercent": 0.30000000000000004
+          }
+        },
+        "expectedValueExpression": "2 * i < N ? 502 : 498",
+        "baselineMilliseconds": [
+          87.66,
+          98.16
+        ],
+        "candidateMilliseconds": [
+          117.21,
+          112.36
+        ],
+        "allValuesMatchedOnBothCandidateRuns": true
+      },
+      {
+        "id": "ascending-adjacent-percent",
+        "overrides": {
+          "maximum": 100,
+          "pattern1": {
+            "startPercent": 9,
+            "endPercent": 9.000000000000002
+          }
+        },
+        "expectedValueExpression": "i === 0 ? 54 : 55",
+        "baselineMilliseconds": [
+          63.28,
+          47.62
+        ],
+        "candidateMilliseconds": [
+          72.71,
+          90.64
+        ],
+        "allValuesMatchedOnBothCandidateRuns": true
+      },
+      {
+        "id": "descending-adjacent-percent",
+        "overrides": {
+          "maximum": 100,
+          "pattern1": {
+            "startPercent": 9.000000000000002,
+            "endPercent": 9
+          }
+        },
+        "expectedValueExpression": "i === N - 1 ? 54 : 55",
+        "baselineMilliseconds": [
+          44.6,
+          40.63
+        ],
+        "candidateMilliseconds": [
+          74.81,
+          55.91
+        ],
+        "allValuesMatchedOnBothCandidateRuns": true
+      },
+      {
+        "id": "many-distinct-half-values",
+        "overrides": {
+          "maximum": 999998,
+          "pattern1": {
+            "startPercent": 1e-16,
+            "endPercent": 100
+          }
+        },
+        "exactUnroundedExpression": "499999 + i / 2 + (999998 - i) * 1e-16 / 200, interpreted as exact decimal arithmetic",
+        "expectedValueExpression": "499999 + Math.ceil(i / 2)",
+        "baselineMilliseconds": [
+          55.43,
+          84.82
+        ],
+        "candidateMilliseconds": [
+          247.15,
+          237.58
+        ],
+        "allValuesMatchedOnBothCandidateRuns": true
+      },
+      {
+        "id": "descending-distinct-half-values",
+        "overrides": {
+          "maximum": 999998,
+          "pattern1": {
+            "startPercent": 100,
+            "endPercent": 1e-16
+          }
+        },
+        "exactUnroundedExpression": "999998 - i / 2 + i * 1e-16 / 200, interpreted as exact decimal arithmetic",
+        "expectedValueExpression": "999998 - Math.floor(i / 2)",
+        "baselineMilliseconds": [
+          69.28,
+          58.96
+        ],
+        "candidateMilliseconds": [
+          325.02,
+          302.32
+        ],
+        "allValuesMatchedOnBothCandidateRuns": true
+      },
+      {
+        "id": "subnormal-decimal-envelope",
+        "overrides": {
+          "maximum": 1,
+          "pattern1": {
+            "startPercent": 0,
+            "endPercent": 5e-324
+          }
+        },
+        "expectedValueExpression": "i === 0 ? 0 : 1",
+        "baselineMilliseconds": [
+          78.4,
+          80.96
+        ],
+        "candidateMilliseconds": [
+          104.83,
+          102.8
+        ],
+        "allValuesMatchedOnBothCandidateRuns": true
+      },
+      {
+        "id": "mixed-near-constant-decimals",
+        "overrides": {
+          "mix": true,
+          "pattern1": {
+            "phases": 1,
+            "startPercent": 0.3,
+            "endPercent": 0.30000000000000004
+          },
+          "pattern2": {
+            "phases": 2,
+            "startPercent": 0.7,
+            "endPercent": 0.7000000000000001
+          }
+        },
+        "expectedDefinitions": {
+          "a": "2 * i < N ? 1 : -1",
+          "b": "2 * ((2 * i) % N) < N ? 1 : -1"
+        },
+        "expectedValueExpression": "a === b ? (a === 1 ? (i === 0 ? 502 : 503) : 497) : (a === 1 ? 499 : 501)",
+        "baselineMilliseconds": [
+          95.91,
+          91.21
+        ],
+        "candidateMilliseconds": [
+          137.29,
+          135.49
+        ],
+        "allValuesMatchedOnBothCandidateRuns": true
+      }
+    ]
+  },
+  "measurementMethod": {
+    "timedOperation": "generate(settings) only, measured with performance.now().",
+    "warmup": "One 10000-sample generation per implementation and scenario before the measured runs.",
+    "runOrderPerScenario": [
+      "baseline",
+      "candidate",
+      "candidate",
+      "baseline"
+    ],
+    "garbageCollection": "Node ran with --expose-gc; global.gc() was called immediately before each timed generation, outside the measured interval.",
+    "validation": "Every candidate values entry was compared with the scenario's independently derived closed-form expectation after timing stopped.",
+    "precision": "Recorded milliseconds are rounded to two decimal places."
+  },
+  "limits": [
+    "This is a bounded independent review, not a proof for every valid input or every formula.",
+    "These supplemental checks are not additional Node test-suite totals and are not compiler or assembler runs.",
+    "Timings are diagnostic observations from one Node/Linux/x64 session with two measured runs per scenario. They are not stable performance guarantees, a benchmark across devices, or a speedup claim.",
+    "The correction adds computational work. The distinct-half decimal scenarios measured approximately 238 to 325 milliseconds here, compared with approximately 55 to 85 milliseconds for the old generator, which contains known rounding errors.",
+    "Measurements exclude export formatting, worker transport, browser rendering, clipboard, download and the post-generation correctness comparisons. No browser responsiveness or total-heap claim follows from these timings.",
+    "Canonical decimal reconstruction operates on existing numeric settings. For example, original text 0.29999999999999999 parses to Number 0.3 and cannot be distinguished afterward without retaining additional input information.",
+    "Non-qualified phases, patterns, nonzero noise and mixed samples with an ineligible component remain outside the new exact-scaling path.",
+    "Source hashes identify the reviewed checkpoint. Any later source change requires considering whether it affects this evidence."
+  ]
+}

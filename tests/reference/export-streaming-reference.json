@@ -1,0 +1,506 @@
+{
+  "baselineVersion": "2.0.7",
+  "baselineCommit": "da2406b5104ecff48c6b5d488038b6f9b997e2b4",
+  "provenance": "Captured before the bounded text-encoding refactor. Output preservation evidence, not an independent syntax proof.",
+  "valueRecipes": {
+    "int8": "(index * 73) % 256 - 128",
+    "int32": "Math.imul(index + 1, 0x9e3779b9), with the first five values replaced by [-2147483648, 2147483647, -1, 0, 1]",
+    "uint16": "(index * 73) % 65536"
+  },
+  "cases": [
+    {
+      "id": "kick/int8/decimal/8193",
+      "count": 8193,
+      "settings": {
+        "format": "kick",
+        "numberBase": "decimal",
+        "elementType": "auto"
+      },
+      "actualElementType": "int8",
+      "fileExtension": ".asm",
+      "mimeType": "text/plain;charset=utf-8",
+      "isBinary": false,
+      "textCharacters": 48370,
+      "bytes": 48370,
+      "textSha256": "41fec35340720869c05a2f0e0bd9db138a31977cfef8b12192205701d018aab4",
+      "bytesSha256": "41fec35340720869c05a2f0e0bd9db138a31977cfef8b12192205701d018aab4",
+      "previewCharacters": 48344,
+      "previewSha256": "ab646aa04fdad9b4b14af373bdd6a28b6330f2a4da096d4074442c05944fea10"
+    },
+    {
+      "id": "kick/int8/hex/8193",
+      "count": 8193,
+      "settings": {
+        "format": "kick",
+        "numberBase": "hex",
+        "elementType": "auto"
+      },
+      "actualElementType": "int8",
+      "fileExtension": ".asm",
+      "mimeType": "text/plain;charset=utf-8",
+      "isBinary": false,
+      "textCharacters": 55346,
+      "bytes": 55346,
+      "textSha256": "acdd04ff0b98f9354e6593d0ba287c96c79708bf2321dc0d8c8d7fc0aec35920",
+      "bytesSha256": "acdd04ff0b98f9354e6593d0ba287c96c79708bf2321dc0d8c8d7fc0aec35920",
+      "previewCharacters": 55320,
+      "previewSha256": "96e6c1a9f73eb9a3102fcf9ed40660aba61c8396a4f2254e2c40b1ff2cbd3b12"
+    },
+    {
+      "id": "csv/int8/decimal/8193",
+      "count": 8193,
+      "settings": {
+        "format": "csv",
+        "numberBase": "decimal",
+        "elementType": "auto"
+      },
+      "actualElementType": "int8",
+      "fileExtension": ".csv",
+      "mimeType": "text/csv;charset=utf-8",
+      "isBinary": false,
+      "textCharacters": 29893,
+      "bytes": 29893,
+      "textSha256": "27a4421fdb1b49b04e7b736afe9af793144999e75ec5a21931dc9411d9f853cb",
+      "bytesSha256": "27a4421fdb1b49b04e7b736afe9af793144999e75ec5a21931dc9411d9f853cb",
+      "previewCharacters": 29888,
+      "previewSha256": "9aec3cef86315a6be86c023ec514b1098c3b12266ae4693dafcd37897b4cf85f"
+    },
+    {
+      "id": "csv/int8/hex/8193",
+      "count": 8193,
+      "settings": {
+        "format": "csv",
+        "numberBase": "hex",
+        "elementType": "auto"
+      },
+      "actualElementType": "int8",
+      "fileExtension": ".csv",
+      "mimeType": "text/csv;charset=utf-8",
+      "isBinary": false,
+      "textCharacters": 45062,
+      "bytes": 45062,
+      "textSha256": "482ec5f4f6007a90e610fb912bdadc05d336617b4562a04d3686048baff08e2b",
+      "bytesSha256": "482ec5f4f6007a90e610fb912bdadc05d336617b4562a04d3686048baff08e2b",
+      "previewCharacters": 45056,
+      "previewSha256": "a123aa0baf894d42774a75ab9f77d23dd777cabfc3826e5f70c8e1a0ec16f09f"
+    },
+    {
+      "id": "turbo/int8/decimal/8193",
+      "count": 8193,
+      "settings": {
+        "format": "turbo",
+        "numberBase": "decimal",
+        "elementType": "auto"
+      },
+      "actualElementType": "int8",
+      "fileExtension": ".asm",
+      "mimeType": "text/plain;charset=utf-8",
+      "isBinary": false,
+      "textCharacters": 42062,
+      "bytes": 42062,
+      "textSha256": "3b76c240a2f0b44b8030f8f16de4da0b9c818ba1bb76ff693a1e67910bc9a0b4",
+      "bytesSha256": "3b76c240a2f0b44b8030f8f16de4da0b9c818ba1bb76ff693a1e67910bc9a0b4",
+      "previewCharacters": 42048,
+      "previewSha256": "39e55bc549ce1633f3820b6c2cac2cf846b81e0c877d18ba229aa2c97cb25773"
+    },
+    {
+      "id": "turbo/int8/hex/8193",
+      "count": 8193,
+      "settings": {
+        "format": "turbo",
+        "numberBase": "hex",
+        "elementType": "auto"
+      },
+      "actualElementType": "int8",
+      "fileExtension": ".asm",
+      "mimeType": "text/plain;charset=utf-8",
+      "isBinary": false,
+      "textCharacters": 45582,
+      "bytes": 45582,
+      "textSha256": "37a00f0c4640e30f447ca128d4e0afa0f9f3df0c597338ec4f1c01048ff26c7e",
+      "bytesSha256": "37a00f0c4640e30f447ca128d4e0afa0f9f3df0c597338ec4f1c01048ff26c7e",
+      "previewCharacters": 45568,
+      "previewSha256": "8f4a9c3e4c0f3b0fe0e348e983fefb78497a56c89d2b267da63be6fe29e6eb61"
+    },
+    {
+      "id": "acme/int8/decimal/8193",
+      "count": 8193,
+      "settings": {
+        "format": "acme",
+        "numberBase": "decimal",
+        "elementType": "auto"
+      },
+      "actualElementType": "int8",
+      "fileExtension": ".asm",
+      "mimeType": "text/plain;charset=utf-8",
+      "isBinary": false,
+      "textCharacters": 42062,
+      "bytes": 42062,
+      "textSha256": "723402805966c7bf4494a9b1c67034600d72b0bfbc0988a7c859fd127ac7d034",
+      "bytesSha256": "723402805966c7bf4494a9b1c67034600d72b0bfbc0988a7c859fd127ac7d034",
+      "previewCharacters": 42048,
+      "previewSha256": "586997ce7ecc91a4f1fca615b3ca9a8b7eed87ecc549d5de742a6578a1be9bc5"
+    },
+    {
+      "id": "acme/int8/hex/8193",
+      "count": 8193,
+      "settings": {
+        "format": "acme",
+        "numberBase": "hex",
+        "elementType": "auto"
+      },
+      "actualElementType": "int8",
+      "fileExtension": ".asm",
+      "mimeType": "text/plain;charset=utf-8",
+      "isBinary": false,
+      "textCharacters": 45582,
+      "bytes": 45582,
+      "textSha256": "890857477e2bbf6885504d2ed75e9c996bc0d23d0ab0ae419afc28f86944a268",
+      "bytesSha256": "890857477e2bbf6885504d2ed75e9c996bc0d23d0ab0ae419afc28f86944a268",
+      "previewCharacters": 45568,
+      "previewSha256": "323466fdf2b04d663f3ccf5275ec8dae914cc0b709bc984c5b16f57229eb2dd0"
+    },
+    {
+      "id": "dasm/int8/decimal/8193",
+      "count": 8193,
+      "settings": {
+        "format": "dasm",
+        "numberBase": "decimal",
+        "elementType": "auto"
+      },
+      "actualElementType": "int8",
+      "fileExtension": ".asm",
+      "mimeType": "text/plain;charset=utf-8",
+      "isBinary": false,
+      "textCharacters": 41549,
+      "bytes": 41549,
+      "textSha256": "853f60c8aca73a66a7fdf1dbf698ec7400f1feb9648093710ab5b0e0e8790c0b",
+      "bytesSha256": "853f60c8aca73a66a7fdf1dbf698ec7400f1feb9648093710ab5b0e0e8790c0b",
+      "previewCharacters": 41536,
+      "previewSha256": "586637ca087647751cdfc9cca4b856fa70952fc006aae2cb7bb2e5d4118b9de8"
+    },
+    {
+      "id": "dasm/int8/hex/8193",
+      "count": 8193,
+      "settings": {
+        "format": "dasm",
+        "numberBase": "hex",
+        "elementType": "auto"
+      },
+      "actualElementType": "int8",
+      "fileExtension": ".asm",
+      "mimeType": "text/plain;charset=utf-8",
+      "isBinary": false,
+      "textCharacters": 45069,
+      "bytes": 45069,
+      "textSha256": "a50c1238a3dfd52e7271c30eef0adaf1bdf32719836065cd61fffa20aef412b8",
+      "bytesSha256": "a50c1238a3dfd52e7271c30eef0adaf1bdf32719836065cd61fffa20aef412b8",
+      "previewCharacters": 45056,
+      "previewSha256": "d1ae5f42c672884a559a8602e9f8e98c06ac28cc3b25f9f0227f631e8c710a61"
+    },
+    {
+      "id": "masm/int8/decimal/8193",
+      "count": 8193,
+      "settings": {
+        "format": "masm",
+        "numberBase": "decimal",
+        "elementType": "auto"
+      },
+      "actualElementType": "int8",
+      "fileExtension": ".asm",
+      "mimeType": "text/plain;charset=utf-8",
+      "isBinary": false,
+      "textCharacters": 40523,
+      "bytes": 40523,
+      "textSha256": "b3b6467153246d3e97dafe44ff9020c9bbc07c376b7aff5d6854883a10bf8dc9",
+      "bytesSha256": "b3b6467153246d3e97dafe44ff9020c9bbc07c376b7aff5d6854883a10bf8dc9",
+      "previewCharacters": 40512,
+      "previewSha256": "74cf0d458bdd6bd7986286a26f4d4e62b3adf7fadb4e3f90a1ec822205b8dfc8"
+    },
+    {
+      "id": "masm/int8/hex/8193",
+      "count": 8193,
+      "settings": {
+        "format": "masm",
+        "numberBase": "hex",
+        "elementType": "auto"
+      },
+      "actualElementType": "int8",
+      "fileExtension": ".asm",
+      "mimeType": "text/plain;charset=utf-8",
+      "isBinary": false,
+      "textCharacters": 47115,
+      "bytes": 47115,
+      "textSha256": "ddfa6da8c6c4892265be9899445a35931e3686b9ffcce0ca7d7eb8d475791060",
+      "bytesSha256": "ddfa6da8c6c4892265be9899445a35931e3686b9ffcce0ca7d7eb8d475791060",
+      "previewCharacters": 47104,
+      "previewSha256": "d3619aa041a8d0531e4c70081f4018919aac171fb20e4e3645de6e581bd878e4"
+    },
+    {
+      "id": "c/int8/decimal/8193",
+      "count": 8193,
+      "settings": {
+        "format": "c",
+        "numberBase": "decimal",
+        "elementType": "auto"
+      },
+      "actualElementType": "int8",
+      "fileExtension": ".c",
+      "mimeType": "text/plain;charset=utf-8",
+      "isBinary": false,
+      "textCharacters": 40197,
+      "bytes": 40197,
+      "textSha256": "fb55fa71e35b3a763ccb2f4b352d60ec8ef0c3245516c804d11293cc17ac72ba",
+      "bytesSha256": "fb55fa71e35b3a763ccb2f4b352d60ec8ef0c3245516c804d11293cc17ac72ba",
+      "previewCharacters": 40187,
+      "previewSha256": "b847f083a1311e09d09c71df6f8094894df263e43b86f9dfbf3a311abbc1193c"
+    },
+    {
+      "id": "c/int8/hex/8193",
+      "count": 8193,
+      "settings": {
+        "format": "c",
+        "numberBase": "hex",
+        "elementType": "auto"
+      },
+      "actualElementType": "int8",
+      "fileExtension": ".c",
+      "mimeType": "text/plain;charset=utf-8",
+      "isBinary": false,
+      "textCharacters": 55366,
+      "bytes": 55366,
+      "textSha256": "f364fe36bbb566f915c44cd9ac9170874eb5fbf5ec57c1a0ab24c6837dcb89e4",
+      "bytesSha256": "f364fe36bbb566f915c44cd9ac9170874eb5fbf5ec57c1a0ab24c6837dcb89e4",
+      "previewCharacters": 55355,
+      "previewSha256": "3dc9d4c434df62594fbea2e99c00e35a2e8348c2cf78cdbbd41b11f968b2b15a"
+    },
+    {
+      "id": "java/int8/decimal/8193",
+      "count": 8193,
+      "settings": {
+        "format": "java",
+        "numberBase": "decimal",
+        "elementType": "auto"
+      },
+      "actualElementType": "int8",
+      "fileExtension": ".java",
+      "mimeType": "text/plain;charset=utf-8",
+      "isBinary": false,
+      "textCharacters": 30475,
+      "bytes": 30475,
+      "textSha256": "4b05c119d0fb55d2f68ace46773cf9998d2654ef353034fa0f0923bc1d72bbca",
+      "bytesSha256": "4b05c119d0fb55d2f68ace46773cf9998d2654ef353034fa0f0923bc1d72bbca",
+      "previewCharacters": 30459,
+      "previewSha256": "523a3dfcf692e4c461947e40790a22f95762d624003be0ee43fe8c3c1ec81d80"
+    },
+    {
+      "id": "java/int8/hex/8193",
+      "count": 8193,
+      "settings": {
+        "format": "java",
+        "numberBase": "hex",
+        "elementType": "auto"
+      },
+      "actualElementType": "int8",
+      "fileExtension": ".java",
+      "mimeType": "text/plain;charset=utf-8",
+      "isBinary": false,
+      "textCharacters": 29258,
+      "bytes": 29258,
+      "textSha256": "e385b0af22449f67c8bba50a77d8da25f9ebe9f060d93820d61555b676a9b760",
+      "bytesSha256": "e385b0af22449f67c8bba50a77d8da25f9ebe9f060d93820d61555b676a9b760",
+      "previewCharacters": 29243,
+      "previewSha256": "7b94b206de580b378f17f9baa27af7c4725c7449e93c3a4cda01095cba749bbf"
+    },
+    {
+      "id": "javascript/int8/decimal/8193",
+      "count": 8193,
+      "settings": {
+        "format": "javascript",
+        "numberBase": "decimal",
+        "elementType": "auto"
+      },
+      "actualElementType": "int8",
+      "fileExtension": ".js",
+      "mimeType": "text/javascript;charset=utf-8",
+      "isBinary": false,
+      "textCharacters": 40160,
+      "bytes": 40160,
+      "textSha256": "0b56390f6de50491e0e14d50dc5d981186e2bd90b6a27f0cf858abfa40a585f7",
+      "bytesSha256": "0b56390f6de50491e0e14d50dc5d981186e2bd90b6a27f0cf858abfa40a585f7",
+      "previewCharacters": 40150,
+      "previewSha256": "b660f6b14dcbfd6c8ac6150f9c82a49fae907d8a26bc12bb531c8632850937c8"
+    },
+    {
+      "id": "javascript/int8/hex/8193",
+      "count": 8193,
+      "settings": {
+        "format": "javascript",
+        "numberBase": "hex",
+        "elementType": "auto"
+      },
+      "actualElementType": "int8",
+      "fileExtension": ".js",
+      "mimeType": "text/javascript;charset=utf-8",
+      "isBinary": false,
+      "textCharacters": 55329,
+      "bytes": 55329,
+      "textSha256": "dc4db7d3d159fb13942430ac8bc42430acfdd719ae7ce3712b2737eae3662133",
+      "bytesSha256": "dc4db7d3d159fb13942430ac8bc42430acfdd719ae7ce3712b2737eae3662133",
+      "previewCharacters": 55318,
+      "previewSha256": "84b2d728ddef82061d82246f8b6dcc5c0b2ec7ecaff0fb6004990bc772637ab0"
+    },
+    {
+      "id": "binary/int8/decimal/8193",
+      "count": 8193,
+      "settings": {
+        "format": "binary",
+        "numberBase": "decimal",
+        "elementType": "auto"
+      },
+      "actualElementType": "int8",
+      "fileExtension": ".bin",
+      "mimeType": "application/octet-stream",
+      "isBinary": true,
+      "textCharacters": 1043,
+      "bytes": 8193,
+      "textSha256": "1330ba3dfd7ad2ccfdb28def3bbd8460f34e7ddbdcf58890245860dbed496716",
+      "bytesSha256": "26b6de4c0a8c63bf7dedf21e25dee8810521a9c049259921639ce6bfc6be513f",
+      "previewCharacters": 1043,
+      "previewSha256": "48097892080dc83758cb37cec996dbb9c3f87873379e6ace38d16fbd06d32c0b"
+    },
+    {
+      "id": "binary/int8/hex/8193",
+      "count": 8193,
+      "settings": {
+        "format": "binary",
+        "numberBase": "hex",
+        "elementType": "auto"
+      },
+      "actualElementType": "int8",
+      "fileExtension": ".bin",
+      "mimeType": "application/octet-stream",
+      "isBinary": true,
+      "textCharacters": 1043,
+      "bytes": 8193,
+      "textSha256": "1330ba3dfd7ad2ccfdb28def3bbd8460f34e7ddbdcf58890245860dbed496716",
+      "bytesSha256": "26b6de4c0a8c63bf7dedf21e25dee8810521a9c049259921639ce6bfc6be513f",
+      "previewCharacters": 1043,
+      "previewSha256": "48097892080dc83758cb37cec996dbb9c3f87873379e6ace38d16fbd06d32c0b"
+    },
+    {
+      "id": "java/int32/decimal/4097",
+      "count": 4097,
+      "settings": {
+        "format": "java",
+        "numberBase": "decimal",
+        "elementType": "int32"
+      },
+      "actualElementType": "int32",
+      "fileExtension": ".java",
+      "mimeType": "text/plain;charset=utf-8",
+      "isBinary": false,
+      "textCharacters": 45466,
+      "bytes": 45466,
+      "textSha256": "74611c73f5f8584bf27674af5dd01643402895f4a81c32ab7b2d0bccc2e08625",
+      "bytesSha256": "74611c73f5f8584bf27674af5dd01643402895f4a81c32ab7b2d0bccc2e08625",
+      "previewCharacters": 45466,
+      "previewSha256": "74611c73f5f8584bf27674af5dd01643402895f4a81c32ab7b2d0bccc2e08625"
+    },
+    {
+      "id": "c/int32/decimal/8193",
+      "count": 8193,
+      "settings": {
+        "format": "c",
+        "numberBase": "decimal",
+        "elementType": "int32"
+      },
+      "actualElementType": "int32",
+      "fileExtension": ".c",
+      "mimeType": "text/plain;charset=utf-8",
+      "isBinary": false,
+      "textCharacters": 100262,
+      "bytes": 100262,
+      "textSha256": "7689deef93040574be2182576a2c95de7474b811d24eb2fc95e907c20ab44059",
+      "bytesSha256": "7689deef93040574be2182576a2c95de7474b811d24eb2fc95e907c20ab44059",
+      "previewCharacters": 100245,
+      "previewSha256": "f469cbc941df67bdf085549dbae7c9806e0ab481320422246ee7f867d27a41a7"
+    },
+    {
+      "id": "c/uint16/decimal/8193",
+      "count": 8193,
+      "settings": {
+        "format": "c",
+        "numberBase": "decimal",
+        "elementType": "uint16"
+      },
+      "actualElementType": "uint16",
+      "fileExtension": ".c",
+      "mimeType": "text/plain;charset=utf-8",
+      "isBinary": false,
+      "textCharacters": 57968,
+      "bytes": 57968,
+      "textSha256": "69b6755bdd2ca9447313bf42b6cfb17a1fbbdec27db4b65e420c979a74578f46",
+      "bytesSha256": "69b6755bdd2ca9447313bf42b6cfb17a1fbbdec27db4b65e420c979a74578f46",
+      "previewCharacters": 57958,
+      "previewSha256": "fbb1612669e96524b7f01701f8557b3713db0762a97b73429f06ab51ef43d8cd"
+    },
+    {
+      "id": "java/int32/hex/4097",
+      "count": 4097,
+      "settings": {
+        "format": "java",
+        "numberBase": "hex",
+        "elementType": "int32"
+      },
+      "actualElementType": "int32",
+      "fileExtension": ".java",
+      "mimeType": "text/plain;charset=utf-8",
+      "isBinary": false,
+      "textCharacters": 39415,
+      "bytes": 39415,
+      "textSha256": "15ad205a3bb2b8047c7efa0e7a99b4b258084bd59727e88ff535da7493e1403d",
+      "bytesSha256": "15ad205a3bb2b8047c7efa0e7a99b4b258084bd59727e88ff535da7493e1403d",
+      "previewCharacters": 39415,
+      "previewSha256": "15ad205a3bb2b8047c7efa0e7a99b4b258084bd59727e88ff535da7493e1403d"
+    },
+    {
+      "id": "c/int32/hex/8193",
+      "count": 8193,
+      "settings": {
+        "format": "c",
+        "numberBase": "hex",
+        "elementType": "int32"
+      },
+      "actualElementType": "int32",
+      "fileExtension": ".c",
+      "mimeType": "text/plain;charset=utf-8",
+      "isBinary": false,
+      "textCharacters": 108620,
+      "bytes": 108620,
+      "textSha256": "ba93e13eab19645062bb5618e81b49a9e2dbf997f6b2b93370b80f4a798ff674",
+      "bytesSha256": "ba93e13eab19645062bb5618e81b49a9e2dbf997f6b2b93370b80f4a798ff674",
+      "previewCharacters": 108602,
+      "previewSha256": "2ff0bdc8a193072aa093c2397cc8e0ab65ab705149aa16cf801fbaa1ffff7b28"
+    },
+    {
+      "id": "c/uint16/hex/8193",
+      "count": 8193,
+      "settings": {
+        "format": "c",
+        "numberBase": "hex",
+        "elementType": "uint16"
+      },
+      "actualElementType": "uint16",
+      "fileExtension": ".c",
+      "mimeType": "text/plain;charset=utf-8",
+      "isBinary": false,
+      "textCharacters": 67657,
+      "bytes": 67657,
+      "textSha256": "05d2fa2f2072bb903b8379c4a45f456dbb685045b0afcbbb6b554d48a4532a17",
+      "bytesSha256": "05d2fa2f2072bb903b8379c4a45f456dbb685045b0afcbbb6b554d48a4532a17",
+      "previewCharacters": 67645,
+      "previewSha256": "cc391149d90209134810866843c572c52c307c1a19ba6f51073a87736209786f"
+    }
+  ]
+}

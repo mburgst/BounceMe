@@ -1,0 +1,303 @@
+{
+  "date": "2026-11-12",
+  "scope": "Compile and execute C/C++ exports and execute JavaScript exports; compare every value with independent boundary fixtures.",
+  "status": "passed",
+  "compilerVersions": {
+    "c": "gcc (Debian 14.2.0-19) 14.2.0",
+    "cpp": "g++ (Debian 14.2.0-19) 14.2.0"
+  },
+  "compilerFlags": [
+    "-pedantic",
+    "-Wall",
+    "-Wextra",
+    "-Werror"
+  ],
+  "cases": [
+    {
+      "language": "c",
+      "standard": "c99",
+      "elementType": "uint8",
+      "numberBase": "decimal",
+      "count": 6,
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "language": "cpp",
+      "standard": "c++11",
+      "elementType": "uint8",
+      "numberBase": "decimal",
+      "count": 6,
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "language": "javascript",
+      "elementType": "uint8",
+      "numberBase": "decimal",
+      "count": 6,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "language": "c",
+      "standard": "c99",
+      "elementType": "uint8",
+      "numberBase": "hex",
+      "count": 6,
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "language": "cpp",
+      "standard": "c++11",
+      "elementType": "uint8",
+      "numberBase": "hex",
+      "count": 6,
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "language": "javascript",
+      "elementType": "uint8",
+      "numberBase": "hex",
+      "count": 6,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "language": "c",
+      "standard": "c99",
+      "elementType": "int8",
+      "numberBase": "decimal",
+      "count": 7,
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "language": "cpp",
+      "standard": "c++11",
+      "elementType": "int8",
+      "numberBase": "decimal",
+      "count": 7,
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "language": "javascript",
+      "elementType": "int8",
+      "numberBase": "decimal",
+      "count": 7,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "language": "c",
+      "standard": "c99",
+      "elementType": "int8",
+      "numberBase": "hex",
+      "count": 7,
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "language": "cpp",
+      "standard": "c++11",
+      "elementType": "int8",
+      "numberBase": "hex",
+      "count": 7,
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "language": "javascript",
+      "elementType": "int8",
+      "numberBase": "hex",
+      "count": 7,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "language": "c",
+      "standard": "c99",
+      "elementType": "uint16",
+      "numberBase": "decimal",
+      "count": 8,
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "language": "cpp",
+      "standard": "c++11",
+      "elementType": "uint16",
+      "numberBase": "decimal",
+      "count": 8,
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "language": "javascript",
+      "elementType": "uint16",
+      "numberBase": "decimal",
+      "count": 8,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "language": "c",
+      "standard": "c99",
+      "elementType": "uint16",
+      "numberBase": "hex",
+      "count": 8,
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "language": "cpp",
+      "standard": "c++11",
+      "elementType": "uint16",
+      "numberBase": "hex",
+      "count": 8,
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "language": "javascript",
+      "elementType": "uint16",
+      "numberBase": "hex",
+      "count": 8,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "language": "c",
+      "standard": "c99",
+      "elementType": "int16",
+      "numberBase": "decimal",
+      "count": 11,
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "language": "cpp",
+      "standard": "c++11",
+      "elementType": "int16",
+      "numberBase": "decimal",
+      "count": 11,
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "language": "javascript",
+      "elementType": "int16",
+      "numberBase": "decimal",
+      "count": 11,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "language": "c",
+      "standard": "c99",
+      "elementType": "int16",
+      "numberBase": "hex",
+      "count": 11,
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "language": "cpp",
+      "standard": "c++11",
+      "elementType": "int16",
+      "numberBase": "hex",
+      "count": 11,
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "language": "javascript",
+      "elementType": "int16",
+      "numberBase": "hex",
+      "count": 11,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "language": "c",
+      "standard": "c99",
+      "elementType": "int32",
+      "numberBase": "decimal",
+      "count": 13,
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "language": "cpp",
+      "standard": "c++11",
+      "elementType": "int32",
+      "numberBase": "decimal",
+      "count": 13,
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "language": "javascript",
+      "elementType": "int32",
+      "numberBase": "decimal",
+      "count": 13,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "language": "c",
+      "standard": "c99",
+      "elementType": "int32",
+      "numberBase": "hex",
+      "count": 13,
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "language": "cpp",
+      "standard": "c++11",
+      "elementType": "int32",
+      "numberBase": "hex",
+      "count": 13,
+      "compiled": true,
+      "executed": true,
+      "passed": true
+    },
+    {
+      "language": "javascript",
+      "elementType": "int32",
+      "numberBase": "hex",
+      "count": 13,
+      "executed": true,
+      "passed": true
+    }
+  ],
+  "limits": [
+    "C/C++ compilation uses the host compilers and architecture, not every cross-compiler or target ABI.",
+    "The cases cover boundary values for all five element types in both number bases, not maximum table lengths.",
+    "No assembler or Java compiler is invoked by this audit.",
+    "GCC-compatible C and C++ compilers are optional verification dependencies, not application or npm test dependencies."
+  ]
+}

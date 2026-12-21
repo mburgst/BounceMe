@@ -1,0 +1,208 @@
+# Changelog
+
+## 2.0.8 — November 12, 2026
+
+### Noise-field correction
+
+- Keep the noise settings mounted while focus remains inside their group. When noise is disabled, correcting the first valid digit of a seed or amount no longer removes the field before the user can finish typing.
+- Preserve the group during child-to-child focus changes. Valid disabled settings hide after focus leaves; invalid fields remain available. Correcting a value never enables noise automatically.
+
+### Equivalent sampled cycles
+
+- Canonicalize valid cycle counts modulo the table length in the shared generation identity. Equivalent counts retain ready or in-flight work and successful clipboard feedback without changing the entered text.
+- Reuse the same generation arrays for direct engine callers and subsequent export changes. At 999999 samples, a successful reuse avoids another 15,999,984-byte generation payload.
+- Continue validating the original settings before cache lookup. Invalid cycles still fail even when their remainder matches a valid cached result. Changing the sample count or a non-equivalent cycle count recalculates normally.
+- Leave numerical formulas, binary64 phase semantics, amplitude rules and seeded-noise sequencing unchanged.
+
+### Large text export work
+
+- Encode large source files in groups of at most 64 Ki characters into one exact-size final UTF-8 buffer. Defer joining the complete source string until a direct caller requests it, while preserving writable/enumerable text and its independence from later input/byte mutation or byte detachment.
+- Format limited source previews without allocating encoded preview bytes that would immediately be discarded. Small exports retain the eager path; binary encoding, source syntax and worker payloads are unchanged.
+- Preserve all complete outputs against the immutable 2.0.7 baseline. The maximum tested Kick/hex file remains 12,750,012 bytes; its 104,471-character preview no longer creates a separate 104,471-byte encoding.
+- Add 15 regression tests, 26 captured export compatibility cases and documented independent comparisons. No dependencies were added. Local timing samples vary; no general speedup or fixed heap reduction is claimed.
+
+See [VERIFICATION.md](VERIFICATION.md) for the 196-test run, 14 real-browser checks, before/after evidence and measurement limits.
+
+## 2.0.7 — November 12, 2026
+
+### Zero-amplitude rounding
+
+- A provably zero-amplitude sample with symmetric raw bounds now contributes its exact, unrounded output midpoint to mixing. With one sample in −100…100, Full sine at phase 17 and 0% amplitude mixed with Square at 9% now rounds the exact result 4.5 to 4 instead of 5.
+- Cover zero first/last envelope endpoints, completely zero envelopes and a single sample with a zero start amplitude. Zero amplitude also removes the raw noise contribution. Qualification uses endpoint settings rather than an interpolated floating-point value that might underflow to zero.
+- Preserve asymmetric natural-zero mapping and the existing scope for nonzero-amplitude noisy or noneligible samples. Partial envelopes retain their original noise sequence.
+
+### Avoid unused calculation work
+
+- Fully muted patterns calculate their natural-zero mapping once and skip per-sample phase, raw-formula and private-noise work. Validate settings before this shortcut and retain unrounded values for mixing. A 540-case comparison against 2.0.6 across all 45 patterns preserves all 555,120 compared array entries.
+- Canonicalize ineffective noise only after raw settings validation. Edits that keep noise disabled or keep its amount at exactly zero preserve the complete App result without a new calculation/export request. Toggling noise at 0% and changing an inactive seed qualify; enabling or disabling nonzero noise recalculates. Entered values remain available when noise becomes active.
+- At 999999 samples, each of the three reproduced zero-effect edits previously retransferred four unchanged arrays containing 15,999,984 bytes. The App now sends no new request for those edits. Direct engine callers retain the same generation and omit it from the next transport reply.
+- Keep active nonzero noise, active seed changes, waveform changes, invalid-input handling and worker Retry/Reset behavior distinct. No broader setting canonicalization was added.
+
+### Accessible units
+
+- Percentage fields and sliders share an explicit accessible `Unit: percent.` description without changing their visible labels or accessible names.
+- Clarify the Reroll tooltip and calculation guide to reflect when a seed affects the output.
+
+See [VERIFICATION.md](VERIFICATION.md) for the 181-test run, numerical qualification, independent review, browser evidence and timing scope.
+
+## 2.0.6 — November 12, 2026
+
+### Phase-boundary correctness
+
+- Preserve the side of a waveform transition when negative normalization or sampled phase addition would otherwise round onto or across it. With four samples and bounds 0…255, Square at phase −1e−14 now gives `0,255,255,0`; Sawtooth at phase 44.99999999999999 gives `255,127,255,127`.
+- Check candidates near the existing 32 branch/harmonic axes with exact integer fractions. The phase setting is the stored binary64 Number, combined with the exact rational sample position. Ordinary off-axis calculations are unchanged. The correction cache is capped at 32 entries per pattern, including repeated-axis aliases.
+- Apply the negative-normalization correction to direct formula evaluation as well as the generator. Keep the historical raw capture unchanged and explicitly verify its single corrected Square value at `−Number.MIN_VALUE`; the other 7,379 values retain their existing tolerance checks. All 181 generation-reference hashes remain unchanged.
+- Document the numerical contract: phase `−0.1` with 1800 samples and one cycle remains just before zero at index 1 because the stored binary Number is slightly below exact `−1/10`. This is separate from canonical-decimal percentage scaling and does not introduce arbitrary-precision waveform arithmetic.
+
+### Phase-slider editing
+
+- Remove decimal display artifacts after keyboard wrapping. ArrowRight from `179.9`, `180.1` and `359.9` now gives `0.4`, `0.6` and `0.4` respectively.
+- Preserve typed text before slider interaction and retain the side of nonzero boundary and subnormal values. Regression tests exercise handlers compiled from the actual Svelte component.
+
+### Canvas redraws
+
+- Set each Canvas backing dimension only when its pixel size changes. Keep explicit clearing and restore the grid's line cap and join so drawing state does not leak across redraws.
+- Four data-only redraws at unchanged dimensions now require zero additional dimension writes instead of eight. Recording-canvas tests compare effective drawing commands/state with the previous reset-on-every-draw behavior, including empty, compact, resize and DPR transitions. This is an avoided-reset count, not an FPS or total-memory benchmark.
+
+See [VERIFICATION.md](VERIFICATION.md) for the automated results, independent numerical review, diagnostic timing cost and real-browser checks.
+
+## 2.0.5 — November 12, 2026
+
+### Amplitude scaling and mixed rounding
+
+- Corrected floating-point scaling errors at qualified exact waveform values. Square with one sample, bounds 0…100 and amplitude 9% now rounds 54.5 to 54; 15% rounds 57.5 to 58. At bounds 0…1000, 0.3% rounds 501.5 to 502.
+- Preserve canonical-decimal percentage fractions through linear amplitude interpolation and final mixing. Both samples must qualify for exact mixed rounding. Pattern previews remain independently rounded and are not averaged to form the final output.
+- Qualify values by pattern identity and exact normalized phase, rather than by a floating raw value merely equalling 1. Square qualifies throughout its cycle; Low/High sine at phases 0 and 90; seven other unit-bound patterns at phases 0, 45, 90 and 135. Nonzero noise and noneligible samples retain the existing floating path.
+- A near-half check selects candidates for exact evaluation. Integer numerator/remainder comparisons decide the result; no epsilon snaps values to a tie. Canonical numeric settings remain the API contract, without claiming preservation of arbitrary original decimal text.
+
+### Quick export changes
+
+- Allow work for unchanged numerical settings to finish during the existing 120 ms debounce after an export-only edit. A timely completion retains the worker and generation cache for the latest export.
+- Keep the original deadline: work still running when the next request starts is cancelled. Numerical changes and invalid input cancel immediately. Late success/error responses cannot restore obsolete exports, and unmount still destroys the worker.
+- Added integration coverage that compiles the actual App script and exercises its real Svelte effects and lifecycle with controlled worker responses and debounce timers. The development observation fixture records native worker events without changing their timing.
+
+### English labels
+
+- Single-value charts, copy feedback, source previews and binary metadata now use the correct singular forms: **1 value**, **1 element** and **1 byte**. Exported numeric data is unaffected by this wording correction.
+
+See [VERIFICATION.md](VERIFICATION.md) for current test results, numerical scope and the distinction between deterministic scheduling tests and browser observations.
+
+## 2.0.4 — November 12, 2026
+
+### Calculation efficiency
+
+- Equal minimum and maximum values fill the four independent output arrays directly after validation. Delta output retains the first absolute value and uses zero for subsequent differences.
+- When the cycle count is an exact multiple of the sample count, including zero cycles, the raw pattern is evaluated once at the constant sampled phase. Envelopes and each pattern's independent seeded-noise sequence still apply per sample.
+- All 181 previously captured complete-output hashes remain unchanged. Targeted checks also cover equal bounds, validation, independent arrays, delta output and constant sampled phases with varying envelopes and noise.
+
+### Export text transport
+
+- Worker replies omit the duplicate complete export string and transfer the export bytes together with the bounded preview. Long text is decoded from UTF-8 only when Copy or another caller accesses the complete text, and the decoded result is cached.
+- Small text exports reuse their complete preview text. Binary exports reuse the existing bounded hex preview. The public export API and generated file contents are unchanged.
+- In the largest observed example—999999 samples, bounds −999999…999999, Square with 499999 cycles, delta output and hexadecimal Kick Assembler export—the separate complete string containing **12,750,012 characters** is removed from the worker message. The **12,750,012 export bytes** and preview containing **104,471 characters** remain. These figures describe payload sizes; total heap usage and timing were not measured.
+
+### Calculation and export recovery
+
+- Worker startup, runtime and response-reading failures have a distinct error type and offer **Retry calculation** when the current inputs are valid.
+- Reset can restart a failed worker calculation even when the settings already equal their defaults.
+- Malformed response IDs such as `NaN`, infinity, zero or fractions now report a retryable error instead of leaving a calculation pending indefinitely. Valid older response IDs are still ignored.
+- Ordinary export validation failures preserve matching generation caches on both sides of the worker connection. Switching an unsuitable element type back to Automatic or another valid type reuses the cached arrays, avoiding a repeated transfer of four arrays (**15,999,984 bytes** at 999999 samples).
+- This extends the successful export-only reuse introduced in 2.0.1 to recovery after a failed export. Copy and Download remain disabled until a matching export succeeds.
+
+See [VERIFICATION.md](VERIFICATION.md) for the current test totals, browser results and verification limits.
+
+## 2.0.3 — November 12, 2026
+
+### Exact input validation
+
+- Whole-number fields now validate the original decimal text before conversion to `Number`. Inputs such as `1.0000000000000001` cannot silently round to an accepted integer.
+- Arrow-key editing applies the same whole-number check and leaves invalid text untouched.
+- Nonzero decimal inputs that completely underflow, such as `1e-400`, are rejected instead of becoming zero. Genuine zero, supported subnormal values, equivalent whole values such as `256.0` and `2.56e2`, and valid fractional phase inputs remain supported.
+
+### Generator memory use
+
+- Replaced two full-length `Float64Array` working buffers with sample-by-sample evaluation. At the maximum 999999 samples, this removes **15,999,984 bytes** of temporary array allocation. This describes the removed arrays, not a measured reduction in total heap usage or a timing speedup.
+- The four output arrays remain compatible with 2.0.2. Hashes captured before the refactor match across 181 deterministic scenarios covering all patterns, noise, mixing, delta output and the maximum sample count.
+- These compatibility fixtures verify preservation of previous output; independent mathematical references remain a separate check.
+
+### Preview and export consistency
+
+- Numerical setting changes immediately clear outdated waveforms, statistics and pattern thumbnails.
+- Export-only changes preserve a waveform that matches the numerical settings while clearing the old source text, element type, byte count and file extension.
+- A valid matching waveform can remain visible after an unsuitable export type is selected. Copy and Download stay disabled until a matching export succeeds.
+
+### Additional export verification
+
+- Added the optional `verification/native-export-audit.mjs` audit and its recorded results. All 20 C/C++ compilation and execution cases and 10 JavaScript execution cases passed, comparing every value across the five element types and both number bases.
+- The audit uses installed GCC-compatible compilers with strict warning flags, cleans up its temporary files and is separate from `npm test`. Compiler paths can be set with `BOUNCEME_CC` and `BOUNCEME_CXX`.
+- Exporter implementations are unchanged in this release. The 16 Java compilation and execution cases remain evidence from 2.0.2; they were not rerun or counted as new compiler checks.
+
+See [VERIFICATION.md](VERIFICATION.md) for the current test totals, browser results and verification limits.
+
+## 2.0.2 — November 12, 2026
+
+### Harmonic precision
+
+- Extended exact-axis handling to zero-offset sine and cosine harmonics in composite patterns. For four samples in the range 0…253, Rising Waves now produces `126,0,126,253`; Dense function and Splash both produce `126,126,126,126`.
+- Axis detection uses exact remainders in the original phase coordinate. Immediately neighboring representable phases retain the original trigonometric expressions and operation order. There is no global rounding epsilon, and the shifted Blunted peak formula remains unchanged.
+
+### Large Java exports
+
+- Corrected Java exports that previously generated `code too large` compiler errors for sufficiently long literal-array initializers.
+- Up to 4096 values retain the existing `int[]` literal format. Larger exports allocate the array and populate it in an initializer block from string chunks containing at most 512 integers each, supporting the application's maximum 999999 values.
+- Decimal and hexadecimal output use the matching `Integer.parseInt` radix and preserve signed integer values. The snippet can be used inside a method or as a field followed by an instance initializer.
+- Large Java tables incur a one-time parsing step when initialized. This keeps the generated initializer compact while respecting the JVM's method and constant-string limits; see the [Java Virtual Machine Specification](https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-4.html).
+
+### Feedback and memory use
+
+- User actions have their own identity. A delayed clipboard result cannot replace feedback from a later download or reset, even when the numerical settings have not changed.
+- Downloads use `Blob`'s immutable snapshot directly for an ordinary local `ArrayBuffer` view, avoiding one preliminary copy of the complete exported byte array. Shared or foreign backing stores retain a defensive copy.
+- Plot caches release their old source arrays when the preview is cleared, including while a plot is hidden or has not yet been sized.
+- The waveform transport reuse introduced in 2.0.1 remains in place; it is separate from this release's download-copy reduction.
+
+### Input controls
+
+- Increased slider interaction areas to 32 pixels while keeping the visible tracks compact.
+- Common table-length buttons now use the parsed numeric value for their selected state, so equivalent input such as `256.0` correctly highlights `256`.
+
+See [VERIFICATION.md](VERIFICATION.md) for the current automated, compiler and browser verification results and their scope.
+
+## 2.0.1 — November 12, 2026
+
+### Calculation correctness
+
+- Full sine now returns exact values at normalized phase 0, 45, 90 and 135. This prevents floating-point residue at an analytic zero crossing from changing ties-to-even rounding. For four samples in the range 0…253, the result is `126,253,126,0`.
+- Immediately neighboring phases retain their original trigonometric evaluation. The correction is confined to Full sine; no global rounding epsilon is applied.
+
+### Calculation and export efficiency
+
+- Export-only changes reuse the generated waveforms and cached extrema. Worker replies omit the four unchanged waveform arrays: **15,999,984 bytes** of redundant array payload at the maximum 999999 samples.
+- Equivalent numeric input, such as `4` and `4.0`, reuses the current result. Switching pattern editor tabs while mixing also avoids unnecessary calculation.
+- Obsolete pending updates are cancelled, and stale responses cannot replace the current result.
+
+### Input and feedback
+
+- Typing and arrow-key editing use the same decimal grammar. Unsupported input such as `0x10` stays invalid when an arrow key is pressed.
+- The phase slider represents phase modulo 180, including negative and multi-cycle inputs. The number field retains the typed value until the slider is operated. Slider keyboard steps are half a phase unit and wrap across the cycle boundary.
+- Late clipboard success or failure feedback cannot overwrite feedback for newer table settings.
+
+### Accessibility and narrow layouts
+
+- Input help and accessibility descriptions are clearer, status updates remain available on narrow screens, and labels have improved contrast.
+- Removed minimum-width overflow. Value metrics use two columns below 400 CSS pixels, and the plot has more space for its vertical-axis labels.
+- Chrome layout checks cover widths of 320, 390, 768 and 840 CSS pixels using a responsive iframe fixture.
+
+### Verification
+
+- **99/99 automated tests passed**; Svelte/TypeScript reports **0 errors and 0 warnings**.
+- Production build and static bundle validation passed.
+- The original formula references remain covered, and a separate deterministic audit passed 1080 additional mathematical scenarios.
+- Real Chrome checks covered corrected sine output, invalid numeric input, phase wrapping, result reuse, a complete 999999-value clipboard export and an exact binary file download.
+
+See [VERIFICATION.md](VERIFICATION.md) for evidence and platform limits. No timing speedup or untested browser support is claimed.
+
+## 2.0.0 — November 12, 2026
+
+- Migrated BounceMe to a static Svelte 5, TypeScript and Vite application with 45 patterns, local worker calculations, mixing, delta output, deterministic noise and ten export formats.
+- Added independent formula reference tests and browser checks for preview, clipboard and downloads.
+- Converted the interface, generated code identifiers, validation messages, tests and documentation to English.

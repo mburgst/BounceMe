@@ -1,0 +1,404 @@
+# Web application verification
+
+Release: **2.0.8**. Report date: **November 12, 2026**. Verified with Node.js 24.22.1, Svelte 5.57.3, Vite 8.3.8 and TypeScript 6.0.3. The build consists of static files; the browser does not require a .NET or WebAssembly runtime. Native compiler results below are historical; no C/C++, Java compiler or assembler audit was rerun for this release.
+
+## Current release: automated checks
+
+| Check | Result |
+| --- | --- |
+| Svelte / TypeScript across the entire project | 0 errors, 0 warnings |
+| Complete Node test run | **196/196 tests passed**, 0 failures, no skipped tests |
+| Mathematical core and harmonic precision | 26 tests: 22 core and 4 harmonic tests |
+| Phase-boundary correctness | 6 tests, including 29,376 independent binary-rational comparisons |
+| Qualified exact scaling, envelopes and mixing | 6 tests, including the independent 1980-table rational oracle |
+| Zero-amplitude midpoint and muted samplers | 6 tests, including 444 exact-rational catalog cases |
+| Streaming generator compatibility | 1 test covering 181 baseline scenarios |
+| Constant-output and constant-phase optimization | 3 tests |
+| Export formats and bounded source encoding | 34 tests, including 26 captured pre-refactor outputs |
+| Browser I/O with controlled mocks | 15 tests |
+| Worker coordination and consistent result/export processing | 22 tests |
+| Equivalent sampled-cycle identity | 4 tests |
+| Worker failure and paired-cache recovery | 10 tests |
+| Raw text input validation | 12 tests |
+| Numeric input and phase-slider behavior | 7 tests |
+| Actual Svelte numeric handlers and accessible unit descriptions | 4 tests |
+| Actual Svelte noise-field focus state and rendered visibility | 4 tests |
+| Actual Canvas drawing script and state | 3 tests |
+| Clipboard and user-action state | 6 tests |
+| Current waveform and export selection | 4 tests |
+| Export text transport and deferred reconstruction | 5 tests |
+| Actual Svelte calculation effects, lifecycle and clipboard state | 18 tests |
+| Production build | Successful |
+| Static bundle | HTML and worker references resolve; no .NET or WASM files |
+
+The core tests include the unchanged capture of **7380 original JavaScript reference values**, **368640 raw range samples**, **360 generator scenarios**, six independently calculated PRNG golden vectors and a calculation with **999999 samples**. Of the raw capture values, **7379 still match** within the existing tolerance. Exactly one named exception corrects Square at `−Number.MIN_VALUE` from historical `+1` to `−1`; the test also pins the original source hash and normalization text. These figures describe coverage within the 22 core tests. The four additional harmonic tests verify exact sine/cosine axes, immediately neighboring representable phases, composite-pattern rounding and preservation of the shifted Blunted peak expression.
+
+The reference values originate from the embedded original STYLE JavaScript. They were generated before the TypeScript port. Trigonometric floating-point values use the documented absolute tolerance of `3e-12`. Bounds and the earlier high-precision numerical results are preserved with provenance notes in `tests/reference`. The 90-digit search for extrema was not rerun for this port; the TypeScript bounds were taken from the verified catalog and sampled again.
+
+The export tests compare fixed reference text and binary bytes, check all type boundaries and execute the generated JavaScript arrays. Java unit tests cover the transition from literal arrays to chunked initializers and the preservation of signed values in both bases. Previous C# checks using external compilers and assemblers are not counted as new compiler runs for the TypeScript port. The real C/C++ checks from 2.0.3 and Java compiler checks from 2.0.2 are retained in the historical sections below.
+
+The streaming generator regression compares **181 deterministic scenarios** against fixtures captured from version 2.0.2 before the refactor. All of those baseline hashes remain unchanged in 2.0.8; no historical fixture was edited. SHA-256 digests cover all four result arrays as explicitly serialized little-endian Int32 values. The scenarios cover all 45 patterns, seeded noise, mixing, delta output and the maximum 999999 samples. They verify bit-for-bit compatibility for that specific matrix, which does not contain every newly corrected scaling or phase-boundary case. They are not an independent mathematical proof. Provenance is recorded in `tests/reference/README.md` and `tests/reference/generator-streaming-reference.json`.
+
+The three constant-calculation tests verify equal bounds, separate output buffers, correctly anchored deltas and validation before optimization. They also check that zero cycles and integer multiples of the sample count reuse only the raw phase calculation: amplitude envelopes and independently seeded noise still vary by sample. All 45 patterns are included in the constant-phase/noise equivalence cases.
+
+The streaming refactor introduced in 2.0.3 continues to avoid two full-length temporary Float64 arrays, eliminating **15,999,984 bytes** of temporary array allocation at 999999 samples. This allocation reduction is separate from worker transfer savings. No measured total-heap reduction or timing-speedup claim is made.
+
+The engine tests retain coverage of the optimization introduced in 2.0.1: generation identity reuse, cached extrema, cancellation and export-only replies that omit unchanged waveform arrays. At 999999 samples, those four Int32 arrays contain **15,999,984 bytes** that do not need to be copied back on a successful export-only update. Version 2.0.4 extends this reuse to recovery from an ordinary calculation/export rejection when the numerical generation remains unchanged. Tests run the actual worker entry point with controlled message delivery and real structured cloning and buffer transfers. They verify that both sides retain the same last-delivered generation, that changed numerical settings require a new complete generation, and that an initial error cannot create a reusable generation. Fatal failures, malformed replies and cancellation of unfinished work still discard the worker and its caches. The recovery saving is an avoided retransmission, not a claim about total heap usage or elapsed time.
+
+The ten recovery tests distinguish typed worker/transport failures from ordinary input and export-range rejections. They cover constructor and `postMessage` exceptions, worker `error` and `messageerror` events, malformed replies, fresh-worker retries with unchanged settings and ignored events from older workers. Response IDs of `NaN`, `Infinity`, a fractional value and zero reject with a retryable error instead of leaving a request pending; only different positive safe-integer IDs are ignored as stale. The browser checks below separately exercise the actual Retry and Reset controls.
+
+The five transport-text tests cover **20 format/base combinations** within one of those tests, plus deferred UTF-8 reconstruction, bounded previews and the maximum-size source export. Worker responses omit the duplicate full source string while transferring the complete byte buffer. Small text exports reuse their complete preview, and binary exports reuse their hexdump. For a large text export, the full string is decoded and cached only when the public `exported.text` property is accessed, such as by Copy; preview display, metadata and Download do not require that decode. The maximum tested Kick Assembler hexadecimal export has **12,750,012 characters** and an **8192-value, 104,471-character preview**. The full bytes and values remain available. The transport behavior introduced in 2.0.4 remains unchanged. Version 2.0.8 also avoids eagerly joining the complete worker-side source and encoding discarded preview bytes, as described below. A full clipboard copy still needs a complete string. These 20 combinations are transport assertions within the 196 Node tests, not new native compiler runs or an additional 20-test suite. No measured heap reduction is claimed.
+
+The current browser I/O tests separately cover `Blob` byte snapshots and avoiding a preliminary full copy of an ordinary local buffer.
+
+User-action tests cover late success and failure feedback, independent action identities and invalidation after a newer action or reset. This closes the case where a reset leaves the numerical settings unchanged but must still clear an earlier action's feedback.
+
+The four result-selection tests cover matching results, canonical mixed-tab selections, export-only changes, numerical edits, rapid reversion, failures and invalid inputs. They verify that only a matching waveform remains visible and that stale source text and export metadata stay unavailable until the complete request succeeds. Graph identity remains intact during export-only updates.
+
+The separate deterministic audit in `verification/core-boundary-audit.mjs` passed **1080 additional scenarios** when rerun for 2.0.8. The numerical generator is unchanged in this release. It covers all 45 patterns with extreme finite and subnormal phase shifts, zero and randomized valid cycle counts, amplitude envelopes, seeded noise, inversion, mixing and exact delta reconstruction. Its recorded result is `verification/core-boundary-audit.json`. This supplemental audit does not prove every possible parameter combination.
+
+## Current release: correcting disabled noise fields
+
+The baseline 2.0.7 interface was reproduced in real Chrome: enable noise, enter seed text `1.0000000000000001`, disable noise, select the seed and begin typing `42`. The first valid digit `4` cleared the error and removed the entire group. The seed field count became zero and browser focus moved to `BODY`, preventing completion of the intended value.
+
+The group now remains mounted while focus is within it. Moving between child controls keeps it visible; leaving a valid group hides it when noise is disabled. Invalid controls remain visible after blur, and enabled noise retains its normal visibility. The fix never enables noise automatically.
+
+Four new tests execute the actual compiled Svelte handler and reactive visibility state, plus actual SSR markup. They cover empty and partially corrected values, seed and noise-amount correction, child/outside/null focus targets and enabled/invalid visibility. These tests do not claim to simulate a browser DOM. Six real Chrome checks separately confirm multi-character `42` and fractional `37.5` entry, retained focus, child transitions, valid blur, invalid export blocking and keyboard checkbox behavior.
+
+## Current release: equivalent sampled cycles
+
+Four new cycle tests and three new actual-App lifecycle tests verify that valid counts with the same remainder modulo the sample count share the generation identity. The application validates the original form text before constructing a canonical request; direct engine calls validate their supplied settings before a cache lookup. The numerical generator is unchanged, and the canonical copy does not alter form strings such as `2.57e2` or `514.0`.
+
+The sampling identity is exact for the supported integer ranges: `((phases % N) * i) % N` equals `(phases * i) % N`. All products stay below `10^12`. Per-index envelopes and seeded noise, both previews, mixing and deltas are therefore unchanged. Phase-shift normalization and numerical formulas were not modified.
+
+The tests cover ready and in-flight retention, export-only reuse, count-change cancellation, different residues, invalid original cycles including `1000000`, equal bounds, invalid-input recovery and one/maximum-count endpoints. Clipboard feedback retention is checked separately in the browser. Three recorded before/after cases use active noise, mixed patterns, changing envelopes and delta output:
+
+| Samples | Cycle change | Clean 2.0.7 baseline | Current result |
+| ---: | --- | --- | --- |
+| 256 | 1 → 257 | Different keys and new, numerically identical arrays | Same key and generation object |
+| 1 | 0 → 999999 | Different keys and new, numerically identical arrays | Same key and generation object |
+| 999999 | 0 → 999999 | Different keys and new, numerically identical arrays | Same key and generation object |
+
+`verification/cycle-identity-audit.json` records the immutable baseline commit, exact settings and current array/binary hashes. All four arrays also match direct generation with the original cycle values. A subsequent prepared reply omits the generation and transfers only export bytes. At maximum count, the four unchanged arrays contain **15,999,984 bytes**. Actual App tests and ready-state browser checks additionally verify that an equivalent edit sends no new request at all. This is avoided work and payload, not a timing or heap measurement.
+
+## Current release: bounded export encoding
+
+Large text exports retain the existing literal and row formatting, allocate one exact-size final UTF-8 buffer, then encode whole-row groups of at most **65536 characters** with `encodeInto`. Small sources retain the eager string path. The limited text preview shares the formatter without creating encoded preview bytes. The worker payload and receiver's existing lazy decoding are unchanged.
+
+The direct `ExportResult.text` API lazily joins retained immutable row strings on its first read. This keeps text independent of later sample mutation, byte mutation and byte-buffer detachment, preserving the previous direct-API behavior. Text remains enumerable and writable; a first read or assignment releases the row references. Formatting still creates rows, and a caller requesting the entire text still needs the complete string. This is bounded encoding, not constant-memory streaming of every stage.
+
+| Maximum Kick/hex case | 2.0.7 baseline | 2.0.8 |
+| --- | ---: | ---: |
+| Eager complete source string | 12,750,012 characters | Deferred until requested |
+| Complete output | 12,750,012 bytes | 12,750,012 bytes |
+| Discarded encoded preview | 104,471 bytes | None |
+| Full-output/preview `TextEncoder.encode` calls | 2 | 0 |
+| Bounded `encodeInto` calls | 0 | 195 |
+| Largest `encodeInto` input | Not used | 65,507 characters |
+
+Complete bytes and the 104,471-character preview retain their original hashes. The four new export tests include **26 pre-refactor fixtures** from immutable 2.0.7 covering all ten formats/both bases at 8193 signed-byte samples, plus wider C and Java boundary cases. They also test preview validation without encoding, deferred text mutation/detachment independence, cached reads, assignments and synthetic multibyte/malformed-surrogate UTF-8 input. Normal target-language output remains ASCII; the synthetic case checks encoding correctness, not language syntax.
+
+An independent read-only review compared **90 text exports**: nine text formats × two bases × counts 16, 17, 4096, 4097 and 20000. It used explicit Int8 output and deterministic samples `(i * 73) % 256 - 128`. Complete text, bytes, metadata and text-only formatting all matched the immutable baseline, and final buffers had no unused capacity. Eighteen cases exercised the large lazy path. These are supplemental comparisons, not additional Node tests or compiler runs.
+
+The evidence in `verification/export-encoding-review.json` also compares maximum Kick, CSV and Java outputs and a 256-value case. All complete outputs and metadata match. Three alternating-order local Node timing samples per case vary, including a slower CSV sample. The first direct full-text read now incurs the deferred join, which is measured separately. Generation was prepared outside timing; browser rendering and transport were excluded. No general speedup, fixed total-heap reduction or peak-heap reduction is claimed.
+
+## Current release: Chrome browser checks
+
+**14 focused checks passed** in real Chrome. Their record is `verification/quality-review-2.0.8.json`, including the reproduced focus-loss baseline. Native worker counters observe requests and transferred generation bytes without changing timing.
+
+| Scope | Observed result |
+| --- | --- |
+| Six focus/visibility checks | Seeds and fractional amounts can be corrected fully with noise off; focus moves safely within the group; valid fields hide on blur; invalid fields remain and block export; keyboard toggling retains values and checkbox focus. |
+| 256-value alias | Changing cycles 1 → 257 leaves requests, replies, generation bytes, preview and successful Copy feedback unchanged. The input still displays 257. |
+| Invalid alias and a real change | `1000193` remains invalid even though its remainder matches cached cycle 1. Correcting it to non-equivalent 258 generates a changed result. These are two checks. |
+| Maximum-count alias | At 999999 samples, changing cycles 0 → 999999 retains a mixed, enveloped, nonzero-noise delta result with no additional request or generation bytes. |
+| Count change and one-sample alias | Reducing the count recalculates. With one sample, changing cycles 999999 → 0 retains the result and counters. |
+| Complete maximum text copy | The actual clipboard contains 12,750,012 characters and all 999999 independently expected Square delta values. The preview remains limited to 8192 values and 104,471 characters. |
+| Actual maximum text download | The 12,750,012 downloaded bytes match both the clipboard and original file SHA-256 `b625302f5c237cb64973b13a555ef8d577c3723b55feb9781870cd5c665f4148`. |
+| Actual maximum binary download | Switching to Binary reuses the same generation arrays and downloads 3,999,996 bytes. Every one of the 999999 little-endian signed Int32 values matches the independent delta sequence. Copy stays disabled for binary data. |
+
+The independent Square sequence is first 999999, then zero, then alternating −1999998 and 1999998. The binary SHA-256 is `3b2482556d5414911282700c25a84813a3523bcd106e1d3fae5fed01e4ed382e`.
+
+These checks use the managed Vite development preview. In-flight alias retention is established by deterministic tests of the actual App script, not by uncontrolled browser timing. The production bundle is built and checked separately, and publication is confirmed by the hosting service. No new responsive-layout, physical-device, Firefox, Safari, screen-reader, native compiler, Java compiler or assembler run was performed for 2.0.8. The screenshot `verification/BounceMe-Web-2.0.8.jpg` shows the actual ready application with a corrected seed retaining focus while noise remains disabled.
+
+## Historical 2.0.7: zero-amplitude midpoint and unused work
+
+Six new tests cover exact midpoint mixing, zero envelope endpoints, a single sample with an unused end amplitude, positive subnormal amplitudes, noisy positive-amplitude exclusions, asymmetric mappings and validation before the constant-sampler shortcut. A rational oracle covers **444 cases across all 37 symmetric-bound patterns**, including nonzero noise, inversion, swapped pattern positions and delta output. An odd-range case verifies that mixing uses midpoint 127.5 rather than its rounded preview 128. A varying partner verifies that the muted sampler still advances the exact mixed-expression index.
+
+Qualification comes from the endpoint settings: the active sample must be provably zero, and the raw bounds must be symmetric. An interpolated percentage that rounds or underflows to zero does not qualify on that basis. Nonzero-amplitude noisy samples retain their existing precision scope. Partial envelopes retain all original noise draws; only a completely unused private sequence is skipped. The historical phase and percentage contracts are unchanged.
+
+When every active amplitude is zero, the sampler evaluates the natural-zero mapping once and avoids per-sample phase and raw-formula work. Asymmetric bounds retain their original constant offset, including its dependence on noise-expanded bounds. For example, muted Molar Tooth retains preview/mixed values of −78/−34, or −39/−15 with 100% noise, in the recorded −100…100 case. It is not forced to the midpoint.
+
+A separate **540-case comparison against immutable 2.0.6 commit `994e9375cf6becc5683dfd01f063d3ceb9c79a87`** covers all 45 patterns, three noise amounts, inversion and mixing. All **555,120 compared array entries** are unchanged in that preservation matrix. Its partner is a nonzero noisy Blunted peak, preserving the existing floating mixed path; the newly corrected eligible mixed ties are verified separately. The report is `verification/muted-pattern-audit.json`.
+
+For one maximum-size case with two fully muted noisy patterns, the shortcut removes **1,999,998 raw evaluations and private noise draws**. Three local Node generation-only runs measured approximately **311–323 ms before** and **77–91 ms after**. Every output array matched. These observations describe that configuration and exclude export, worker transport and rendering; they are not a general browser speed guarantee or a total-memory measurement.
+
+The independent review in `verification/muted-pattern-review.json` checks **30 muted/single-sample oracle cases**, **2 odd-range midpoint cases**, **2 varying-partner cases**, **5 partial/subnormal/noise-scope guards**, **12 asymmetric baseline comparisons** and **5 invalid muted settings**. It also checks the canonical-noise identity and validation described below. These supplemental review cases are separate from the 181 Node tests.
+
+## Historical 2.0.7: ineffective noise and accessible units
+
+A shared canonical settings helper gives disabled noise and exactly-zero noise the same generation identity. App request identity uses the same helper after raw form validation, so changing ineffective noise does not dispatch another calculation or export request. Raw field text, stored amounts and seeds remain intact. Active nonzero noise, active seed changes and other waveform changes still invalidate the result. The helper does not canonicalize other algebraic coincidences or positive subnormal amounts.
+
+Four new engine tests cover identity, input preservation, paired transport reuse and validation before cache lookup. Six new integration tests execute the actual compiled App script, checking ready and in-flight results, retained clipboard feedback, invalid inactive settings, export errors and worker Retry/Reset. At 999999 values, the direct engine reproduction preserves the same generation object and transfers zero generation bytes instead of another **15,999,984 bytes**; actual App tests additionally establish that no request/export computation occurs for these edits.
+
+The independent review verifies **6 noise-identity equivalences**, **6 invalid inactive inputs**, distinct active-seed/subnormal identities and a real `structuredClone` transfer pair. The first reply transfers five buffers; the reuse reply transfers only the export buffer while retaining the generation ID and arrays. This is a bounded cache/transport check, not a heap or timing benchmark.
+
+One new SSR test renders the actual numeric control and verifies that both the text input and slider reference a shared **Unit: percent.** description, alongside existing help/error references. Visible labels and accessible names are unchanged. Browser checks resolve those references for all six percentage controls. No separate screen-reader application was run.
+
+## Historical 2.0.7: Chrome browser checks
+
+**18 focused checks passed** in real Chrome. The complete record is `verification/quality-review-2.0.7.json`, including the reproduced 2.0.6 baseline. The worker observation fixture uses native workers and records requests and transferred generation bytes without altering timing.
+
+| Scope | Observed result |
+| --- | --- |
+| Three ineffective-noise edits at 999999 values | Enabling noise at 0%, changing its seed and disabling it keep request/reply/byte counters unchanged. Preview and successful Copy feedback remain available. Each baseline edit had added a full 15,999,984-byte generation reply. |
+| Active-noise controls | Enabling 25% uses the retained seed 2 and changes the output; changing the active seed to 3 generates another result. Disabling and reenabling restores the retained amount/seed and the corresponding outputs. |
+| Inactive validation and recovery | Seed text `1.0000000000000001` remains invalid after noise is disabled; Copy and Download stay disabled. Correcting it restores the valid result. |
+| Accessible percentage units | Start amplitude, End amplitude and Noise amount each expose a resolved percent description for both text and slider controls. |
+| Three corrected single-sample mixes | Muted Full sine at phase 17, muted Dense function, and one-sample Full sine with start 0/end 61 and 100% noise all produce 4 when mixed with Square at 9% in −100…100. All three gave 5 on 2.0.6. |
+| Zero endpoints with nonzero noise | For the recorded three-sample envelopes, the zero first endpoint gives 4 in `4,2,-42`; the zero last endpoint gives 4 in `29,2,4`. |
+| Positive/negative mixed ties | A fully muted Full sine mixed with a four-sample Square at 9% gives exactly `4,4,-4,-4` followed by LF. |
+| Delta preview and actual clipboard | Both contain exactly `4,0,-8,0` followed by LF. |
+| Actual binary download | Four Int8 bytes are exactly `04 00 F8 00`; SHA-256 is `ecb5f0519efca0fdd6d9829470c0431fda4604522cc2cbab90a6739855875670`. |
+
+These checks use the managed Vite development preview. The production bundle is built and checked separately, and deployment is confirmed by the hosting service. The existing private sign-in gate remains in place. No new responsive-layout, physical mobile-device, Firefox, Safari, native compiler, Java compiler or assembler run was performed for 2.0.7.
+
+## Historical 2.0.6: phase boundaries and independent review
+
+Six regression tests introduced in 2.0.6 remain in the current suite and exercise both sides and exact positions of the existing 32 branch/harmonic axes with **29,376 independent binary-rational comparisons**. They also cover signed subnormal shifts, extreme finite phases, positive wrap residuals, direct formula calls, inversion, deltas, constant phases and a repeated-axis alias at 999998 samples and 499999 cycles. The alias test checks every output sample. The original raw capture remains unchanged with the single explicit correction described above.
+
+The implementation verifies the stored binary64 Number phase plus the exact rational cycle position. A small band only selects candidates for exact integer comparisons; it does not snap neighboring phases to an axis. If an exact position cannot be represented without becoming an axis, its proven side is retained with the adjacent representable phase. At most 32 phase corrections are cached per pattern; storage does not grow with the table length. Ordinary off-axis waveform evaluation remains on the existing floating-point path.
+
+This contract intentionally differs from canonical-decimal percentage scaling. The stored Number `−0.1` is slightly below exact `−1/10`; at index 1 of a table with 1800 samples and one cycle, adding the exact offset `180/1800` remains just before zero. Square therefore returns the low value at that sample. The correction does not recover arbitrary original decimal text. General waveform evaluation still has floating-point limits: for example, an extremely small positive Sawtooth phase can underflow during raw division/scaling even when its phase side is preserved.
+
+An independent review using Python 3.12.14 `Fraction.from_float` checked **11,822 direct/sample phase classifications**, **510 exact-period aliases** and **3 wrap-residual cases**. All four reported waveform corrections and their delta reconstructions match. It additionally found a direct Sawtooth normalization inconsistency, which was corrected and rechecked. Four near-maximum generation scenarios were each run twice with complete output checks. The report is `verification/phase-boundary-review.json`; these are supplemental review cases, not additional Node test totals.
+
+Exact verification adds work in boundary-heavy tables. In the repeated-axis diagnostic, the corrected generator took **209–245 ms**, compared with **168–173 ms** on the previous generator. The other observed timing ranges overlap. These are generation-only observations from two local runs per scenario, excluding export, worker transport and rendering. They show the precision tradeoff and are not browser benchmarks or performance guarantees. The report records the settings, baseline commit, source hashes and measurement method.
+
+## Historical 2.0.6: phase editing and Canvas redraws
+
+Three integration tests introduced in 2.0.6 remain in the current suite and compile the actual `NumberControl.svelte` script and exercise its real handlers. Together with the existing numeric-input tests, they verify keyboard wrapping without decimal display artifacts, text preservation until interaction, half-unit steps and nonzero boundary/subnormal positions. Real Chrome checks below confirm the visible values.
+
+Three Canvas tests compile the actual `WavePlot.svelte` script. A recording context compares effective drawing commands and state against a reference that forces the old reset-on-every-draw behavior. Cases include numerical datasets, single samples, empty/compact/normal/color transitions, width-only and height-only resizing, DPR changes and the existing DPR cap, hidden clearing and unmount cleanup. Every redraw still explicitly clears the plot, and the grid restores its line cap and join.
+
+For four data-only redraws at unchanged dimensions, the implementation performs **zero additional Canvas dimension writes**, versus **eight** previously. This count describes avoided context/bitmap resets. It is not a measured heap reduction or FPS gain. The browser checks additionally inspect the actual visible plots at normal and narrow widths.
+
+## Historical 2.0.6: Chrome browser checks
+
+**17 focused checks passed** against the actual application in the managed development preview for 2.0.6. They are not counted as new browser runs. The complete historical record, including baseline reproduction on 2.0.5, is `verification/quality-review-2.0.6.json`.
+
+| Scope | Observed result |
+| --- | --- |
+| Four corrected waveform cases | Square: `0` for one sample at −1e−14; `0,255,255,0` for four samples at −1e−14; `255,0` for two samples at 89.99999999999999. Sawtooth: `255,127,255,127` for four samples at 44.99999999999999. All use bounds 0…255, one cycle and 100% amplitude. |
+| Three phase keyboard wraps | ArrowRight from 179.9, 180.1 and 359.9 gives 0.4, 0.6 and 0.4, with typed text preserved before interaction. |
+| Typed precision | `000405.2500` remains unchanged before interaction, projects to slider position 45.25, then becomes 45.75 after ArrowRight. |
+| Negative subnormal phase | Square with one sample and phase −5e−324 gives 0. |
+| Stored Number phase contract | Square at −0.1 with 1800 samples starts `0,0,255,255`, including the expected low value at index 1. |
+| Delta preview and actual clipboard | Corrected four-sample Square output gives exactly `0,255,0,-255` followed by LF in both places. |
+| Actual binary download | Four Int16 elements produce exactly `00 00 FF 00 00 00 01 FF`; SHA-256 is `05174fd213ab3fb398e2b4f8fe336b492d1783ab2113d382bdb74e6d9149ba9d`. |
+| Empty and recovered plots | Invalid count clears the waveform, thumbnails and metrics and disables export; a valid count restores the corrected waveform and CSV. |
+| Resizing | At iframe widths 320 and 390 CSS pixels, client/scroll widths are 305/305 and 375/375 respectively. The main Canvas changes from 245 to 315 pixels wide and redraws correctly. |
+
+The responsive fixture uses sized iframes in real Chrome. These are CSS layout and visible Canvas checks, not tests on physical touch devices. No Firefox, Safari, native compiler, Java compiler or assembler run was performed for 2.0.6. The production bundle is built and checked separately; publication is confirmed through the hosting service, and the existing private sign-in gate remains in place.
+
+## Historical 2.0.5: exact scaling and independent review
+
+The six regression tests introduced in 2.0.5 remain in the current suite. They cover exact percentage half ties, adjacent representable percentages, the ten eligible pattern/phase rules, inversion, nonzero-noise exclusion, decimal envelopes with both slope directions, delta reconstruction and mixing before quantization. They also cover mixed decimal denominators and the case where previews 54 and 56 correctly produce final mixed output 56 rather than their integer average 55.
+
+An independent BigInt rational oracle evaluates **1980 tables with 33000 sample positions**, comparing all four result arrays: **132000 entries**. It constructs Square signs and weighted integer-percentage envelopes directly, then applies independent magnitude-based ties-to-even rounding. Against immutable 2.0.4 commit `c466513f035150e6e8da6ce276a9d1baf859aed4`, it found 644 differing final output values, 644 absolute values and 1116 values in each pattern preview. With the correction, all four discrepancy counts are zero. The complete matrix and baseline provenance are recorded in `verification/exact-scaling-audit.json`, and the current oracle runs in `tests/generator-rounding.test.ts`.
+
+The correction is deliberately qualified by pattern identity, exact normalized phase and disabled or zero noise. Square qualifies throughout its cycle; Low/High sine at 0 and 90; Full sine, Rising Waves, Whatever, Sunglasses, Ivory Tower, Triangle and Sawtooth at 0, 45, 90 and 135. These cases have exact raw values of −1, 0 or 1 and bounds −1…1. Mixing requires both samples to qualify. A near-half band only selects candidates; exact numerator comparisons determine the rounded result. Other samples retain the existing floating path.
+
+Percentage fractions represent the canonical decimal of the parsed Number. For example, `0.3` is three tenths in this path, while its distinct neighboring representable settings remain separate. Original text such as `0.29999999999999999` already parses to Number `0.3` and cannot be recovered without additional input metadata. This is not arbitrary-precision interpretation of every entered decimal or every transcendental waveform value.
+
+A separate review recorded **288 analytic-axis cases**, **9 adjacent-percentage cases**, **480 envelope/mixed/delta sample positions across 36 tables**, and **5 baseline-preservation cases**. Seven maximum-count scenarios were each checked twice against independently derived expected values at every one of their 999999 positions. These supplemental checks are recorded in `verification/exact-scaling-review.json`; they are not additional Node test totals or compiler runs.
+
+Exact correction adds arithmetic work. Each sampler retains at most three affine expressions and the mixer at most nine; a decimal expression caches one exact half-integer crossing, so state does not grow with the table. In two local Node runs per scenario, the nearly constant `0.3 → 0.30000000000000004` maximum-length case took about 112–117 ms, compared with 88–98 ms on the old generator. More demanding decimal envelopes crossing many different half integers took about 238–325 ms, compared with 55–85 ms previously. These are diagnostic generation-only timings from one Linux/x64 environment, excluding export, worker transport and rendering. They show the cost of the precision fix; they are not browser benchmarks or performance guarantees.
+
+## Retained calculation scheduling checks
+
+The nine scheduling integration tests introduced in 2.0.5 compile the actual `App.svelte` script with the installed Svelte compiler and execute its real client effects and lifecycle. Controlled worker responses and debounce timers make completion order deterministic; scheduling logic is not copied into a test implementation. These tests verify application state and worker behavior, not rendered markup.
+
+They cover completion within the existing 120 ms debounce, completion of an initial generation while its export changes, cancellation at the original deadline, immediate cancellation after numerical changes or invalid input, late errors, rapid numerical reversion, equivalent settings/mixed tabs and unmount. The in-flight export can finish and retain its generated arrays for a new format without enabling stale output. If it remains unfinished at the deadline, the next update still cancels it. There is no additional queue or waiting period.
+
+Successful reuse avoids regeneration and another transfer of four Int32 arrays, up to **15999984 bytes** at 999999 samples. This is a conditional avoided transfer, not a guaranteed saving on every format change, total-heap measurement or timing claim. The real Chrome runs below exercised the deadline branch; the successful grace branch is verified by the deterministic Svelte integration tests.
+
+## Historical 2.0.5: Chrome browser checks
+
+Thirteen focused checks passed against the actual application in the managed development preview for 2.0.5. They are grouped below; the historical record is `verification/quality-review-2.0.5.json`. They are not counted as new browser runs.
+
+| Scope | Observed result |
+| --- | --- |
+| Four Square scaling cases | 9% in 0…100 gives 54; 15% gives 58; 80% at phase 90 in 0…255 gives 26; 0.3% in 0…1000 gives 502 |
+| Three adjacent Full sine phases | At 0.3% in 0…1000, phases 44.99999999999999, 45 and 45.00000000000001 give 501, 502 and 501 respectively |
+| One-sample mixing | Positive Square at 10% and negative Square at 72% in 0…100 give the exact mixed rounded value 34 |
+| Seven-sample mixed envelope | The independently expected CSV is `-28,-16,64,60,-57,-53,-50` |
+| Delta and actual clipboard | The same table gives exactly `-28,12,80,-4,-117,4,3` followed by LF in both preview and clipboard |
+| Actual binary download | Seven Int8 bytes are exactly `E4 0C 50 FC 8B 04 03`; SHA-256 is `fb986ee4f8991ed0776ca1674fd513b95a956a5ccbf013a5dff6e82d00ff9fa2` |
+| English singular labels | A corrected single value copies `54` followed by LF, with `1 value` in feedback/chart descriptions and `1 element` / `1 byte` in the binary preview |
+| Native worker observation | A maximum-length hexadecimal Kick export that remained unfinished was cancelled, and the latest Binary request completed successfully |
+
+The observation fixture wraps native workers to expose requests, responses and generation byte counts; it adds no delays or scripted setting changes. Native timing did not establish the within-debounce reuse branch in this run. That branch and the precise 120 ms deadline are verified separately by the controlled Svelte tests. The maximum-count baseline on 2.0.4 showed an extra worker and a repeated 15999984-byte generation transfer after an export change.
+
+No new native compiler, Java compiler, assembler, responsive layout, Firefox, Safari or physical-device run was performed for 2.0.5. The production build and static bundle were checked independently; private publication is verified separately through the hosting service.
+
+## Historical 2.0.4: Chrome browser checks
+
+Nine focused checks passed against the actual application in the managed development preview for 2.0.4. Their historical record is `verification/quality-review-2.0.4.json`; they are not counted as new browser runs.
+
+1. After a controlled, one-time Worker constructor failure, **Retry calculation** recovers the unchanged default request using the restored native browser worker. The result contains 256 values, with minimum 0, maximum 255 and first value 255. Copy and Download become available, and the Retry button disappears.
+2. After the same controlled failure, **Reset** also recovers when the settings already equal the defaults. The count remains 256 and both export actions become available. The baseline using the immutable 2.0.3 production bundle retained the error and disabled exports after Reset; it was tested separately to exclude development hot-reload effects.
+3. The actual clipboard contains all **999999 values** of the Square delta table with bounds −999999…999999, 499999 cycles and Kick Assembler hexadecimal output. All tokens are compared with independently expected values: first 999999, then zero, then alternating −1999998 and 1999998. The clipboard has **12,750,012 characters**, while the source preview has 104,471 characters.
+4. The actual download of that complete source contains **12,750,012 bytes** and has the same SHA-256 digest as the clipboard: `b625302f5c237cb64973b13a555ef8d577c3723b55feb9781870cd5c665f4148`.
+5. Full sine with five values, bounds −100…100, zero cycles, phase shift 45 and amplitude increasing from 0% to 100% produces exactly `0,25,50,75,100\n` as CSV. A constant raw phase does not freeze the amplitude envelope.
+6. Changing that cycle count to 10, an integer multiple of the five samples, produces the same CSV.
+7. An unsuitable UInt8 export for the negative table with phase shift 135 shows an input/export error, disables Copy and Download and offers no Retry button. Selecting Automatic recovers exactly `0,-25,-50,-75,-100\n` as CSV.
+8. With 17 values, equal bounds of −12, mixing enabled and delta output, the result is exactly −12 followed by 16 zeros. The noise checkbox is enabled but its amount remains 0%; nonzero seeded noise is covered by the automated constant-calculation tests.
+9. The actual binary download of that constant-output delta table has 17 bytes: `F4` followed by 16 `00` bytes.
+
+The recovery fixture injects exactly one Worker constructor failure and immediately restores the native Worker before loading the actual application. This is a controlled integration check, not an observed hosting outage. Array identity, paired-cache retention, malformed worker responses and transport payloads are checked by automated tests; these browser checks verify visible recovery and actual clipboard/download behavior. No new native compiler, Java compiler, assembler, responsive layout, Firefox, Safari or physical-device run was performed for 2.0.4. The production build and static bundle are checked independently, and publication status is verified separately through the hosting service.
+
+## Historical 2.0.3: real C/C++ and JavaScript export audit
+
+During release 2.0.3, the optional audit in `verification/native-export-audit.mjs` passed **20 actual C/C++ compilation and execution cases**, plus **10 JavaScript execution cases**:
+
+- C99 with GCC 14.2.0 and C++11 with G++ 14.2.0.
+- `-pedantic -Wall -Wextra -Werror` for every native compilation.
+- Five element types: UInt8, Int8, UInt16, Int16 and Int32.
+- Decimal and hexadecimal output, including independently specified type-boundary fixtures.
+
+Every compiled native program was executed, and every resulting value was compared with its input fixture. The JavaScript declarations were executed and compared in the same way. Results are stored in `verification/native-export-audit.json`. These cases were separate from that release's **119 Node tests**. They were not rerun for later releases through 2.0.8 and are retained as historical evidence.
+
+The native audit uses the available host compilers and architecture; it does not establish compatibility with every cross-compiler or target ABI. It checks boundary values rather than maximum-length tables. No assembler or Java compiler was run as part of this audit.
+
+## Historical 2.0.3: Chrome browser checks
+
+Nine focused checks passed against the managed development preview for 2.0.3. Their historical record is `verification/quality-review-2.0.3.json`; they are not counted as new browser runs.
+
+1. Entering `1.0000000000000001` for the table length and pressing ArrowUp keeps the original text invalid. Copy and Download remain disabled.
+2. The exact whole-number input `2.56e2` produces 256 values and keeps the `256` preset selected with `aria-pressed="true"`.
+3. A phase input of `1e-400` is rejected instead of silently becoming zero, and export stays disabled.
+4. The streaming generator completes with 999999 samples. The preview reports 8192 of 999999 values.
+5. Switching that table from CSV to Binary data immediately replaces the old source with `// Preparing table …` and clears the element type, size and extension. The matching graph and statistics remain visible, while Copy and Download are disabled until the export is ready.
+6. Enabling delta values immediately clears the previous graph, thumbnails, statistics and source. The completed maximum-length delta table then reports a minimum of −1, maximum of 255 and first value of 255 for the default Low sine settings.
+7. Selecting UInt8 for an eight-value Full sine table in the range −100…100 shows an export range error and disables both export actions. The matching graph and statistics remain available.
+8. Selecting Automatic recovers exactly `0,71,100,71,0,-71,-100,-71\n` as CSV.
+9. An actual binary download of that signed table contains exactly eight bytes: `00 47 64 47 00 B9 9C B9`.
+
+Those pending-state checks used ordinary UI actions and read-only DOM observations during the existing 120 ms debounce. No worker internals or timing controls were injected in those 2.0.3 checks. No responsive layout or physical-device run was performed for that release. The production bundle was built and checked independently, and private publication status was confirmed by the hosting service.
+
+## Historical 2.0.2: real Java compiler audit
+
+During release 2.0.2, the optional audit in `verification/java-export-audit.mjs` compiled and executed **16/16 cases successfully** with OpenJDK 21.0.13:
+
+- Lengths: **4096, 4097, 12000 and 999999** values.
+- Bases: decimal and hexadecimal.
+- Contexts: a method-local declaration and an instance field with its initializer.
+
+The cases cover both sides of the literal/chunked transition, the previously failing large-literal size and the application's maximum length. Test data includes signed Int32 endpoints. Each executed Java program serializes the resulting integers as big-endian Int32 bytes and produces a SHA-256 digest; the audit compares that digest with an independently constructed digest covering every original value.
+
+Results are stored in `verification/java-export-audit.json`. These 16 compiler cases were separate from that release's **110 Node tests**. They were not rerun for later releases through 2.0.8 and are retained as historical evidence. A JDK compiler is an optional verification dependency and is not needed by the application or the standard test suite.
+
+## Historical 2.0.2: Chrome browser checks
+
+The following checks were completed against the managed development preview for 2.0.2. Their historical record is `verification/quality-review-2.0.2.json`; they are not counted as new browser runs.
+
+1. Four samples in the range 0…253 produce `126,0,126,253` for Rising Waves, `126,253,126,0` for Whatever, and `126,126,126,126` for both Dense function and Splash.
+2. Slider elements have a measured height of 32 CSS pixels. An actual pointer click inside the expanded interaction area, about 12 pixels above the visible track, changes the phase to 90.
+3. Entering `2.56e2` for the table length keeps the `256` preset selected and its `aria-pressed` state true.
+4. Reset clears previous successful Copy feedback even when the settings are already numerically equal to the defaults.
+5. An actual binary download of four Rising Waves samples in the range 0…253 contains exactly `7E 00 7E FD`.
+6. Java hexadecimal export with 12000 values copies all 12000 integer tokens to the actual clipboard, while the source preview contains 8192 values. The chunked initializer uses radix 16.
+7. Chrome responsive iframes at widths of 320 and 390 CSS pixels have matching client/document widths of 305/305 and 375/375 pixels respectively. The sliders retain their 32-pixel height, Pattern B retains its lime control tint, and the status remains visible.
+
+The responsive fixture uses sized iframes in Chrome. These are CSS layout and pointer-interaction checks, not tests on physical touch devices. The production bundle is built and checked independently, and publication status is confirmed by the hosting service.
+
+## Historical 2.0.1: Chrome browser checks
+
+The following checks were completed against the managed development preview for 2.0.1. Their record is `verification/improvements-qa.json`; they are retained as historical evidence rather than counted as new browser runs.
+
+1. Full sine with four samples in the range 0…253 produces exactly `126,253,126,0` as CSV.
+2. Entering `0x10` and pressing ArrowUp keeps the input invalid and export disabled; arrow keys cannot turn unsupported hexadecimal text into accepted decimal input.
+3. A typed phase of `-45` remains in the number field while the slider shows `135`. A typed phase of `405.25` remains in the field while the slider shows `45.25`. From `179.5`, ArrowRight wraps the slider and input to `0`.
+4. Changing `4` to the equivalent input `4.0`, or switching pattern editor tabs while mixing, preserves the result and successful Copy feedback.
+5. With 999999 samples, the source preview contains 8192 values and the actual clipboard contains all 999999 values.
+6. An unsigned type for a signed table shows a range error; selecting Automatic recovers. A real binary download of four Full sine samples in the range −100…100 contains exactly `00 64 00 9C`.
+7. A Chrome responsive fixture at CSS widths of 320, 390, 768 and 840 pixels shows no document or value-metric overflow, and the status remains visible.
+8. Activating the keyboard skip link moves focus to the main generator element.
+
+The responsive fixture uses sized iframes in Chrome. It verifies layout at those CSS widths; physical phones, Firefox and Safari were not separately exercised. The production bundle is built and checked independently, and publication status is confirmed by the hosting service.
+
+## Historical 2.0.0: initial web migration
+
+The application was opened and operated in **Chrome** through the standard Sites preview during the initial web migration on November 12, 2026. These ten successful browser checks were performed before the subsequent English interface update; they are retained here as the migration's verification record:
+
+1. Eight complete sine samples in the range −100…100 produce `0,71,100,71,0,-71,-100,-71`.
+2. Entering a phase value updates the slider; changing the slider from 45 to 45.5 using the keyboard updates the number field.
+3. Clearing the sample count removes the valid preview and disables Copy and Download.
+4. Mixing Square and inverted Square in the range 10…20 produces `15,15,15,15`.
+5. Enabling delta output for that result produces `15,0,0,0`.
+6. The actual browser clipboard content is exactly `15,0,0,0\n`.
+7. An actual browser download completes. The downloaded file contains exactly four bytes: `0F 00 00 00`.
+8. With 10000 samples, the text preview shows 8192 values and the actual clipboard contains all 10000 values.
+9. A single sample in the range 0…0 is calculated and displayed.
+10. The corrected Battlements on High pattern remains in the range 0…255 with 256 samples.
+
+The browser log is stored in `verification/browser-qa.json`. These checks ran against the Vite development server. The separately generated production bundle was built and checked for valid local references; its actual deployment status is additionally confirmed by the hosting service.
+
+## Historical 2.0.0: English interface update
+
+The complete 82-test suite, Svelte/TypeScript check, production build and static bundle check were rerun successfully after the English update. The formulas and generated numeric values were unchanged. Generated source identifiers are now `sineTable`, and numeric inputs require a decimal point without grouping separators.
+
+The following focused checks were completed in the real Chrome browser against the managed development preview:
+
+1. The document language is `en`. Labels, help, formula details, noise controls, accessibility descriptions and statuses are English.
+2. Entering `1,000` in the sample count shows an English validation error, clears the valid preview and disables Copy and Download.
+3. Eight Full sine samples in the range −100…100 still produce exactly `0,71,100,71,0,-71,-100,-71\n` as CSV.
+4. Choosing UInt8 for that signed table reports an English range error and disables export. Selecting Automatic recovers successfully.
+5. A phase input of `45.5` synchronizes with the slider; ArrowRight changes both the slider and number field to `46`.
+6. JavaScript export uses `const sineTable`. The actual browser clipboard matches the complete preview exactly.
+7. The browser downloads `bounceme-full-sine-8.js`; the downloaded 62-byte UTF-8 file matches the expected JavaScript source exactly. The download status is English.
+
+These historical results are recorded in `verification/english-ui-qa.json`. The production address retains its existing private sign-in gate; production deployment success is verified through the hosting service, while the interactive checks use the managed preview.
+
+## Scope and limitations
+
+The real browser checks used the available Chrome environment. Firefox, Safari and physical mobile devices were not run separately. Layout evidence remains the historical 320/390 CSS-pixel iframe checks from 2.0.6 and earlier explicitly listed widths. No new layout or physical-touch result is implied for 2.0.8. The 2.0.7 unit-description check verifies browser accessibility relationships, not an actual screen-reader application. Earlier keyboard and skip-link checks are identified in the historical sections.
+
+Browser API unit tests use mocks. The separate real clipboard and download checks above additionally test the integrated browser features. Worker coordination is tested for cancellation, stale responses, proxy snapshots, errors and reuse. Calculation failures therefore cannot silently enable an older export.
+
+## Reproduce the checks
+
+```bash
+npm ci
+npm run verify
+node --import tsx verification/core-boundary-audit.mjs
+```
+
+To repeat the historical native integration audit with GCC-compatible C and C++ compilers:
+
+```bash
+node --import tsx verification/native-export-audit.mjs
+```
+
+The audit uses `gcc` and `g++` from `PATH`; set `BOUNCEME_CC` and `BOUNCEME_CXX` to executable paths when needed.
+
+To repeat the historical Java audit, use a JDK that provides `com.sun.tools.javac.Main`:
+
+```bash
+node --import tsx verification/java-export-audit.mjs
+```
+
+The Java audit uses `java` from `PATH`; set `BOUNCEME_JAVA` to an executable path when needed. The standard `npm test` suite runs with Node and does not require Java or native compilers.
+
+For the controlled worker-recovery integration check, start the development server:
+
+```bash
+npm run dev
+```
+
+Open `/verification/worker-recovery-preview.html` on the development server's URL. The fixture loads the actual application after arranging one constructor failure. Click **Retry calculation** and verify that the default table becomes ready. Reload the fixture, then click **Reset** to verify recovery at unchanged defaults. The native browser worker is restored immediately after the one-time failure. This fixture is for development verification and is not included in the production bundle.
+
+For native worker observation, open `/verification/export-reuse-preview.html` on the same development server. It loads the actual application and displays worker starts, terminations, requests, replies, complete-generation byte counts and elapsed event timestamps. Generate a large table, then change export formats while an export is running. Whether work finishes inside the existing debounce depends on the machine and export size; the fixture does not alter timing. Both completion orders are covered deterministically by `tests/app-calculation.test.ts`. This fixture is also excluded from the production bundle.
+
+`verification/typecheck.log`, `verification/tests.log`, `verification/production-build.log` and `verification/bundle-check.log` contain the release verification logs. `verification/build-summary.json` records the exit codes. The Node loader command `node --import tsx --test` avoids the separate tsx CLI's IPC server, which is unnecessary for running these tests.

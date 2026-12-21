@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BounceMe worker recovery check</title>
+  </head>
+  <body>
+    <p style="padding: 12px 24px; margin: 0; font: 13px/1.5 system-ui; color: #e5eff7; background: #334257;">
+      Development-only verification: the first worker startup fails once.
+      Retry calculation or Reset must recover using the real browser worker.
+    </p>
+    <div id="app"></div>
+    <script type="module">
+      const NativeWorker = window.Worker;
+      window.Worker = class extends NativeWorker {
+        constructor() {
+          window.Worker = NativeWorker;
+          throw new Error('Temporary worker startup failure (verification fixture).');
+        }
+      };
+      await import('../src/main.ts');
+    </script>
+  </body>
+</html>
