@@ -1,0 +1,195 @@
+import type { GenerationResult, GeneratorSettings } from './core';
+import {
+  generationChanges,
+  type generationIdentity,
+  type EngineResponse,
+  type EngineTransportSnapshot,
+  TEXT_PREVIEW_LIMIT,
+} from './engine-task';
+import { BINARY_PREVIEW_BYTES, type ExportSettings } from './export';
+import { typeInfo, validateExport, exportMetadata } from './export/settings';
+import { restoreEngineSnapshot } from './engine-transport';
+
+type Identity = ReturnType<typeof generationIdentity>;
+export interface Delivery {
+  identity: Identity;
+  generation: GenerationResult;
+  generationId: number;
+  min: number;
+  max: number;
+}
+export interface Expectation {
+  identity: Identity;
+  settings: GeneratorSettings;
+  format: ExportSettings;
+  previewOnly: boolean;
+}
+
+const fields = ['pattern1Values', 'pattern2Values', 'absoluteValues', 'values'] as const;
+
+function readGeneration(
+  data: Extract<EngineResponse, { ok: true }>,
+  current: Expectation,
+  received?: Delivery,
+): Delivery {
+  const {
+    identity,
+    settings: { pointCount, minimum, maximum },
+  } = current;
+  if (!Number.isSafeInteger(data.generationId) || data.generationId < 1 || !data.snapshot) {
+    throw new Error('Invalid worker generation identifier.');
+  }
+  let generation = data.snapshot.generation;
+  if (data.patch !== undefined) {
+    const patch = data.patch;
+    if (!patch || !received || generation !== null || patch.baseId !== received.generationId || !patch.changes) {
+      throw new Error('The worker update references a stale generation.');
+    }
+    const changes = { ...patch.changes };
+    const { absoluteFrom, valuesFromAbsolute } = patch;
+    if (absoluteFrom !== undefined) {
+      const expected = identity.output === 'a' ? 'pattern1Values' : 'pattern2Values';
+      if (identity.output === 'mix' || absoluteFrom !== expected || Object.hasOwn(changes, 'absoluteValues'))
+        throw new Error('Invalid pattern reference.');
+      changes.absoluteValues = changes[absoluteFrom] ?? received.generation[absoluteFrom];
+    }
+    if (valuesFromAbsolute !== undefined) {
+      if (valuesFromAbsolute !== true || identity.delta || Object.hasOwn(changes, 'values'))
+        throw new Error('Invalid output reference.');
+      changes.values = changes.absoluteValues ?? received.generation.absoluteValues;
+    }
+    const required = generationChanges(received.identity, identity);
+    for (const field of fields) {
+      if (required[field] && !Object.hasOwn(changes, field))
+        throw new Error('Incomplete generation update: ' + field);
+    }
+    if (!Object.hasOwn(changes, 'startValue')) throw new Error('Missing generation anchor.');
+    generation = { ...received.generation, ...changes };
+  }
+  if (generation === null) {
+    if (
+      !received ||
+      received.generationId !== data.generationId ||
+      received.identity.generationKey !== identity.generationKey
+    )
+      throw new Error('The worker referenced a missing or mismatched generation.');
+    return received;
+  }
+  if (
+    data.generationId !== (received?.generationId ?? 0) + 1 ||
+    !generation ||
+    !fields.every(key => generation[key] instanceof Int32Array && generation[key].length === pointCount) ||
+    generation.startValue !== generation.absoluteValues[0] ||
+    generation.startValue !== generation.values[0]
+  )
+    throw new Error('The worker returned invalid generation data.');
+  const { values, absoluteValues, pattern1Values: a, pattern2Values: b } = generation;
+  const selected = identity.output === 'mix' ? null : identity.output === 'a' ? a : b;
+  let min = Infinity,
+    max = -Infinity;
+  for (let i = 0; i < pointCount; i++) {
+    const v = values[i]!,
+      absolute = absoluteValues[i]!;
+    if (
+      a[i]! < minimum ||
+      a[i]! > maximum ||
+      b[i]! < minimum ||
+      b[i]! > maximum ||
+      absolute < minimum ||
+      absolute > maximum ||
+      (selected && absolute !== selected[i]) ||
+      v !== (identity.delta && i ? absolute - absoluteValues[i - 1]! : absolute)
+    )
+      throw new Error('Inconsistent generation values.');
+    if (v < min) min = v;
+    if (v > max) max = v;
+  }
+  return { identity, generation, generationId: data.generationId, min, max };
+}
+
+function validateFile(
+  snapshot: EngineTransportSnapshot,
+  delivery: Delivery,
+  { format, previewOnly }: Expectation,
+) {
+  const {
+    generation: { values },
+    min,
+    max,
+  } = delivery;
+  if (
+    min !== snapshot.min ||
+    max !== snapshot.max ||
+    !Number.isFinite(snapshot.computeMs) ||
+    snapshot.computeMs < 0
+  )
+    throw new Error('Invalid result statistics.');
+  const { actualElementType } = validateExport(values, format, { min, max });
+  const meta = exportMetadata(format.format);
+  const file = snapshot.exported;
+  if (
+    !file ||
+    file.actualElementType !== actualElementType ||
+    file.fileExtension !== meta.fileExtension ||
+    file.mimeType !== meta.mimeType ||
+    file.isBinary !== meta.isBinary
+  )
+    throw new Error('Unexpected export type.');
+  const { bytes } = file;
+  const { width } = typeInfo[actualElementType];
+  const count = values.length;
+  const shown = Math.min(count, meta.isBinary ? BINARY_PREVIEW_BYTES / width : TEXT_PREVIEW_LIMIT);
+  const limited = shown < count;
+  const deferred = !meta.isBinary && previewOnly && limited;
+  const text = snapshot.previewText;
+  if (
+    snapshot.deferred !== deferred ||
+    snapshot.previewSampleCount !== shown ||
+    snapshot.previewLimited !== limited ||
+    typeof text !== 'string' ||
+    text.length < shown * 2 ||
+    !text.endsWith('\n') ||
+    text.length > shown * 32 + 4096
+  )
+    throw new Error('Invalid export preview.');
+  if (
+    !(bytes instanceof Uint8Array) ||
+    !(bytes.buffer instanceof ArrayBuffer) ||
+    bytes.byteLength !== snapshot.fileBytes ||
+    bytes.byteLength !== bytes.buffer.byteLength ||
+    deferred !== (bytes.length === 0)
+  )
+    throw new Error('Invalid export payload.');
+  if (deferred) return;
+  if (meta.isBinary) {
+    if (bytes.length !== count * width) throw new Error('Invalid binary size.');
+    const data = new DataView(bytes.buffer);
+    for (let i = 0; i < count; i++) {
+      const n = values[i]!;
+      if (
+        width === 1
+          ? bytes[i] !== (n & 255)
+          : width === 2
+            ? data.getUint16(i * 2, true) !== (n & 65535)
+            : data.getInt32(i * 4, true) !== n
+      )
+        throw new Error('Binary data does not match the waveform.');
+    }
+  } else {
+    if (bytes.length < count * 2 || bytes.length > count * 32 + 4096 || bytes.at(-1) !== 10)
+      throw new Error('Invalid text file size or ending.');
+    if (shown === count && new TextDecoder().decode(bytes) !== text)
+      throw new Error('Source preview and download differ.');
+  }
+}
+
+/** Commit the next generation only after both waveform and export have passed validation. */
+export function readDelivery(
+  data: Extract<EngineResponse, { ok: true }>,
+  current: Expectation,
+  previous?: Delivery,
+) {
+  const delivery = readGeneration(data, current, previous);
+  validateFile(data.snapshot, delivery, current);
+  return { delivery, snapshot: restoreEngineSnapshot(data.snapshot, delivery.generation) };
+}

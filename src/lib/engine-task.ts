@@ -22,7 +22,8 @@ export { TEXT_PREVIEW_LIMIT };
 export interface EngineSnapshot {
   generation: GenerationResult;
   /** A preview has no downloadable bytes until a complete export is requested. */
-  deferred?: boolean;
+  deferred: boolean;
+  fileBytes: number;
   exported: ExportResult;
   previewText: string;
   previewLimited: boolean;
@@ -230,6 +231,7 @@ export class EngineSession {
       generation,
       exported,
       deferred,
+      fileBytes: exported.bytes.length,
       previewText,
       previewLimited,
       previewSampleCount,

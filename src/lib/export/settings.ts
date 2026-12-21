@@ -170,3 +170,26 @@ export function validateExport(values: ArrayLike<number>, settings: ExportSettin
   }
   return { actualElementType, range };
 }
+
+const extensions: Record<Exclude<ExportFormat, 'binary'>, string> = {
+  kick: '.asm',
+  turbo: '.asm',
+  acme: '.asm',
+  dasm: '.asm',
+  masm: '.asm',
+  csv: '.csv',
+  c: '.c',
+  java: '.java',
+  javascript: '.js',
+};
+
+export function exportMetadata(format: ExportFormat) {
+  if (format === 'binary') return { fileExtension: '.bin', mimeType: 'application/octet-stream', isBinary: true };
+  const mimeType =
+    format === 'csv'
+      ? 'text/csv;charset=utf-8'
+      : format === 'javascript'
+        ? 'text/javascript;charset=utf-8'
+        : 'text/plain;charset=utf-8';
+  return { fileExtension: extensions[format], mimeType, isBinary: false };
+}

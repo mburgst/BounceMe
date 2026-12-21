@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.27 — December 21, 2026
+
+- Check received waveform arrays, delta reconstruction, statistics and export metadata before updating the display or cache. Validate binary file length, element width and every sample.
+- Reject malformed previews and truncated downloads. A fresh worker can retry the same settings. Consolidate worker shutdown, timeout and cancellation handling.
+- Exercise damaged replies, recovery, deferred downloads and all ten export formats in automated tests.
+
 ## 2.0.26 — December 21, 2026
 
 - Stream large text exports to a worker-owned byte buffer in bounded blocks. Each row is formatted once and can be released as soon as its block has been encoded.

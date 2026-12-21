@@ -2,7 +2,7 @@ import {
   type Width,
   type TypeInfo,
   type ActualElementType,
-  type ExportFormat,
+  exportMetadata,
   type ExportSettings,
   type ExportResult,
   INT32_MIN,
@@ -35,17 +35,6 @@ export const TEXT_PREVIEW_LIMIT = 8192;
 export const BINARY_PREVIEW_BYTES = 256;
 const JAVA_LITERAL_LIMIT = 4096;
 const JAVA_VALUES_PER_CHUNK = 512;
-const extensions: Record<Exclude<ExportFormat, 'binary'>, string> = {
-  kick: '.asm',
-  turbo: '.asm',
-  acme: '.asm',
-  dasm: '.asm',
-  masm: '.asm',
-  csv: '.csv',
-  c: '.c',
-  java: '.java',
-  javascript: '.js',
-};
 /** Memory directives encode the bits only after the mathematical range is valid. */
 function bits(value: number, width: Width): number {
   const unsigned = value >>> 0;
@@ -306,26 +295,15 @@ function encodeExport(
   workerOwned = false,
 ): ExportResult {
   const info = typeInfo[actualElementType];
+  const metadata = { ...exportMetadata(settings.format), actualElementType };
   if (settings.format === 'binary') {
     const bytes = encodeBinary(values, info.width);
     return {
       text: binaryPreview(bytes, actualElementType, values.length),
       bytes,
-      fileExtension: '.bin',
-      mimeType: 'application/octet-stream',
-      actualElementType,
-      isBinary: true,
+      ...metadata,
     };
   }
-
-  const fileExtension = extensions[settings.format];
-  const mimeType =
-    settings.format === 'csv'
-      ? 'text/csv;charset=utf-8'
-      : settings.format === 'javascript'
-        ? 'text/javascript;charset=utf-8'
-        : 'text/plain;charset=utf-8';
-  const metadata = { fileExtension, mimeType, actualElementType, isBinary: false };
   if (workerOwned && !previewOnly && values.length > TEXT_PREVIEW_LIMIT) {
     if (
       values instanceof Int32Array &&

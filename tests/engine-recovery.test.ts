@@ -4,7 +4,8 @@ import { defaultSettings } from '../src/lib/core';
 import { createEngine, type WorkerPort } from '../src/lib/engine';
 import { EngineWorkerError } from '../src/lib/engine-errors';
 import { EngineSession, type EngineRequest, type EngineResponse } from '../src/lib/engine-task';
-import { defaultExportSettings } from '../src/lib/export';
+import { prepareEngineResponse } from '../src/lib/engine-transport';
+import { defaultExportSettings, exportFormats } from '../src/lib/export';
 
 class ControlledWorker implements WorkerPort {
   onmessage: WorkerPort['onmessage'] = null;
@@ -30,6 +31,127 @@ class ControlledWorker implements WorkerPort {
 const settings = { ...defaultSettings(), pointCount: 4 };
 const options = defaultExportSettings();
 const snapshot = new EngineSession().run(settings, options);
+
+test('malformed files and metadata are rejected before the next request can use the bad delivery', async () => {
+  const format = { ...options, format: 'binary' as const };
+  const request = { ...settings, pointCount: 256 };
+  const prepared = prepareEngineResponse(1, new EngineSession().run(request, format)).response;
+  type Snapshot = typeof prepared.snapshot;
+  const mutations: Record<string, (s: Snapshot) => void> = {
+    truncated: s => {
+      s.exported.bytes = s.exported.bytes.slice(0, 1);
+      s.fileBytes = 1;
+    },
+    missing: s => {
+      Reflect.deleteProperty(s.exported, 'bytes');
+    },
+    absentPreview: s => {
+      Reflect.deleteProperty(s, 'previewText');
+    },
+    changed: s => {
+      s.exported.bytes[20] = 127;
+    },
+    type: s => {
+      s.exported.actualElementType = 'int32';
+    },
+    mime: s => {
+      s.exported.mimeType = 'text/plain';
+    },
+    extension: s => {
+      s.exported.fileExtension = '.csv';
+    },
+    kind: s => {
+      s.exported.isBinary = false;
+    },
+    count: s => {
+      s.previewSampleCount = 0;
+    },
+    limited: s => {
+      s.previewLimited = true;
+    },
+    delayed: s => {
+      s.deferred = true;
+    },
+    statistics: s => {
+      s.min = -1;
+    },
+    runtime: s => {
+      s.computeMs = NaN;
+    },
+    waveform: s => {
+      s.generation!.pattern2Values[1] = 1000;
+    },
+    anchor: s => {
+      s.generation!.startValue = 999;
+    },
+    values: s => {
+      s.generation!.values = new Int32Array(256).fill(255);
+    },
+  };
+  for (const [name, mutate] of Object.entries(mutations)) {
+    const workers: ControlledWorker[] = [];
+    const engine = createEngine(() => {
+      const w = new ControlledWorker();
+      workers.push(w);
+      return w;
+    });
+    const invalid = structuredClone(prepared);
+    mutate(invalid.snapshot);
+    const pending = engine.update(request, format);
+    workers[0]!.send(invalid);
+    await assert.rejects(pending, EngineWorkerError, name);
+    assert.ok(workers[0]!.terminated, name);
+    const recovered = engine.update(request, format);
+    workers[1]!.send({ ...prepared, id: 2 });
+    assert.equal((await recovered).exported.bytes.length, 256);
+    engine.destroy();
+  }
+});
+
+test('incomplete text, substituted source and unexpected deferred bytes never enable export', async () => {
+  for (const [pointCount, previewOnly] of [
+    [4, false],
+    [8193, false],
+    [8193, true],
+  ] as const) {
+    const request = { ...settings, pointCount };
+    const w = new ControlledWorker();
+    const engine = createEngine(() => w);
+    const pending = engine.update(request, options, previewOnly);
+    const response = prepareEngineResponse(1, new EngineSession().run(request, options, previewOnly)).response;
+    const s = response.snapshot;
+    if (previewOnly) {
+      s.exported.bytes = new Uint8Array(1);
+      s.fileBytes = 1;
+    } else if (pointCount === 4) s.previewText = 'unrelated source\n';
+    else {
+      s.exported.bytes = s.exported.bytes.slice(0, -1);
+      s.fileBytes--;
+    }
+    w.send(response);
+    await assert.rejects(pending, EngineWorkerError);
+    engine.destroy();
+  }
+});
+
+test('the real worker accepts every supported format, full and deferred, with all binary widths', async () => {
+  const { worker, deliver } = await workerScript();
+  const engine = createEngine(() => worker);
+  const request = { ...settings, pointCount: 8200, minimum: -128, maximum: 127 };
+  for (const { id: format } of exportFormats)
+    for (const previewOnly of [true, false]) {
+      const pending = engine.update(request, { ...options, format }, previewOnly);
+      deliver();
+      const result = await pending;
+      assert.equal(result.deferred, format !== 'binary' && previewOnly);
+    }
+  for (const elementType of ['int8', 'int16', 'int32'] as const) {
+    const pending = engine.update(request, { ...options, format: 'binary', elementType });
+    deliver();
+    assert.equal((await pending).exported.actualElementType, elementType);
+  }
+  engine.destroy();
+});
 
 for (const failure of ['factory', 'postMessage', 'error', 'messageerror', 'invalid-response'] as const) {
   test(`${failure} failure permits an unchanged-settings retry on a fresh worker and ignores old events`, async () => {

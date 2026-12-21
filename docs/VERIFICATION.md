@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.27 · December 21, 2026
+
+The worker recovery tests inject malformed replies and retry with a fresh worker. They cover stale references, incomplete patches, invalid aliases, inconsistent samples, incorrect ranges and damaged exports. Each successful reply must match the requested format, element type, preview bounds and reported byte length. Binary downloads are checked sample by sample. Text downloads are checked for size and line ending, and the complete text must match the preview when it fits. The tests also pass all supported formats through the same validation path.
+
 ## Version 2.0.26 · December 21, 2026
 
 Two dedicated workers in headless Edge generated 999,999 values using the default waveform. Each format ran once to warm up and then five times per version in alternating order. These local medians measure worker computation for the complete file after a preview request. They exclude browser download and disk time.
