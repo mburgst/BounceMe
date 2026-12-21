@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.19 — December 21, 2026
+
+- Reuse results for equivalent phase offsets such as 0 and 180 while preserving the exact side of phase boundaries.
+- Skip redundant work for constant output ranges, muted patterns and single-value envelopes. Original inputs remain visible and subject to validation.
+
 ## 2.0.18 — December 21, 2026
 
 - Check incremental worker replies against the requested pattern, output and delta changes. Reject incomplete replies before displaying a graph or enabling its download.

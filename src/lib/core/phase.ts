@@ -13,6 +13,12 @@ function adjacent(value: number, direction: -1 | 1): number {
 
 const belowPeriod = adjacent(period, -1);
 
+/** Preserve the side of exact axes, even for tiny negative offsets. */
+export function phaseRemainder(value: number): number {
+  const offset = value % period;
+  return offset === 0 ? 0 : offset;
+}
+
 /** Wrap a finite phase into [0, 180), including negative and large values. */
 export function normalizePhase(phase: number): number {
   const remainder = phase % period;
@@ -72,7 +78,7 @@ function circularSide(value: number, axis: number): number {
  * Inputs come from validated generator settings; cycleNumerator is in [0, N).
  */
 export function createPhaseSampler(phaseShift: number, pointCount: number): (cycleNumerator: number) => number {
-  const signedShift = phaseShift % period;
+  const signedShift = phaseRemainder(phaseShift);
   const shift = normalizePhase(phaseShift);
   const cache = new Map<number, number>();
   let exact: { base: bigint; step: bigint; denominator: bigint; period: bigint } | undefined;

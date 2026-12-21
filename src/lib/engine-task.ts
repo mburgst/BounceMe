@@ -1,10 +1,12 @@
 import {
   generate,
+  defaultSettings,
   validateSettings,
   type GeneratorSettings,
   type GenerationResult,
   type PatternSettings,
 } from './core';
+import { phaseRemainder } from './core/phase';
 import { outputValues, samplePattern } from './core/generator';
 import {
   BINARY_PREVIEW_BYTES,
@@ -51,13 +53,24 @@ export type EngineResponse =
 
 /** Canonicalize only settings that cannot affect either generated pattern. */
 export function canonicalGenerationSettings(settings: GeneratorSettings): GeneratorSettings {
+  const { minimum, maximum, pointCount, delta } = settings;
+  // Equal bounds determine both previews and the output, including the delta anchor.
+  if (minimum === maximum) return { ...defaultSettings(), minimum, maximum, pointCount, delta };
   const pattern = (value: PatternSettings): PatternSettings => {
-    // Integer sampling uses (phases * index) % pointCount. Whole multiples of
-    // the sample count cannot change either waveform or its per-index noise.
-    const phases = value.phases % settings.pointCount;
-    return value.randomize === false || value.randomPercent === 0
-      ? { ...value, phases, randomize: false, randomPercent: 0, seed: 1 }
-      : { ...value, phases };
+    const endPercent = pointCount === 1 ? value.startPercent : value.endPercent;
+    const muted = value.startPercent === 0 && endPercent === 0;
+    const noise = value.randomize && value.randomPercent > 0;
+    // A muted, asymmetric pattern still depends on the noise span and inversion.
+    // Retain the signed remainder used by the exact sampler, without decimal rounding.
+    return {
+      ...value,
+      endPercent,
+      phases: muted ? 0 : value.phases % pointCount,
+      phaseShift: muted ? 0 : phaseRemainder(value.phaseShift),
+      randomize: noise,
+      randomPercent: noise ? value.randomPercent : 0,
+      seed: noise && !muted ? value.seed : 1,
+    };
   };
   return {
     ...settings,

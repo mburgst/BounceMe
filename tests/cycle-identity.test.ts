@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { defaultSettings, generate, type GeneratorSettings } from '../src/lib/core';
+import { defaultSettings, generate, patterns, type GeneratorSettings } from '../src/lib/core';
 import { canonicalGenerationSettings, EngineSession, generationSettingsKey } from '../src/lib/engine-task';
 import { prepareEngineResponse } from '../src/lib/engine-transport';
 import { defaultExportSettings } from '../src/lib/export';
@@ -153,4 +153,52 @@ test('invalid original cycles cannot reuse a matching remainder, including at eq
     settings.pattern1.phases = settings.pattern2.phases = 320;
     assert.equal(session.run(settings, binary).generation, initial.generation);
   }
+});
+
+test('whole phase periods reuse the same result for every waveform, preserving signed boundary neighbors', () => {
+  for (const { id } of patterns) {
+    const settings = noisySettings(513);
+    settings.pattern1.patternId = id;
+    settings.pattern1.phaseShift = 0;
+    const session = new EngineSession();
+    const first = session.run(settings, binary);
+    for (const offset of [-360, 180, 360]) {
+      settings.pattern1.phaseShift = offset;
+      assert.equal(session.run(settings, binary).generation, first.generation);
+      assert.deepEqual(generate(settings), first.generation);
+    }
+    settings.pattern1.phaseShift = -Number.MIN_VALUE;
+    assert.notEqual(session.run(settings, binary).generation, first.generation);
+  }
+});
+
+test('constant bounds, muted noise and single samples reuse only independent settings', () => {
+  const session = new EngineSession();
+  const settings = noisySettings();
+  settings.minimum = settings.maximum = 21;
+  const initial = session.run(settings, binary).generation;
+  settings.pattern1.phases = 14;
+  settings.pattern2.invert = true;
+  settings.mix = false;
+  settings.activePattern = 1;
+  assert.equal(session.run(settings, binary).generation, initial);
+  settings.pattern2.phases = -1;
+  assert.throws(() => session.run(settings, binary), /phases/);
+  settings.pattern2.phases = 0;
+  settings.delta = false;
+  assert.deepEqual(session.run(settings, binary).generation, generate(settings));
+  settings.minimum = -200;
+  settings.pattern1.startPercent = settings.pattern1.endPercent = 0;
+  const muted = session.run(settings, binary);
+  Object.assign(settings.pattern1, { phaseShift: 100, phases: 20, seed: 166 });
+  assert.equal(session.run(settings, binary).generation, muted.generation);
+  assert.deepEqual(muted.generation, generate(settings));
+  settings.pattern1.randomPercent = 66;
+  assert.notEqual(session.run(settings, binary).generation, muted.generation);
+  assert.deepEqual(session.run(settings, binary).generation, generate(settings));
+  settings.pointCount = 1;
+  const one = session.run(settings, binary);
+  settings.pattern2.endPercent = 96;
+  assert.equal(session.run(settings, binary).generation, one.generation);
+  assert.deepEqual(one.generation, generate(settings));
 });

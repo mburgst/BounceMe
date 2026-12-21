@@ -653,3 +653,17 @@ test('typing keeps the untouched preview and coalesces rapid edits into one requ
   assert.equal(view.app.testRead().previews.pattern1Values, undefined);
   assert.equal(view.app.testRead().previews.pattern2Values, undefined);
 });
+
+test('a whole phase shift leaves Ready, the download and the worker untouched', async context => {
+  const view = mount(context);
+  const initial = await completeInitial(view);
+  for (const phaseShift of ['180', '-360', '540', '0']) {
+    view.editPattern(0, { phaseShift });
+    view.tick(120);
+    const state = view.app.testRead();
+    assert.equal(state.form.pattern1.phaseShift, phaseShift);
+    assert.equal(state.exportResult, initial.snapshot);
+    assert.equal(state.working, false);
+    assert.equal(view.workers[0]!.messages.length, 1);
+  }
+});
