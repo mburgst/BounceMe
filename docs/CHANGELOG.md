@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.12 — December 21, 2026
 
 - Check each published release against its tagged changelog, download the public ZIP, verify its SHA-256 checksum and test the extracted site in Chromium. [Rerun the check](../README.md#checking-a-published-release) for a specific tag from GitHub Actions.
 
