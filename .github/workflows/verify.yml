@@ -50,11 +50,12 @@ jobs:
       - name: Compile and run generated C, C++, JavaScript and Java
         if: matrix.node == 24
         run: npm run test:exports
+      - name: Install browser engines
+        if: matrix.node == 24
+        run: bash .github/scripts/install-browsers.sh
       - name: Check the build in Chromium, Firefox and WebKit
         if: matrix.node == 24
-        run: |
-          npx playwright install --with-deps chromium firefox webkit --only-shell
-          npm run test:browsers
+        run: npm run test:browsers
       - name: Find published versions for the performance comparison
         if: matrix.node == 24 && github.repository == 'mburgst/BounceMe'
         env:

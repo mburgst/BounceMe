@@ -1,5 +1,15 @@
 # Web application verification
 
+## Version 2.0.33 · December 22, 2026
+
+The Chromium comparison now exercises all seven mixer modes at 999,999 values. Each mode changes Level A to 51.3%, 33.7% and 80.4% with Level B at 70.7%. Crossfade uses 36.3% B. Each change must transfer only one output array and a bounded CSV preview. The median worker time and time from slider input to observing Ready must each stay within twice the reference median plus 150 ms. After the third edit, the test hashes the entire output array outside the timed interval. All seven hashes must match the preceding release.
+
+An independent integer reference checks 64 combinations per mode, each with nine samples. The 4,032 sample positions cover varying decimal envelopes, gains, balance, clipping, signed offsets and delta reconstruction. The suite compares fresh generation, cached absolute values and little-endian binary output.
+
+In a separate memory exercise, the page enables the mixer, switches mode, moves the crossfade control, edits one phase and restores the original settings. Chromium samples the renderer and the worker during the exercise, pausing 25 ms between consecutive reads. The peak is the highest observed V8 heap plus backing storage in each target. Shorter spikes and memory outside those targets may be missed. The budget is 256 MiB per target, 32 MiB of additional worker memory while mixing and 8 MiB of growth per target after switching back. Only retained-memory measurements force collection. See `mixer`, `comparison` and `mixerMemory` in `coverage/browser.json`.
+
+Both workflows limit Playwright setup to two attempts of three minutes each. The browser tests themselves run once. A failed assertion still fails the workflow.
+
 ## Version 2.0.32 · December 22, 2026
 
 The generator and the worker validate original values in `core/settings.ts`. The user interface shares the generator limits. `generation-identity.ts` defines equivalent settings and the arrays that must change on an edit. `generation-cache.ts` owns the current samples, while `engine-task.ts` coordinates exports and preview reuse. Tests check field-order independence, failed edits, transitions between cached and fresh data and byte equality of the exported formats.

@@ -20,7 +20,7 @@ export async function withSite(directory, check) {
 
 export async function preparePage(page, url) {
   await page.addInitScript(() => {
-    // Only measure metadata. Never retain a worker message or sample buffer.
+    // Keep metadata only, except for a requested one-shot hash of a mixed waveform.
     window.samples = [];
     window.workerRequests = 0;
     const realWorker = window.Worker;
@@ -35,6 +35,11 @@ export async function preparePage(page, url) {
         this.addEventListener('message', ({ data }) => {
           const s = data.snapshot;
           if (!s) return;
+          if (window.hashNextMix) {
+            window.hashNextMix = false;
+            const changed = data.patch?.changes ?? s.generation;
+            window.mixToHash = changed?.values ?? changed?.absoluteValues;
+          }
           const arrays = [
             ...new Set(Object.values(s.generation || data.patch?.changes || {}).filter(ArrayBuffer.isView)),
           ];

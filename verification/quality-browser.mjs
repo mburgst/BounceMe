@@ -3,11 +3,18 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { benchmark, preparePage, withSite } from './measure-browser.mjs';
 import { compareScreens } from './visual-check.mjs';
-import { measureRetained } from './browser-memory.mjs';
+import { measureRetained, measureMixerMemory } from './browser-memory.mjs';
+import { benchmarkMixer } from './browser-mixer.mjs';
 import { checkRecovery, fullExports } from './browser-exports.mjs';
 import { baseline, previousRelease, withReference } from './reference-site.mjs';
 
-const limits = { smallMedianMs: 200, largeMedianMs: 750, retainedBytes: 8 * 1024 * 1024 };
+const limits = {
+  smallMedianMs: 200,
+  largeMedianMs: 750,
+  retainedBytes: 8 * 1024 * 1024,
+  mixerPeakBytes: 256 * 1024 * 1024,
+  mixerCacheBytes: 32 * 1024 * 1024,
+};
 const tableBytes = 999999 * Int32Array.BYTES_PER_ELEMENT;
 
 function checkTimings(stats) {
@@ -92,7 +99,11 @@ async function measure(browser, url, current) {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await preparePage(page, url);
-    const stats = { timings: await benchmark(page), exports: await fullExports(page) };
+    const stats = {
+      timings: await benchmark(page),
+      exports: await fullExports(page),
+      mixer: await benchmarkMixer(page),
+    };
     if (current) {
       checkTimings(stats.timings);
       stats.reuse = await checkReuse(page);
@@ -104,6 +115,16 @@ async function measure(browser, url, current) {
       stats.memory = await measureRetained(page);
       assert.ok(stats.memory.growth <= limits.retainedBytes, 'Retained renderer memory exceeded its budget');
       assert.ok(stats.memory.workerGrowth <= limits.retainedBytes, 'Retained worker memory exceeded its budget');
+      stats.mixerMemory = await measureMixerMemory(page);
+      const { before, enabled, peak, after } = stats.mixerMemory;
+      assert.ok(
+        enabled.worker - before.worker <= limits.mixerCacheBytes,
+        'Worker mixer cache exceeded its budget',
+      );
+      for (const field of ['worker', 'renderer']) {
+        assert.ok(peak[field] <= limits.mixerPeakBytes, 'Mixer memory peak: ' + field);
+        assert.ok(after[field] - before[field] <= limits.retainedBytes, 'Retained mixer memory: ' + field);
+      }
       stats.stress = await stressInputs(page);
     }
     assert.deepEqual(errors, []);
@@ -128,6 +149,12 @@ function comparePerformance(current, previous) {
     assert.equal(row.sha256, before.sha256, 'Changed output for ' + name);
     record(name + ' worker', row.worker, before.worker);
     record(name + ' download', row.elapsed, before.elapsed);
+  }
+  for (const [name, row] of Object.entries(current.mixer)) {
+    const before = previous.mixer[name];
+    assert.equal(row.sha256, before.sha256, 'Changed waveform for ' + name);
+    record(name + ' mixer worker', row.worker, before.worker);
+    record(name + ' mixer ready', row.toReady, before.toReady);
   }
   return differences;
 }

@@ -48,7 +48,7 @@ Open the local address printed by Vite. Add `-- --host 0.0.0.0` to the developme
 | `npm run test:browser` | Test the built site in Chromium, including automated accessibility checks |
 | `npm run test:browsers` | Run the functional checks in Chromium, Firefox and WebKit |
 | `npm run test:coverage` | Check coverage of TypeScript modules exercised by the Node tests and write `coverage/lcov.info` |
-| `npm run test:quality` | Compare screenshots, interaction times and all ten full downloads in Chromium. Check renderer and worker memory, rapid edits and retry. Requires Python 3 and curl or a local reference ZIP. See [verification](docs/VERIFICATION.md) |
+| `npm run test:quality` | Compare screenshots, all seven mixer outputs, interaction times and ten full downloads in Chromium. Check sampled peak and retained memory, rapid edits and retry. Requires Python 3 and curl or a local reference ZIP. See [verification](docs/VERIFICATION.md) |
 | `node verification/benchmark-browser.mjs` | Measure time to Ready and worker payload sizes in Chromium |
 | `npm run test:exports` | Compile and run C, C++, JavaScript and Java exports with GCC, G++ and a JDK |
 

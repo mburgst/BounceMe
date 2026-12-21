@@ -31,8 +31,8 @@ async function workerSession(page, cdp) {
   };
 }
 
-async function memory(send) {
-  await send('HeapProfiler.collectGarbage');
+async function memory(send, collect = true) {
+  if (collect) await send('HeapProfiler.collectGarbage');
   const { usedSize, backingStorageSize } = await send('Runtime.getHeapUsage');
   assert.ok(usedSize > 0 && backingStorageSize >= 0);
   return { usedSize, backingStorageSize, total: usedSize + backingStorageSize };
@@ -58,6 +58,59 @@ export async function measureRetained(page) {
     const last = samples.at(-1),
       first = samples[0];
     return { samples, growth: last.total - first.total, workerGrowth: last.worker.total - first.worker.total };
+  } finally {
+    await cdp.detach();
+  }
+}
+
+/** Sample during a separate workload. Do not pause the timed benchmark for GC or profiling. */
+export async function measureMixerMemory(page) {
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    const worker = await workerSession(page, cdp);
+    const renderer = method => cdp.send(method);
+    async function read(collect) {
+      const [thread, view] = await Promise.all([memory(worker, collect), memory(renderer, collect)]);
+      return { worker: thread.total, renderer: view.total };
+    }
+    const before = await read(true);
+    const peak = { ...before };
+    let samples = 0;
+    async function observe() {
+      const now = await read(false);
+      samples++;
+      for (const field of ['worker', 'renderer']) peak[field] = Math.max(peak[field], now[field]);
+    }
+    const toggle = page.locator('#mixer-toggle');
+    const ready = page.locator('.live-status', { hasText: 'Ready' });
+    async function measure(action) {
+      await action();
+      await ready.waitFor();
+      await observe();
+    }
+    let running = true;
+    async function exercise() {
+      try {
+        await measure(() => toggle.click());
+        await measure(() => page.locator('#mix-mode').selectOption('crossfade'));
+        await measure(() => page.locator('#mix-crossfade').press('ArrowRight'));
+        await measure(() => page.locator('#pattern1-phase-shift').fill('45'));
+      } finally {
+        running = false;
+      }
+    }
+    async function monitor() {
+      while (running) {
+        await observe();
+        await new Promise(resolve => setTimeout(resolve, 25));
+      }
+    }
+    await Promise.all([exercise(), monitor()]);
+    const enabled = await read(true);
+    await measure(() => toggle.click());
+    await measure(() => page.locator('#pattern1-phase-shift').fill('0'));
+    const after = await read(true);
+    return { samples, before, peak, enabled, after };
   } finally {
     await cdp.detach();
   }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.33 — December 22, 2026
+
+- Benchmark all seven mixer modes with 999,999 values and compare full waveform hashes, worker times and time to Ready with the preceding stable release.
+- Sample peak renderer and worker memory during mixer edits. Check cache size and memory retained after switching the mixer off.
+- Exercise fractional gain, balance, envelope, clipping and delta rounding against an independent integer reference.
+- Retry a stalled browser installation once in both GitHub workflows. Browser checks still fail immediately on a test error.
+
 ## 2.0.32 — December 22, 2026
 
 - Separate generator settings validation, calculation identity and the one-generation cache. Keep the public generator API and the worker message format unchanged.

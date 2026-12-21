@@ -49,10 +49,10 @@ jobs:
         run: |
           python3 -m zipfile -e "$RUNNER_TEMP/release.zip" "$RUNNER_TEMP/site"
           node scripts/check-build.mjs "$RUNNER_TEMP/site"
+      - name: Install browser engines
+        run: bash .github/scripts/install-browsers.sh
       - name: Test the extracted site in Chromium, Firefox and WebKit
-        run: |
-          npx playwright install --with-deps chromium firefox webkit --only-shell
-          node scripts/check-browser.mjs --all --site "$RUNNER_TEMP/site" "${TAG#v}"
+        run: node scripts/check-browser.mjs --all --site "$RUNNER_TEMP/site" "${TAG#v}"
       - name: Record verified download
         env:
           SHA256: ${{ steps.download.outputs.sha256 }}
