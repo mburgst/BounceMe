@@ -65,11 +65,7 @@ export function generate(settings: GeneratorSettings): GenerationResult {
   const first = createPatternSampler(settings.pattern1, settings);
   const second = createPatternSampler(settings.pattern2, settings);
   const mixed = settings.mix && first.exact && second.exact ? new ExactMix(first.exact, second.exact) : undefined;
-  // Qualified samples have an exact unit raw value or a proven muted midpoint. This conservative
-  // band covers the bounded percentage/scaling operations and decimal input
-  // conversion. It only selects exact verification; it never snaps a value.
-  const verificationBand =
-    64 * Number.EPSILON * Math.max(1, Math.abs(settings.minimum), Math.abs(settings.maximum));
+  const verificationBand = roundingBand(settings);
   for (let i = 0; i < count; i++) {
     const a = first.sample(i);
     const b = second.sample(i);
@@ -87,6 +83,25 @@ export function generate(settings: GeneratorSettings): GenerationResult {
 
   const values = outputValues(absoluteValues, settings.delta);
   return { values, absoluteValues, pattern1Values, pattern2Values, startValue: absoluteValues[0]! };
+}
+
+function roundingBand(settings: GeneratorSettings) {
+  // Qualified samples have an exact unit raw value or a proven muted midpoint. This conservative
+  // band covers the bounded percentage/scaling operations and decimal input
+  // conversion. It only selects exact verification; it never snaps a value.
+  return 64 * Number.EPSILON * Math.max(1, Math.abs(settings.minimum), Math.abs(settings.maximum));
+}
+
+/** Refresh a single preview after validation. Mixing still needs both unrounded samplers. */
+export function samplePattern(pattern: PatternSettings, settings: GeneratorSettings): Int32Array {
+  const values = new Int32Array(settings.pointCount);
+  if (settings.minimum === settings.maximum) return values.fill(settings.minimum);
+  const sampler = createPatternSampler(pattern, settings);
+  const band = roundingBand(settings);
+  for (let i = 0; i < values.length; i++) {
+    values[i] = quantize(sampler.sample(i), settings.minimum, settings.maximum, sampler.exact, band);
+  }
+  return values;
 }
 
 /** Keep the first absolute sample as the anchor of a signed delta stream. */

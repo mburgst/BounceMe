@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.15 — December 21, 2026
+
+- Reuse the unchanged pattern when editing its partner outside mix mode. Mixing still evaluates the two unrounded signals before rounding the output.
+- Format decimal CSV in larger chunks and use native integer joins for Kick Assembler rows. Check both formats against the generic encoder at row and buffer boundaries.
+
 ## 2.0.14 — December 21, 2026
 
 - Transfer only changed waveform arrays from the worker. Switching delta mode now sends one array instead of four and changing the active pattern sends two.

@@ -63,7 +63,7 @@ export function encodeSource(source: TextSource): { bytes: Uint8Array; text?: st
   for (let index = 0; index < source.parts.length; index++) {
     const part = source.parts[index]!;
     const ending = index + 1 === source.parts.length ? '\n' : source.separator;
-    // Each source row has at most 512 Int32 literals, well below this bound.
+    // Each source row has at most 4096 Int32 literals, well below this bound.
     if (groupCharacters + part.length + ending.length > ENCODING_CHUNK_CHARACTERS) flush();
     group.push(part, ending);
     groupCharacters += part.length + ending.length;

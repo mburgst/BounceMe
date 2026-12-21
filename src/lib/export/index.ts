@@ -75,7 +75,16 @@ function chunk(values: ArrayLike<number>, start: number, format: LiteralFormatte
   return result.join(separator);
 }
 
-function csv(values: ArrayLike<number>, format: LiteralFormatter): string[] {
+function csv(values: ArrayLike<number>, hexadecimal: boolean, width: Width): string[] {
+  // Native joins avoid one temporary JS array per 16 values. Even 4096
+  // signed Int32 literals plus separators fit within one encoding block.
+  if (!hexadecimal && values instanceof Int32Array && ArrayBuffer.isView(values)) {
+    const rows: string[] = [];
+    const size = 4096;
+    for (let i = 0; i < values.length; i += size) rows.push(values.subarray(i, i + size).join(','));
+    return rows;
+  }
+  const format = (value: number) => signedLiteral(value, hexadecimal, '0x', width);
   const chunks: string[] = [];
   for (let start = 0; start < values.length; start += VALUES_PER_LINE) {
     chunks.push(chunk(values, start, format, ','));
@@ -85,10 +94,13 @@ function csv(values: ArrayLike<number>, format: LiteralFormatter): string[] {
 
 function kickList(values: ArrayLike<number>, hexadecimal: boolean, width: Width): string[] {
   const lines = ['.var sineTable = List()'];
+  const format = (value: number) => signedLiteral(value, hexadecimal, '$', width);
+  const decimal = !hexadecimal && values instanceof Int32Array && ArrayBuffer.isView(values) ? values : null;
   for (let start = 0; start < values.length; start += VALUES_PER_LINE) {
-    lines.push(
-      '.eval sineTable.add(' + chunk(values, start, value => signedLiteral(value, hexadecimal, '$', width)) + ')',
-    );
+    const row = decimal
+      ? decimal.subarray(start, start + VALUES_PER_LINE).join(', ')
+      : chunk(values, start, format);
+    lines.push('.eval sineTable.add(' + row + ')');
   }
   return lines;
 }
@@ -209,7 +221,7 @@ function textSource(values: ArrayLike<number>, settings: ExportSettings, info: T
       parts = kickList(values, hexadecimal, width);
       break;
     case 'csv':
-      return { parts: csv(values, value => signedLiteral(value, hexadecimal, '0x', width)), separator: ',' };
+      return { parts: csv(values, hexadecimal, width), separator: ',' };
     case 'turbo':
       parts = assemblyLines(values, '.byte', hexadecimal, width);
       break;

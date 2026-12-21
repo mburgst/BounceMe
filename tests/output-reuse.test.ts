@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { defaultSettings, generate } from '../src/lib/core';
+import { defaultSettings, generate, patterns } from '../src/lib/core';
 import { EngineSession } from '../src/lib/engine-task';
 import { prepareEngineResponse } from '../src/lib/engine-transport';
 import { BINARY_PREVIEW_BYTES, exportData, exportText } from '../src/lib/export';
@@ -91,4 +91,54 @@ test('binary preview encodes only the displayed prefix and validates the entire 
     () => exportText(new Int32Array(513).fill(256, 512), { ...binary, elementType: 'uint8' }),
     /index 512/,
   );
+});
+
+test('unmixed edits preserve the other sampler across the whole catalog', () => {
+  const settings = { ...defaultSettings(), pointCount: 257, minimum: -523, maximum: 1101 };
+  const session = new EngineSession();
+  let before = session.run(settings, binary).generation;
+  for (const [i, pattern] of patterns.entries()) {
+    const active = i % 2 === 0;
+    const edited = active ? settings.pattern1 : settings.pattern2;
+    Object.assign(edited, {
+      patternId: pattern.id,
+      phases: i,
+      startPercent: i,
+      endPercent: 100 - i,
+      invert: i % 3 === 0,
+      randomize: i % 4 < 2,
+      randomPercent: 15,
+      seed: i - 25,
+    });
+    const next = session.run(settings, binary).generation;
+    assert.deepEqual(next, generate(settings), pattern.id);
+    assert.equal(next.pattern1Values === before.pattern1Values, !active);
+    assert.equal(next.pattern2Values === before.pattern2Values, active);
+    assert.equal(next.values === before.values, !active);
+    before = next;
+  }
+  for (const change of [
+    { mix: true },
+    { pattern2: { ...settings.pattern2, phaseShift: 17 } },
+    { minimum: 1101 },
+    { mix: false, delta: true },
+    { pattern1: { ...settings.pattern1, phases: 0 } },
+    { pointCount: 1 },
+  ]) {
+    Object.assign(settings, change);
+    assert.deepEqual(session.run(settings, binary).generation, generate(settings));
+  }
+});
+
+test('native decimal joins agree with generic formatting at row and encoding boundaries', () => {
+  for (const length of [1, 15, 16, 17, 4095, 4096, 4097, 8193, 32769]) {
+    const values = Int32Array.from({ length }, (_, i) => [-2147483648, 0, 2147483647, -42, 7][i % 5]!);
+    for (const format of ['kick', 'csv'] as const) {
+      const options = { ...binary, format };
+      const expected = exportData([...values], options);
+      const actual = exportData(values, options);
+      assert.deepEqual(actual.bytes, expected.bytes);
+      assert.equal(actual.text, expected.text);
+    }
+  }
 });

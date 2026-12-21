@@ -5,7 +5,7 @@ import {
   type GenerationResult,
   type PatternSettings,
 } from './core';
-import { outputValues } from './core/generator';
+import { outputValues, samplePattern } from './core/generator';
 import {
   BINARY_PREVIEW_BYTES,
   exportWithRange,
@@ -73,7 +73,8 @@ export function generationSettingsKey(settings: GeneratorSettings): string {
 }
 
 interface CachedGeneration {
-  sampleKey: string;
+  keyA: string;
+  keyB: string;
   output: 'mix' | 'a' | 'b';
   delta: boolean;
   generation: GenerationResult;
@@ -86,29 +87,31 @@ export class EngineSession {
   private calculate(settings: GeneratorSettings): GenerationResult {
     // Validate before canonicalizing. An invalid cycle count can alias a valid one.
     validateSettings(settings);
-    const { mix, activePattern, delta, ...samples } = canonicalGenerationSettings(settings);
-    const sampleKey = JSON.stringify(samples);
+    const { mix, activePattern, delta, pattern1, pattern2, ...bounds } = canonicalGenerationSettings(settings);
+    const keyA = JSON.stringify([bounds, pattern1]);
+    const keyB = JSON.stringify([bounds, pattern2]);
     const output = mix ? 'mix' : activePattern === 0 ? 'a' : 'b';
     const previous = this.cached;
+    const sameA = previous?.keyA === keyA;
+    const sameB = previous?.keyB === keyB;
+    const sameOutput = previous?.output === output && (mix ? sameA && sameB : activePattern === 0 ? sameA : sameB);
+    if (previous && sameA && sameB && sameOutput && previous.delta === delta) return previous.generation;
+
     let generation: GenerationResult;
-    if (!previous || previous.sampleKey !== sampleKey || (mix && previous.output !== 'mix')) {
-      // Entering mix mode requires unrounded samples, never the two previews.
+    if (!previous || (!sameA && !sameB) || (mix && !sameOutput)) {
+      // Mixing requires both unrounded samples, including for single-pattern edits.
       generation = generate(settings);
     } else {
       const current = previous.generation;
-      const sameOutput = previous.output === output;
-      if (sameOutput && previous.delta === delta) return current;
+      const pattern1Values = sameA ? current.pattern1Values : samplePattern(settings.pattern1, settings);
+      const pattern2Values = sameB ? current.pattern2Values : samplePattern(settings.pattern2, settings);
       const absoluteValues = sameOutput
         ? current.absoluteValues
-        : (output === 'a' ? current.pattern1Values : current.pattern2Values).slice();
-      generation = {
-        ...current,
-        absoluteValues,
-        startValue: absoluteValues[0]!,
-        values: outputValues(absoluteValues, delta),
-      };
+        : (output === 'a' ? pattern1Values : pattern2Values).slice();
+      const values = sameOutput && previous.delta === delta ? current.values : outputValues(absoluteValues, delta);
+      generation = { pattern1Values, pattern2Values, absoluteValues, startValue: absoluteValues[0]!, values };
     }
-    this.cached = { sampleKey, output, delta, generation };
+    this.cached = { keyA, keyB, output, delta, generation };
     return generation;
   }
 
