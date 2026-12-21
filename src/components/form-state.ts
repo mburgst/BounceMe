@@ -1,4 +1,4 @@
-import { defaultSettings, patterns, type GeneratorSettings, type PatternSettings } from '../lib/core';
+import { defaultSettings, limits, patterns, type GeneratorSettings, type PatternSettings } from '../lib/core';
 import { isWholeDecimalInput, parseDecimalInput } from './number-input';
 
 /** Keep what the user typed, including incomplete and invalid numeric input. */
@@ -82,20 +82,21 @@ export function parseForm(form: FormDraft): FormValidation {
     }
     return {
       patternId: draft.patternId,
-      phases: number(draft.phases, `${key}.phases`, `${label} · Cycles`, true, 0, 999_999),
+      phases: number(draft.phases, `${key}.phases`, `${label} · Cycles`, true,
+        limits.minimumPhaseCount, limits.maximumPhaseCount),
       phaseShift: number(draft.phaseShift, `${key}.phaseShift`, `${label} · Phase shift`, false),
       startPercent: number(draft.startPercent, `${key}.startPercent`, `${label} · Start amplitude`, false, 0, 100),
       endPercent: number(draft.endPercent, `${key}.endPercent`, `${label} · End amplitude`, false, 0, 100),
       invert: draft.invert,
       randomize: draft.randomize,
       randomPercent: number(draft.randomPercent, `${key}.randomPercent`, `${label} · Noise amount`, false, 0, 100),
-      seed: number(draft.seed, `${key}.seed`, `${label} · Seed`, true, -2_147_483_648, 2_147_483_647),
+      seed: number(draft.seed, `${key}.seed`, `${label} · Seed`, true, limits.minimumSeed, limits.maximumSeed),
     };
   }
 
-  const pointCount = number(form.pointCount, 'pointCount', 'Number of values', true, 1, 999_999);
-  const minimum = number(form.minimum, 'minimum', 'Minimum', true, -999_999, 999_999);
-  const maximum = number(form.maximum, 'maximum', 'Maximum', true, -999_999, 999_999);
+  const pointCount = number(form.pointCount, 'pointCount', 'Number of values', true, 1, limits.maximumPointCount);
+  const minimum = number(form.minimum, 'minimum', 'Minimum', true, limits.minimumOutputValue, limits.maximumOutputValue);
+  const maximum = number(form.maximum, 'maximum', 'Maximum', true, limits.minimumOutputValue, limits.maximumOutputValue);
   if (!errors.minimum && !errors.maximum && minimum > maximum) {
     errors.maximum = 'Maximum: Must be greater than or equal to the minimum.';
   }

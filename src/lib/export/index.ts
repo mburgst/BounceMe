@@ -1,3 +1,5 @@
+import { encodeSource, joinSource, textResult, type TextSource } from './text-encoding';
+
 /** Export settings are independent of waveform generation and never change samples. */
 export type ExportFormat =
   | 'kick' | 'csv' | 'turbo' | 'acme' | 'dasm' | 'masm'
@@ -62,10 +64,9 @@ interface TypeInfo {
 const INT32_MIN = -2_147_483_648;
 const INT32_MAX = 2_147_483_647;
 const VALUES_PER_LINE = 16;
+export const BINARY_PREVIEW_BYTES = 256;
 const JAVA_LITERAL_LIMIT = 4096;
 const JAVA_VALUES_PER_CHUNK = 512;
-const ENCODING_CHUNK_CHARACTERS = 64 * 1024;
-const NON_ASCII = /[^\x00-\x7f]/;
 const typeInfo: Record<ActualElementType, TypeInfo> = {
   uint8: { minimum: 0, maximum: 255, width: 1, name: 'UInt8', cName: 'uint8_t' },
   int8: { minimum: -128, maximum: 127, width: 1, name: 'Int8', cName: 'int8_t' },
@@ -73,11 +74,17 @@ const typeInfo: Record<ActualElementType, TypeInfo> = {
   int16: { minimum: -32_768, maximum: 32_767, width: 2, name: 'Int16', cName: 'int16_t' },
   int32: { minimum: INT32_MIN, maximum: INT32_MAX, width: 4, name: 'Int32', cName: 'int32_t' },
 };
+const extensions: Record<Exclude<ExportFormat, 'binary'>, string> = {
+  kick: '.asm', turbo: '.asm', acme: '.asm', dasm: '.asm', masm: '.asm',
+  csv: '.csv', c: '.c', java: '.java', javascript: '.js',
+};
 const formatIds = new Set<string>(exportFormats.map(option => option.id));
 const elementTypeIds = new Set<string>(elementTypes.map(option => option.id));
 
+interface ValueRange { min: number; max: number }
+
 /** Validate every value before any bitwise conversion can truncate it. */
-function valueRange(values: ArrayLike<number>): { minimum: number; maximum: number } {
+function valueRange(values: ArrayLike<number>): ValueRange {
   if (values == null || (typeof values !== 'object' && typeof values !== 'function')) {
     throw new TypeError('Export values must be an array-like object containing Int32 integers.');
   }
@@ -88,6 +95,16 @@ function valueRange(values: ArrayLike<number>): { minimum: number; maximum: numb
 
   let minimum = INT32_MAX;
   let maximum = INT32_MIN;
+  // The generator already stores signed 32-bit integers. Other inputs,
+  // including floating point typed arrays, still need per-element validation.
+  if (values instanceof Int32Array && ArrayBuffer.isView(values)) {
+    for (let i = 0; i < values.length; i++) {
+      const value = values[i]!;
+      if (value < minimum) minimum = value;
+      if (value > maximum) maximum = value;
+    }
+    return { min: minimum, max: maximum };
+  }
   for (let index = 0; index < values.length; index++) {
     const value = values[index];
     if (typeof value !== 'number' || !Number.isInteger(value)) {
@@ -101,7 +118,7 @@ function valueRange(values: ArrayLike<number>): { minimum: number; maximum: numb
     minimum = Math.min(minimum, value);
     maximum = Math.max(maximum, value);
   }
-  return { minimum, maximum };
+  return { min: minimum, max: maximum };
 }
 
 /** Auto examines the entire range. Explicit types also validate their range. */
@@ -109,7 +126,12 @@ export function resolveElementType(
   values: ArrayLike<number>, requested: ElementType = 'auto',
 ): ActualElementType {
   if (!elementTypeIds.has(requested)) throw new TypeError('Unknown export element type.');
-  const { minimum, maximum } = valueRange(values);
+  return typeForRange(values, requested, valueRange(values));
+}
+
+function typeForRange(
+  values: ArrayLike<number>, requested: ElementType, { min: minimum, max: maximum }: ValueRange,
+): ActualElementType {
   if (requested === 'auto') {
     if (minimum >= 0) return maximum <= 255 ? 'uint8' : maximum <= 65_535 ? 'uint16' : 'int32';
     if (minimum >= -128 && maximum <= 127) return 'int8';
@@ -250,42 +272,48 @@ function javaArray(values: ArrayLike<number>, hexadecimal: boolean, width: Width
   return lines;
 }
 
-function encodeBinary(values: ArrayLike<number>, width: Width): Uint8Array {
+function encodeBinary(values: ArrayLike<number>, width: Width, limit = Infinity): Uint8Array {
   const byteCount = values.length * width;
   if (byteCount > INT32_MAX) throw new RangeError('The binary export is too large.');
-  const bytes = new Uint8Array(byteCount);
-  for (let index = 0; index < values.length; index++) {
-    const unsigned = bits(values[index]!, width);
-    for (let offset = 0; offset < width; offset++) {
-      bytes[index * width + offset] = (unsigned >>> (offset * 8)) & 0xff;
-    }
+  const bytes = new Uint8Array(Math.min(byteCount, limit));
+  const count = bytes.length / width;
+  // DataView makes byte order explicit even on big-endian hosts.
+  const view = new DataView(bytes.buffer);
+  if (width === 1) {
+    for (let i = 0; i < count; i++) bytes[i] = values[i]!;
+  } else if (width === 2) {
+    for (let i = 0; i < count; i++) view.setUint16(i * 2, values[i]!, true);
+  } else {
+    for (let i = 0; i < count; i++) view.setInt32(i * 4, values[i]!, true);
   }
   return bytes;
 }
 
 function binaryPreview(bytes: Uint8Array, type: ActualElementType, count: number): string {
-  const lines = [`${count} ${count === 1 ? 'element' : 'elements'} · ${typeInfo[type].name} · ${bytes.length} ${bytes.length === 1 ? 'byte' : 'bytes'} · little-endian`, ''];
-  const shown = Math.min(bytes.length, 256);
+  const total = count * typeInfo[type].width;
+  const lines = [`${count} ${count === 1 ? 'element' : 'elements'} · ${typeInfo[type].name} · ${total} ${total === 1 ? 'byte' : 'bytes'} · little-endian`, ''];
+  const shown = Math.min(total, BINARY_PREVIEW_BYTES);
   for (let offset = 0; offset < shown; offset += 16) {
     const line: string[] = [];
     for (let index = offset; index < Math.min(offset + 16, shown); index++) line.push(hex(bytes[index]!, 2));
     lines.push(hex(offset, 8) + '  ' + line.join(' '));
   }
-  if (shown < bytes.length) {
-    const remaining = bytes.length - shown;
+  if (shown < total) {
+    const remaining = total - shown;
     lines.push(`… ${remaining} additional ${remaining === 1 ? 'byte' : 'bytes'}; the saved file contains every element.`);
   }
   return lines.join('\n') + '\n';
 }
 
-function validatedExportType(values: ArrayLike<number>, settings: ExportSettings): ActualElementType {
+function validateExport(values: ArrayLike<number>, settings: ExportSettings) {
   if (settings == null || typeof settings !== 'object' ||
       !formatIds.has(settings.format) ||
       (settings.numberBase !== 'decimal' && settings.numberBase !== 'hex') ||
       !elementTypeIds.has(settings.elementType)) {
     throw new TypeError('Unknown export format, number base or element type.');
   }
-  const actualElementType = resolveElementType(values, settings.elementType);
+  const range = valueRange(values);
+  const actualElementType = typeForRange(values, settings.elementType, range);
   const width = typeInfo[actualElementType].width;
   if (settings.format === 'turbo' && width !== 1) {
     throw new RangeError(
@@ -293,12 +321,7 @@ function validatedExportType(values: ArrayLike<number>, settings: ExportSettings
       'or use another export format.',
     );
   }
-  return actualElementType;
-}
-
-interface TextSource {
-  parts: string[];
-  separator: string;
+  return { actualElementType, range };
 }
 
 function textSource(values: ArrayLike<number>, settings: ExportSettings, info: TypeInfo): TextSource {
@@ -327,93 +350,12 @@ function textSource(values: ArrayLike<number>, settings: ExportSettings, info: T
   return { parts, separator: '\n' };
 }
 
-function joinSource(source: TextSource): string {
-  return source.parts.join(source.separator) + '\n';
-}
-
-/** ASCII source takes the fast path; count other UTF-8 text without a temporary byte buffer. */
-function utf8Length(text: string): number {
-  if (!NON_ASCII.test(text)) return text.length;
-  let length = 0;
-  for (let index = 0; index < text.length; index++) {
-    const code = text.charCodeAt(index);
-    if (code < 0x80) length++;
-    else if (code < 0x800) length += 2;
-    else if (code >= 0xd800 && code <= 0xdbff && index + 1 < text.length
-      && text.charCodeAt(index + 1) >= 0xdc00 && text.charCodeAt(index + 1) <= 0xdfff) {
-      length += 4;
-      index++;
-    } else length += 3;
-  }
-  return length;
-}
-
-/** Encode bounded row groups directly into one exact-size final buffer. */
-function encodeSource(source: TextSource): { bytes: Uint8Array; text?: string } {
-  const separatorCount = source.parts.length - 1;
-  const characterCount = source.parts.reduce((total, part) => total + part.length, 1)
-    + separatorCount * source.separator.length;
-  const encoder = new TextEncoder();
-  if (characterCount <= ENCODING_CHUNK_CHARACTERS) {
-    const text = joinSource(source);
-    return { text, bytes: encoder.encode(text) };
-  }
-  const byteCount = source.parts.reduce((total, part) => total + utf8Length(part), 1)
-    + separatorCount * utf8Length(source.separator);
-  const bytes = new Uint8Array(byteCount);
-  let offset = 0;
-  let groupCharacters = 0;
-  let group: string[] = [];
-  const flush = (): void => {
-    if (groupCharacters === 0) return;
-    const text = group.join('');
-    const result = encoder.encodeInto(text, bytes.subarray(offset));
-    if (result.read !== text.length) throw new Error('The source text exceeded its UTF-8 buffer.');
-    offset += result.written;
-    group = [];
-    groupCharacters = 0;
-  };
-  for (let index = 0; index < source.parts.length; index++) {
-    const part = source.parts[index]!;
-    const ending = index + 1 === source.parts.length ? '\n' : source.separator;
-    // Each source row has at most 512 Int32 literals, well below this bound.
-    if (groupCharacters + part.length + ending.length > ENCODING_CHUNK_CHARACTERS) flush();
-    group.push(part, ending);
-    groupCharacters += part.length + ending.length;
-  }
-  flush();
-  if (offset !== bytes.length) throw new Error('The source text did not fill its UTF-8 buffer.');
-  return { bytes };
-}
-
-function textResult(
-  bytes: Uint8Array, text: string | undefined, source: TextSource | undefined,
-  metadata: Omit<ExportResult, 'text' | 'bytes'>,
-): ExportResult {
-  if (text !== undefined) return { text, bytes, ...metadata };
-  // Preserve the direct API's text even if callers mutate or transfer bytes.
-  // Formatting already consumed the input samples; only immutable strings
-  // remain here, and their references are released after the first read/write.
-  return {
-    get text() {
-      if (text === undefined) {
-        text = joinSource(source!);
-        source = undefined;
-      }
-      return text;
-    },
-    set text(value: string) { text = value; source = undefined; },
-    bytes,
-    ...metadata,
-  };
-}
-
 /** Format a text preview without allocating UTF-8 bytes that will be discarded. */
 export function exportText(values: ArrayLike<number>, settings: ExportSettings): string {
-  const actualElementType = validatedExportType(values, settings);
+  const { actualElementType } = validateExport(values, settings);
   const info = typeInfo[actualElementType];
   if (settings.format === 'binary') {
-    const bytes = encodeBinary(values, info.width);
+    const bytes = encodeBinary(values, info.width, BINARY_PREVIEW_BYTES);
     return binaryPreview(bytes, actualElementType, values.length);
   }
   return joinSource(textSource(values, settings, info));
@@ -421,7 +363,18 @@ export function exportText(values: ArrayLike<number>, settings: ExportSettings):
 
 /** Export a completed calculation without changing or generating any sample. */
 export function exportData(values: ArrayLike<number>, settings: ExportSettings): ExportResult {
-  const actualElementType = validatedExportType(values, settings);
+  return exportWithRange(values, settings).exported;
+}
+
+/** The plot statistics and export validation use the same pass over the table. */
+export function exportWithRange(values: ArrayLike<number>, settings: ExportSettings) {
+  const { actualElementType, range } = validateExport(values, settings);
+  return { ...range, exported: encodeExport(values, settings, actualElementType) };
+}
+
+function encodeExport(
+  values: ArrayLike<number>, settings: ExportSettings, actualElementType: ActualElementType,
+): ExportResult {
   const info = typeInfo[actualElementType];
   if (settings.format === 'binary') {
     const bytes = encodeBinary(values, info.width);
@@ -432,8 +385,7 @@ export function exportData(values: ArrayLike<number>, settings: ExportSettings):
   }
   const source = textSource(values, settings, info);
   const encoded = encodeSource(source);
-  const fileExtension = settings.format === 'csv' ? '.csv' : settings.format === 'c' ? '.c'
-    : settings.format === 'java' ? '.java' : settings.format === 'javascript' ? '.js' : '.asm';
+  const fileExtension = extensions[settings.format];
   const mimeType = settings.format === 'csv' ? 'text/csv;charset=utf-8'
     : settings.format === 'javascript' ? 'text/javascript;charset=utf-8' : 'text/plain;charset=utf-8';
   return textResult(encoded.bytes, encoded.text, encoded.text === undefined ? source : undefined,

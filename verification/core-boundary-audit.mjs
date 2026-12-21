@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { writeFileSync } from 'node:fs';
+import metadata from '../package.json' with { type: 'json' };
 import { defaultSettings, generate, patterns } from '../src/lib/core/index.ts';
 
 // Run from the project directory with:
@@ -46,9 +46,9 @@ for (const pattern of patterns) {
   }
 }
 const report = {
-  date: '2026-11-12',
-  release: '2.0.8',
-  scope: 'Retained mathematical boundary scenarios after cache and export changes; the numerical generator is unchanged',
+  date: new Date().toISOString().slice(0, 10),
+  release: metadata.version,
+  scope: 'Check all patterns, extreme phases, mixed signals and exact delta reconstruction',
   seed: '0x4d595df4',
   patternCount: patterns.length,
   scenarioCount,
@@ -62,5 +62,4 @@ const report = {
   ],
   limits: 'A deterministic supplemental audit, not a proof of all possible parameter combinations. The regular core suite separately covers exact maximum counts and fixed reference vectors.',
 };
-writeFileSync(new URL('./core-boundary-audit.json', import.meta.url), JSON.stringify(report, null, 2) + '\n');
 console.log(JSON.stringify(report, null, 2));

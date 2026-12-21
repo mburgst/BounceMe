@@ -1,8 +1,52 @@
 # Web application verification
 
+## Version 2.0.9 · December 21, 2026
+
+The local Windows run used Node.js 24.24.0, npm 12.2.3, Svelte 5.63.0, Vite 8.4.5 and TypeScript 7.1.2. The Svelte checker labels its TypeScript 7 support experimental. The project includes the Svelte content mapper, and warnings fail the check.
+
+| Check | Local result |
+| --- | --- |
+| `npm ci` and `npm audit` | Clean lockfile install, zero reported vulnerabilities at the time of the check |
+| `npm run verify` | 0 errors or warnings, 199 passing Node tests, 1,080 additional boundary scenarios, production build and bundle checks passed |
+| `npm run test:browser` | Edge 159, headless on Windows, production files under `/BounceMe/` |
+| `npm run test:exports` | 20 C/C++ cases with GCC and G++ 16.2, 10 JavaScript cases and 16 Java cases with JDK 27, including 999,999 values |
+| Node.js matrix, Linux and Chromium | See [GitHub Actions](https://github.com/mburgst/BounceMe/actions/workflows/verify.yml) for the outcome on each commit |
+
+The browser check loads the module worker and verifies the catalog, keyboard tab selection, invalid inputs, the 8,192-value preview, a complete 8,193-value CSV download, the signed little-endian delta download, reset and horizontal fit at 375 CSS pixels. Clipboard tests use controlled mocks. This run covers desktop Chromium with two viewport widths. Physical mobile devices, Firefox, Safari, screen readers and assemblers are outside its scope.
+
+### Reproduce the local checks
+
+```sh
+npm ci
+npm run verify
+npx playwright install chromium --only-shell
+npm run test:browser
+npm run test:exports
+node --import tsx verification/benchmark.mjs
+```
+
+The browser check accepts a live URL as an optional argument, as in `npm run test:browser -- https://mburgst.github.io/BounceMe/`. For a local run against Edge, set `BOUNCEME_BROWSER_CHANNEL` to `msedge`. The export checks require `gcc`, `g++` and a JDK. Override paths with `BOUNCEME_CC`, `BOUNCEME_CXX` and `BOUNCEME_JAVA`. They write ignored `*.local.json` reports in `verification/` so rerunning them preserves the original reports.
+
+### Performance comparison
+
+The same [benchmark](../verification/benchmark.mjs) ran against the imported 2.0.8 source and the 2.0.9 source. It uses a seeded, mixed 999,999-value table. Each figure is the median of seven timed operations after two warm-ups. SHA-256 digests of the nine concatenated outputs matched across versions for each row.
+
+| Operation | 2.0.8 | 2.0.9 |
+| --- | ---: | ---: |
+| Switch delta mode on a cached table and export Int32 | 1,387.09 ms | 25.65 ms |
+| Encode Int32 binary | 36.80 ms | 14.09 ms |
+| Encode Int16 binary | 22.52 ms | 15.82 ms |
+| Format the binary preview alone | 42.74 ms | 8.01 ms |
+
+These local measurements cover synchronous engine and export calls. The first calculation, UI debounce, worker transfer, display and download time are excluded. Results vary with host load and runtime. Functional tests check the arrays and file contents independently of timings.
+
+## Earlier verification through 2.0.8
+
+The following archived results, screenshots and logs describe the original releases and hosting environment. Current deployment uses GitHub Pages. Use the commands above to verify today's source.
+
 Release: **2.0.8**. Report date: **November 12, 2026**. Verified with Node.js 24.22.1, Svelte 5.57.3, Vite 8.3.8 and TypeScript 6.0.3. The build consists of static files; the browser does not require a .NET or WebAssembly runtime. Native compiler results below are historical; no C/C++, Java compiler or assembler audit was rerun for this release.
 
-## Current release: automated checks
+## Version 2.0.8 automated checks
 
 | Check | Result |
 | --- | --- |
@@ -367,7 +411,7 @@ The real browser checks used the available Chrome environment. Firefox, Safari a
 
 Browser API unit tests use mocks. The separate real clipboard and download checks above additionally test the integrated browser features. Worker coordination is tested for cancellation, stale responses, proxy snapshots, errors and reuse. Calculation failures therefore cannot silently enable an older export.
 
-## Reproduce the checks
+## Historical checks and development fixtures
 
 ```bash
 npm ci

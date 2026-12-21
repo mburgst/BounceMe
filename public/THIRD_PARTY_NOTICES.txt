@@ -14,10 +14,14 @@ The formulas and historical pattern names are based on **SineToy by STYLE**. The
 ## Web dependencies
 
 - Svelte: MIT, https://github.com/sveltejs/svelte
+- esm-env: MIT, https://github.com/benmccann/esm-env
 - Vite: MIT, https://github.com/vitejs/vite
 - @sveltejs/vite-plugin-svelte: MIT, https://github.com/sveltejs/vite-plugin-svelte
+- @sveltejs/ts-content-mapper: MIT, https://github.com/sveltejs/language-tools
+- @types/node: MIT, https://github.com/DefinitelyTyped/DefinitelyTyped
 - TypeScript: Apache-2.0, https://github.com/microsoft/TypeScript
 - svelte-check: MIT, https://github.com/sveltejs/language-tools
 - tsx: MIT, https://github.com/privatenumber/tsx
+- Playwright: Apache-2.0, https://github.com/microsoft/playwright
 
-The dependencies' software licenses remain unchanged. The browser loads bundled Svelte functions; the other tools listed here are only needed for development, verification and builds. The required runtime license texts are included in `licenses`.
+The website includes bundled Svelte functions. The compiler, build and test tools run during development and verification. The static package includes the Svelte and esm-env license texts in `licenses/`.

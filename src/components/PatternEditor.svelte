@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { getPattern, patterns } from '../lib/core';
+  import { getPattern, limits, patterns } from '../lib/core';
   import NumberControl from './NumberControl.svelte';
   import type { PatternDraft } from './form-state';
 
@@ -25,7 +25,7 @@
     const seed = new Int32Array(1);
     crypto.getRandomValues(seed);
     let next = seed[0]!;
-    if (next === Number(draft.seed)) next = next === 2_147_483_647 ? -2_147_483_648 : next + 1;
+    if (next === Number(draft.seed)) next = next === limits.maximumSeed ? limits.minimumSeed : next + 1;
     draft.seed = String(next);
   }
 </script>
@@ -40,7 +40,7 @@
 
   <div class="cycle-row">
     <NumberControl id={`${prefix}-phases`} label="Cycles" bind:value={draft.phases}
-      min={0} max={999999} error={errors[`${prefix}.phases`]}
+      min={limits.minimumPhaseCount} max={limits.maximumPhaseCount} error={errors[`${prefix}.phases`]}
       help="Number of complete patterns. At 0 the phase stays constant." />
     <label class="check-control invert-check" title="Invert the pattern within the value range.">
       <input type="checkbox" bind:checked={draft.invert} />
@@ -72,7 +72,7 @@
           slider min={0} max={100} integer={false} unit="%" error={errors[`${prefix}.randomPercent`]} />
         <div class="seed-row">
           <NumberControl id={`${prefix}-seed`} label="Seed" bind:value={draft.seed}
-            min={-2147483648} max={2147483647} error={errors[`${prefix}.seed`]}
+            min={limits.minimumSeed} max={limits.maximumSeed} error={errors[`${prefix}.seed`]}
             help="The same seed and settings always produce the same values." />
           <button type="button" class="button button-small button-quiet reroll-button" onclick={reroll}
             disabled={!draft.randomize} title="Choose a new noise seed" aria-label="Choose a new noise seed">

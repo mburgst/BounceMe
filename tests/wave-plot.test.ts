@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import test, { type TestContext } from 'node:test';
-import { compile } from 'svelte/compiler';
+import { clientScript, effect_root, flush } from './svelte-harness';
 
 interface PlotScript {
   testAttach(host: unknown, canvas: unknown): void;
@@ -12,38 +10,14 @@ interface PlotScript {
   testCachedSource(): Int32Array | undefined;
 }
 
-/** Compile the real drawing effect and resize lifecycle; only markup is omitted. */
-async function compilePlotScript() {
-  const componentUrl = new URL('../src/components/WavePlot.svelte', import.meta.url);
-  const match = readFileSync(componentUrl, 'utf8').match(/<script lang="ts">([\s\S]*?)<\/script>/);
-  assert.ok(match);
-  const script = match[1]! + `
-    export function testAttach(nextHost: HTMLDivElement, nextCanvas: HTMLCanvasElement) { host = nextHost; canvas = nextCanvas; }
-    export function testValues(next: Int32Array | null) { values = next; }
-    export function testCompact(next: boolean) { compact = next; }
-    export function testColor(next: string) { color = next; }
-    export function testCachedSource() { return cached?.source; }
-  `;
-  const compiled = compile(`<script lang="ts">${script}</script>`, {
-    filename: fileURLToPath(componentUrl), generate: 'client', dev: false,
-  }).js.code;
-  const resolveImport = (specifier: string): string => specifier === 'svelte'
-    ? new URL('./index-client.js', import.meta.resolve('svelte')).href : import.meta.resolve(specifier);
-  const code = compiled
-    .replace(/from (['"])([^'"]+)\1/g, (_match, _quote, specifier: string) =>
-      `from ${JSON.stringify(resolveImport(specifier))}`)
-    .replace(/import (['"])(svelte\/[^'"]+)\1/g, (_match, _quote, specifier: string) =>
-      `import ${JSON.stringify(resolveImport(specifier))}`);
-  const module = await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
-  return module.default as (anchor: unknown, props: object) => PlotScript;
-}
-
-// Use the same client runtime emitted by the pinned Svelte compiler.
-const { effect_root, flush } = await import(import.meta.resolve('svelte/internal/client')) as {
-  effect_root(callback: () => void): () => void;
-  flush(): void;
-};
-const PlotLogic = await compilePlotScript();
+const componentUrl = new URL('../src/components/WavePlot.svelte', import.meta.url);
+const PlotLogic = await clientScript<PlotScript>(componentUrl, `
+  export function testAttach(nextHost: HTMLDivElement, nextCanvas: HTMLCanvasElement) { host = nextHost; canvas = nextCanvas; }
+  export function testValues(next: Int32Array | null) { values = next; }
+  export function testCompact(next: boolean) { compact = next; }
+  export function testColor(next: string) { color = next; }
+  export function testCachedSource() { return cached?.source; }
+`);
 
 class Gradient {
   stops: Array<[number, string]> = [];

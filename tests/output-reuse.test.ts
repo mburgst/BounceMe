@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { defaultSettings, generate } from '../src/lib/core';
+import { EngineSession } from '../src/lib/engine-task';
+import { prepareEngineResponse } from '../src/lib/engine-transport';
+import { BINARY_PREVIEW_BYTES, exportData, exportText } from '../src/lib/export';
+
+const binary = { format: 'binary', elementType: 'auto', numberBase: 'decimal' } as const;
+
+test('delta, tab and mix transitions agree with fresh calculations and preserve previous results', () => {
+  for (const pointCount of [1, 257, 8193]) {
+    const session = new EngineSession();
+    const settings = { ...defaultSettings(), pointCount, minimum: -999999, maximum: 999999 };
+    Object.assign(settings.pattern1, { phases: 17, randomize: true, randomPercent: 37, seed: -42 });
+    Object.assign(settings.pattern2, { phases: 3, patternId: 'Square', endPercent: 0 });
+    let previous = session.run(settings, binary);
+    let transfer = prepareEngineResponse(1, previous);
+    for (const [mix, activePattern, delta] of [
+      [false, 0, true], [false, 1, true], [false, 0, false], [true, 0, false],
+      [true, 1, true], [true, 1, false], [false, 1, false], [false, 0, true],
+    ] as const) {
+      const original = structuredClone(previous.generation);
+      const enteringMix = mix && !settings.mix;
+      Object.assign(settings, { mix, activePattern, delta });
+      const next = session.run(settings, binary);
+      const expected = generate(settings);
+      assert.deepEqual(next.generation, expected);
+      assert.deepEqual(next.exported, exportData(expected.values, binary));
+      assert.equal(next.min, Math.min(...expected.values));
+      assert.equal(next.max, Math.max(...expected.values));
+      assert.deepEqual(previous.generation, original);
+      assert.notEqual(previous.generation.values, next.generation.values);
+      for (const key of ['pattern1Values', 'pattern2Values'] as const) {
+        assert.equal(previous.generation[key] === next.generation[key], !enteringMix);
+      }
+      const id = transfer.response.id + 1;
+      transfer = prepareEngineResponse(id, next, transfer.state);
+      const response = structuredClone(transfer.response, { transfer: transfer.transfer });
+      assert.equal(response.generationId, id);
+      assert.deepEqual(response.snapshot.generation, expected);
+      previous = next;
+    }
+  }
+});
+
+test('routing changes validate both patterns and recover from an incompatible delta export', () => {
+  const session = new EngineSession();
+  const settings = defaultSettings();
+  settings.pattern1.patternId = 'Square';
+  const first = session.run(settings, binary);
+  settings.delta = true;
+  settings.pattern2.seed = NaN;
+  assert.throws(() => session.run(settings, binary), /seed/);
+  settings.pattern2.seed = 1;
+  assert.throws(() => session.run(settings, { ...binary, elementType: 'uint8' }), /index 128/);
+  const corrected = session.run(settings, binary);
+  assert.equal(corrected.generation.absoluteValues, first.generation.absoluteValues);
+  assert.deepEqual(corrected.generation, generate(settings));
+  assert.equal(corrected.min, -255);
+  assert.equal(corrected.max, 255);
+  assert.equal(corrected.exported.actualElementType, 'int16');
+});
+
+test('binary preview encodes only the displayed prefix and validates the entire input', () => {
+  for (const last of [255, -128, 65535, -32768, 2147483647]) {
+    const values = new Int32Array(513).fill(1);
+    values[512] = last;
+    const complete = exportData(values, binary);
+    const width = complete.bytes.length / values.length;
+    let reads = 0;
+    const tracked = new Proxy(Array.from(values), {
+      get(target, key, receiver) {
+        if (typeof key === 'string' && /^\d+$/.test(key)) reads++;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    assert.equal(exportText(tracked, binary), complete.text);
+    assert.equal(reads, values.length + BINARY_PREVIEW_BYTES / width);
+  }
+  const invalid = new Float64Array(513);
+  invalid[512] = 0.25;
+  assert.throws(() => exportText(invalid, binary), /index 512/);
+  assert.throws(() => exportText(new Int32Array(513).fill(256, 512),
+    { ...binary, elementType: 'uint8' }), /index 512/);
+});

@@ -202,7 +202,7 @@
   });
 </script>
 
-<div bind:this={host} class="wave-plot" class:compact class:plot-pending={pending}
+<div bind:this={host} class={['wave-plot', { compact, 'plot-pending': pending }]}
   role="img"
   aria-label={values?.length ? `${label}, ${format.format(values.length)} ${values.length === 1 ? 'value. The value is' : 'values. All values are'} represented in the chart.` : `${label}: no valid data yet.`}>
   <canvas

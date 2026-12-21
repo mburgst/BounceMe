@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
-import { fileURLToPath, pathToFileURL } from 'node:url';
 import test, { type TestContext } from 'node:test';
-import { compile } from 'svelte/compiler';
+import { clientScript, effect_root, flush } from './svelte-harness';
 import type { FormDraft } from '../src/components/form-state';
 import type { CompletedCalculation } from '../src/components/result-state';
 import type { EngineSnapshot, EngineRequest, EngineResponse } from '../src/lib/engine-task';
@@ -35,59 +33,21 @@ interface AppScript {
   testCopy(): Promise<void>;
 }
 
-/**
- * Compile the actual application script, retaining its effects and lifecycle.
- * Only unused view-component imports are removed; no scheduling code is copied.
- * Test accessors replace DOM interactions, so this does not test rendered markup.
- */
-async function compileAppScript(): Promise<(anchor: unknown, props: object) => AppScript> {
-  const appUrl = new URL('../src/App.svelte', import.meta.url);
-  const source = readFileSync(appUrl, 'utf8');
-  const match = source.match(/<script lang="ts">([\s\S]*?)<\/script>/);
-  assert.ok(match);
-  const script = match[1]!.replace(/^\s*import .* from ['"].*\.svelte['"];\s*$/gm, '') + `
-    export function testRead() {
-      return { form, pending, working, canExport, errorMessage, completed, result, exportResult,
-        canRetry, copying, actionMessage };
-    }
-    export function testEditForm(changes: Partial<typeof form>) { Object.assign(form, changes); }
-    export function testEditExport(changes: Partial<typeof exportSettings>) { Object.assign(exportSettings, changes); }
-    export function testEditPattern(index: 0 | 1, changes: Partial<typeof form.pattern1>) {
-      Object.assign(index === 0 ? form.pattern1 : form.pattern2, changes);
-    }
-    export function testRetry() { retryCalculation(); }
-    export function testReset() { reset(); }
-    export function testCopy() { return copy(); }
-  `;
-  const compiled = compile(`<script lang="ts">${script}</script>`, {
-    filename: fileURLToPath(appUrl), generate: 'client', dev: false,
-  }).js.code;
-  const resolveImport = (specifier: string): string => {
-    // Node normally selects Svelte's server lifecycle; exercise the client here.
-    if (specifier === 'svelte') return new URL('./index-client.js', import.meta.resolve('svelte')).href;
-    if (specifier.startsWith('svelte/')) return import.meta.resolve(specifier);
-    if (specifier.startsWith('./')) {
-      const base = fileURLToPath(new URL(specifier, appUrl));
-      return pathToFileURL(existsSync(`${base}.ts`) ? `${base}.ts` : `${base}/index.ts`).href;
-    }
-    return specifier;
-  };
-  const code = compiled
-    .replace(/from (['"])([^'"]+)\1/g, (_match, _quote, specifier: string) =>
-      `from ${JSON.stringify(resolveImport(specifier))}`)
-    .replace(/import (['"])(svelte\/[^'"]+)\1/g, (_match, _quote, specifier: string) =>
-      `import ${JSON.stringify(resolveImport(specifier))}`);
-  const module = await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
-  return module.default;
-}
-
-// These are the same client runtime operations emitted by the pinned compiler.
-// Internal modules do not ship public declarations, so type only what is used.
-const { effect_root, flush } = await import(import.meta.resolve('svelte/internal/client')) as {
-  effect_root(callback: () => void): () => void;
-  flush(): void;
-};
-const AppLogic = await compileAppScript();
+const componentUrl = new URL('../src/App.svelte', import.meta.url);
+const AppLogic = await clientScript<AppScript>(componentUrl, `
+  export function testRead() {
+    return { form, pending, working, canExport, errorMessage, completed, result, exportResult,
+      canRetry, copying, actionMessage };
+  }
+  export function testEditForm(changes: Partial<typeof form>) { Object.assign(form, changes); }
+  export function testEditExport(changes: Partial<typeof exportSettings>) { Object.assign(exportSettings, changes); }
+  export function testEditPattern(index: 0 | 1, changes: Partial<typeof form.pattern1>) {
+    Object.assign(index === 0 ? form.pattern1 : form.pattern2, changes);
+  }
+  export function testRetry() { retryCalculation(); }
+  export function testReset() { reset(); }
+  export function testCopy() { return copy(); }
+`);
 
 class ControlledWorker implements WorkerPort {
   onmessage: WorkerPort['onmessage'] = null;

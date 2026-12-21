@@ -4,5 +4,15 @@ dist/
 .vite/
 .DS_Store
 *.log
-!verification/*.log
+verification/*.local.json
+.env
+.env.*
+!.env.example
+*.local
+*.tsbuildinfo
+playwright-report/
+test-results/
+Thumbs.db
+.idea/
+.vscode/
 coverage/

@@ -1,6 +1,12 @@
 # Hosting BounceMe on your own web server
 
-## Upload
+## GitHub Pages
+
+[The public site](https://mburgst.github.io/BounceMe/) uses GitHub Actions as its Pages source. The [workflow](../.github/workflows/verify.yml) deploys the tested `dist/` directory after all jobs pass on `main`. Pull requests run checks without publishing. To redeploy the current revision, run **Verify and publish** manually on `main` in the Actions tab.
+
+For a separate repository, enable **Settings → Pages → Build and deployment → GitHub Actions** and update the public links. Relative asset paths work with a different project name.
+
+## Self-hosting
 
 1. Extract the complete static website package.
 2. Upload `index.html`, `assets/`, `bounce.ico`, `licenses/` and the attribution notices to your chosen web directory, such as `bounceme/`.

@@ -13,6 +13,17 @@ async function files(directory) {
   return result;
 }
 const entries = await files(root);
+const expectedFiles = {
+  'THIRD_PARTY_NOTICES.txt': 'THIRD_PARTY_NOTICES.md',
+  'licenses/svelte-LICENSE.md': 'node_modules/svelte/LICENSE.md',
+  'licenses/esm-env-LICENSE': 'node_modules/esm-env/LICENSE',
+};
+for (const [asset, source] of Object.entries(expectedFiles)) {
+  const expected = await readFile(new URL('../' + source, import.meta.url), 'utf8');
+  const actual = await readFile(path.join(root, asset), 'utf8');
+  assert.equal(actual.replaceAll('\r\n', '\n').trim(), expected.replaceAll('\r\n', '\n').trim(),
+    `Update the attribution file for ${source}`);
+}
 const html = await readFile(path.join(root, 'index.html'), 'utf8');
 const references = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(match => match[1]);
 let checkedReferences = 0;
@@ -31,7 +42,7 @@ for (const script of scripts) {
   const source = await readFile(script, 'utf8');
   for (const match of source.matchAll(/new URL\(\s*["'`]([^"'`]+)["'`]\s*,\s*import\.meta\.url\s*\)/g)) {
     const reference = match[1];
-    if (/^(?:https?:|data:)/.test(reference)) continue;
+    assert.ok(!/^(?:[a-z]+:|\/)/i.test(reference), `Non-local asset URL: ${reference}`);
     const target = path.resolve(path.dirname(script), reference);
     assert.ok(target.startsWith(root + path.sep), `Worker reference escapes bundle: ${reference}`);
     assert.ok((await stat(target)).isFile(), `Missing JS asset ${reference}`);

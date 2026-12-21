@@ -1,10 +1,10 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { getPattern, patterns, type GeneratorSettings } from './lib/core';
-  import { defaultExportSettings, elementTypes, exportFormats, type ExportSettings } from './lib/export';
+  import { getPattern, limits, patterns, type GeneratorSettings } from './lib/core';
+  import { BINARY_PREVIEW_BYTES, defaultExportSettings, elementTypes, exportFormats, type ExportSettings } from './lib/export';
   import { createEngine, type Engine } from './lib/engine';
   import { EngineWorkerError } from './lib/engine-errors';
-  import { canonicalGenerationSettings, generationSettingsKey } from './lib/engine-task';
+  import { generationSettingsKey } from './lib/engine-task';
   import { copyText, saveDownload } from './lib/browser-io';
   import { createForm, parseForm } from './components/form-state';
   import { createActionTracker, observeCurrentAction } from './components/action-state';
@@ -13,6 +13,7 @@
   import PatternEditor from './components/PatternEditor.svelte';
   import WavePlot from './components/WavePlot.svelte';
 
+  let { version }: { version: string } = $props();
   let form = $state(createForm());
   let exportSettings = $state(defaultExportSettings());
   let engine = $state.raw<Engine | null>(null);
@@ -33,8 +34,8 @@
   const validation = $derived(parseForm(form));
   const selectedCount = $derived(validation.errors.pointCount ? null : Number(form.pointCount));
   const generationKey = $derived(validation.settings ? generationSettingsKey(validation.settings) : '');
-  const requestKey = $derived(validation.settings
-    ? JSON.stringify({ settings: canonicalGenerationSettings(validation.settings), exportSettings }) : '');
+  const formatKey = $derived(JSON.stringify(exportSettings));
+  const requestKey = $derived(generationKey ? generationKey + formatKey : '');
   const errorMessage = $derived(validation.firstError ?? engineError?.message ?? '');
   const canRetry = $derived(!!validation.settings && engineError instanceof EngineWorkerError);
   const working = $derived(!!validation.settings && !engineError && (pending || completed?.requestKey !== requestKey));
@@ -45,12 +46,17 @@
   const exportResult = $derived(currentResults.exported);
   const waveformPending = $derived(working && !result);
   const canExport = $derived(!!exportResult);
-  const selectedPattern = $derived(getPattern(form.activePattern === 0 ? form.pattern1.patternId : form.pattern2.patternId));
+  const exportSize = $derived(exportResult?.exported.bytes.length ?? 0);
+  const exportCount = $derived(exportResult?.generation.values.length ?? 0);
+  const errorFields = $derived(Object.keys(validation.errors));
+  const tabs = $derived([
+    { label: 'Pattern A', pattern: getPattern(form.pattern1.patternId), className: 'pattern-a',
+      values: result?.generation.pattern1Values, color: undefined, hasErrors: errorFields.some(field => field.startsWith('pattern1.')) },
+    { label: 'Pattern B', pattern: getPattern(form.pattern2.patternId), className: 'pattern-b',
+      values: result?.generation.pattern2Values, color: '#c7e885', hasErrors: errorFields.some(field => field.startsWith('pattern2.')) },
+  ]);
+  const selectedPattern = $derived(tabs[form.activePattern]!.pattern);
   const outputName = $derived(form.mix ? 'Pattern A + B · Average' : selectedPattern.name);
-  const patternA = $derived(getPattern(form.pattern1.patternId));
-  const patternB = $derived(getPattern(form.pattern2.patternId));
-  const aHasErrors = $derived(Object.keys(validation.errors).some(key => key.startsWith('pattern1.')));
-  const bHasErrors = $derived(Object.keys(validation.errors).some(key => key.startsWith('pattern2.')));
   const statusLabel = $derived(errorMessage ? canRetry ? 'Calculation failed' : 'Check inputs' : working ? 'Calculating …' : 'Ready');
   const actualTypeLabel = $derived(exportResult?.exported.actualElementType.replace('uint', 'UInt').replace(/^int/, 'Int') ?? '—');
 
@@ -89,9 +95,8 @@
     // Depend on semantic settings, not draft-object identity: e.g. 256 and
     // 256.0 request the same table, as do editor tab changes while mixing and
     // changes to noise settings that currently contribute nothing.
-    const { settings, exportSettings: format } = JSON.parse(key) as {
-      settings: GeneratorSettings; exportSettings: ExportSettings;
-    };
+    const settings = JSON.parse(requestedGenerationKey) as GeneratorSettings;
+    const format = JSON.parse(formatKey) as ExportSettings;
     pending = true;
     const timer = setTimeout(async () => {
       try {
@@ -187,12 +192,6 @@
   }
 </script>
 
-<svelte:head>
-  <title>BounceMe · Sine &amp; pattern tables</title>
-  <meta name="description" content="Generate and mix sine and pattern tables in your browser, then export them as assembly, CSV, source code, or binary files." />
-  <meta name="theme-color" content="#0b111b" />
-</svelte:head>
-
 <a class="skip-link" href="#workbench">Skip to generator</a>
 
 <div class="app-shell">
@@ -202,10 +201,10 @@
         <svg viewBox="0 0 40 40" width="34" height="34" fill="none"><path d="M4 21h5c3 0 3-12 7-12s4 22 8 22 4-12 7-12h5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="31" cy="19" r="2.5" fill="#c7e885"/></svg>
       </div>
       <div class="brand-copy"><h1>BounceMe<span class="brand-dot">.</span></h1><p>Sine &amp; pattern tables</p></div>
-      <span class="version-label">WEB / 2.0.8</span>
+      <span class="version-label">WEB / {version}</span>
     </div>
     <div class="header-actions">
-      <span class="live-status" class:status-error={!!errorMessage} class:status-busy={working} role="status" aria-live="polite"><span class="status-dot"></span>{statusLabel}</span>
+      <span class={['live-status', { 'status-error': errorMessage, 'status-busy': working }]} role="status" aria-live="polite"><span class="status-dot"></span>{statusLabel}</span>
       <button class="button button-quiet reset-button" type="button" onclick={reset} title="Reset all settings to their defaults">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg>
         Reset
@@ -229,7 +228,7 @@
     <section class="panel output-panel" aria-labelledby="output-heading" aria-busy={waveformPending}>
       <div class="panel-heading output-heading">
         <div><span class="eyebrow">02 / SIGNAL</span><h2 id="output-heading">Waveform</h2></div>
-        <span class="mode-badge" class:delta-badge={form.delta}>{form.delta ? 'Δ DELTA' : 'ABSOLUTE'}</span>
+        <span class={['mode-badge', { 'delta-badge': form.delta }]}>{form.delta ? 'Δ DELTA' : 'ABSOLUTE'}</span>
       </div>
       <div class="signal-caption"><span class="signal-line"></span><span>{outputName}</span>{#if waveformPending}<span class="updating-label">updating …</span>{/if}</div>
       <div class="main-plot">
@@ -247,16 +246,16 @@
 
     <section class="panel settings-panel" aria-labelledby="settings-heading">
       <div class="panel-heading"><div><span class="eyebrow">01 / OUTPUT</span><h2 id="settings-heading">Table</h2></div><span class="panel-mark" aria-hidden="true">N</span></div>
-      <NumberControl id="point-count" label="Number of values" bind:value={form.pointCount} min={1} max={999999} error={validation.errors.pointCount}
+      <NumberControl id="point-count" label="Number of values" bind:value={form.pointCount} min={1} max={limits.maximumPointCount} error={validation.errors.pointCount}
         help="1 to 999,999 values. Both patterns use the same count." />
       <div class="count-presets" aria-label="Common table lengths">
         {#each [128, 256, 512, 1024] as count}
-          <button type="button" class:chosen={selectedCount === count} aria-pressed={selectedCount === count} onclick={() => form.pointCount = String(count)}>{count}</button>
+          <button type="button" class={{ chosen: selectedCount === count }} aria-pressed={selectedCount === count} onclick={() => form.pointCount = String(count)}>{count}</button>
         {/each}
       </div>
       <div class="bounds-fields">
-        <NumberControl id="minimum" label="Minimum" bind:value={form.minimum} min={-999999} max={999999} error={validation.errors.minimum} />
-        <NumberControl id="maximum" label="Maximum" bind:value={form.maximum} min={-999999} max={999999} error={validation.errors.maximum} />
+        <NumberControl id="minimum" label="Minimum" bind:value={form.minimum} min={limits.minimumOutputValue} max={limits.maximumOutputValue} error={validation.errors.minimum} />
+        <NumberControl id="maximum" label="Maximum" bind:value={form.maximum} min={limits.minimumOutputValue} max={limits.maximumOutputValue} error={validation.errors.maximum} />
       </div>
       <div class="settings-divider"></div>
       <label class="check-control setting-toggle" title="Average both patterns before rounding.">
@@ -273,22 +272,26 @@
     <section class="panel patterns-panel" aria-labelledby="patterns-heading">
       <div class="panel-heading"><div><span class="eyebrow">03 / PATTERNS</span><h2 id="patterns-heading">Shape the signal</h2></div><span class="pattern-count">{patterns.length} patterns</span></div>
       <div class="pattern-tabs" role="tablist" aria-label="Edit patterns and select the output">
-        <button type="button" class="pattern-tab pattern-a" class:active={form.activePattern === 0} class:tab-error={aHasErrors}
-          id="pattern-tab-0" role="tab" aria-selected={form.activePattern === 0} aria-controls="pattern-panel" tabindex={form.activePattern === 0 ? 0 : -1}
-          onclick={() => form.activePattern = 0} onkeydown={(event) => tabKey(event, 0)}>
-          <span class="tab-topline"><strong>Pattern A</strong><span class="tab-indicator" aria-hidden="true">{aHasErrors ? '!' : form.activePattern === 0 ? '●' : '○'}</span></span>
-          <span class="tab-pattern-name">{patternA.name}</span>
-          <WavePlot compact values={result?.generation.pattern1Values} pending={waveformPending} label="Pattern A preview" />
-        </button>
-        <button type="button" class="pattern-tab pattern-b" class:active={form.activePattern === 1} class:tab-error={bHasErrors}
-          id="pattern-tab-1" role="tab" aria-selected={form.activePattern === 1} aria-controls="pattern-panel" tabindex={form.activePattern === 1 ? 0 : -1}
-          onclick={() => form.activePattern = 1} onkeydown={(event) => tabKey(event, 1)}>
-          <span class="tab-topline"><strong>Pattern B</strong><span class="tab-indicator" aria-hidden="true">{bHasErrors ? '!' : form.activePattern === 1 ? '●' : '○'}</span></span>
-          <span class="tab-pattern-name">{patternB.name}</span>
-          <WavePlot compact values={result?.generation.pattern2Values} pending={waveformPending} color="#c7e885" label="Pattern B preview" />
-        </button>
+        {#each tabs as tab, index (tab.label)}
+          <button type="button" id={`pattern-tab-${index}`} role="tab" aria-controls="pattern-panel"
+            class={['pattern-tab', tab.className, {
+              active: form.activePattern === index,
+              'tab-error': tab.hasErrors,
+            }]}
+            aria-selected={form.activePattern === index} tabindex={form.activePattern === index ? 0 : -1}
+            onclick={() => form.activePattern = index} onkeydown={(event) => tabKey(event, index)}>
+            <span class="tab-topline">
+              <strong>{tab.label}</strong>
+              <span class="tab-indicator" aria-hidden="true">
+                {tab.hasErrors ? '!' : form.activePattern === index ? '●' : '○'}
+              </span>
+            </span>
+            <span class="tab-pattern-name">{tab.pattern.name}</span>
+            <WavePlot compact values={tab.values} pending={waveformPending} color={tab.color} label={tab.label + ' preview'} />
+          </button>
+        {/each}
       </div>
-      <div id="pattern-panel" role="tabpanel" aria-labelledby={`pattern-tab-${form.activePattern}`} tabindex="-1" class:editing-b={form.activePattern === 1}>
+      <div id="pattern-panel" role="tabpanel" aria-labelledby={`pattern-tab-${form.activePattern}`} tabindex="-1" class={{ 'editing-b': form.activePattern === 1 }}>
         {#if form.activePattern === 0}
           <PatternEditor bind:draft={form.pattern1} prefix="pattern1" errors={validation.errors} />
         {:else}
@@ -314,21 +317,51 @@
         </div>
       </div>
       <div class="export-controls">
-        <div class="select-field"><label class="field-label" for="export-format">File format</label><select id="export-format" bind:value={exportSettings.format}>{#each exportFormats as item}<option value={item.id}>{item.label}</option>{/each}</select></div>
-        <div class="select-field"><label class="field-label" for="number-base">Number base</label><select id="number-base" bind:value={exportSettings.numberBase} disabled={exportSettings.format === 'binary'}><option value="decimal">Decimal</option><option value="hex">Hexadecimal</option></select></div>
-        <div class="select-field"><label class="field-label" for="element-type">Element type</label><select id="element-type" bind:value={exportSettings.elementType}>{#each elementTypes as item}<option value={item.id}>{item.label}</option>{/each}</select></div>
+        <div class="select-field">
+          <label class="field-label" for="export-format">File format</label>
+          <select id="export-format" bind:value={exportSettings.format}>
+            {#each exportFormats as item}<option value={item.id}>{item.label}</option>{/each}
+          </select>
+        </div>
+        <div class="select-field">
+          <label class="field-label" for="number-base">Number base</label>
+          <select id="number-base" bind:value={exportSettings.numberBase} disabled={exportSettings.format === 'binary'}>
+            <option value="decimal">Decimal</option>
+            <option value="hex">Hexadecimal</option>
+          </select>
+        </div>
+        <div class="select-field">
+          <label class="field-label" for="element-type">Element type</label>
+          <select id="element-type" bind:value={exportSettings.elementType}>
+            {#each elementTypes as item}<option value={item.id}>{item.label}</option>{/each}
+          </select>
+        </div>
       </div>
-      <div class="code-window" class:code-pending={working}>
-        <div class="code-titlebar"><span><span class="code-dot"></span>{exportSettings.format === 'binary' ? 'HEX PREVIEW' : 'SOURCE CODE'}</span><span>{actualTypeLabel}{exportResult ? ` · ${bytesLabel(exportResult.exported.bytes.length)}` : ''}</span></div>
+      <div class={['code-window', { 'code-pending': working }]}>
+        <div class="code-titlebar"><span><span class="code-dot"></span>{exportSettings.format === 'binary' ? 'HEX PREVIEW' : 'SOURCE CODE'}</span><span>{actualTypeLabel}{exportResult ? ` · ${bytesLabel(exportSize)}` : ''}</span></div>
         <textarea class="code-preview" readonly spellcheck="false" wrap="off"
           aria-label={exportSettings.format === 'binary' ? 'Binary file hex preview' : 'Generated source preview'}
           value={exportResult?.previewText ?? (errorMessage ? canRetry ? '// Retry the calculation.' : '// Please correct the inputs.' : '// Preparing table …')}></textarea>
       </div>
       <div class="preview-note">
-        <span>{#if exportResult?.exported.isBinary}Hexdump: {integerFormat.format(Math.min(exportResult.exported.bytes.length, 256))} of {integerFormat.format(exportResult.exported.bytes.length)} {exportResult.exported.bytes.length === 1 ? 'byte' : 'bytes'}. The download contains the complete table.{:else if exportResult?.previewLimited}Preview: {integerFormat.format(exportResult.previewSampleCount)} of {integerFormat.format(exportResult.generation.values.length)} {exportResult.generation.values.length === 1 ? 'value' : 'values'}. Copy and download include the complete table.{:else if exportResult}Complete preview · {integerFormat.format(exportResult.generation.values.length)} {exportResult.generation.values.length === 1 ? 'value' : 'values'}{:else if working}Preparing the current export …{:else}No valid export available.{/if}</span>
+        <span>
+          {#if exportResult?.exported.isBinary}
+            Hexdump: {integerFormat.format(Math.min(exportSize, BINARY_PREVIEW_BYTES))} of {integerFormat.format(exportSize)}
+            {exportSize === 1 ? 'byte' : 'bytes'}. The download contains the complete table.
+          {:else if exportResult?.previewLimited}
+            Preview: {integerFormat.format(exportResult.previewSampleCount)} of {integerFormat.format(exportCount)} values.
+            Copy and download include the complete table.
+          {:else if exportResult}
+            Complete preview · {integerFormat.format(exportCount)} {exportCount === 1 ? 'value' : 'values'}
+          {:else if working}
+            Preparing the current export …
+          {:else}
+            No valid export available.
+          {/if}
+        </span>
         {#if exportResult}<span class="file-extension">{exportResult.exported.fileExtension}</span>{/if}
       </div>
-      <p class="action-status" class:action-error={actionFailed} role="status" aria-live="polite">{actionMessage || '\u00a0'}</p>
+      <p class={['action-status', { 'action-error': actionFailed }]} role="status" aria-live="polite">{actionMessage || '\u00a0'}</p>
     </section>
   </main>
 

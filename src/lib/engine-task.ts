@@ -1,5 +1,6 @@
 import { generate, validateSettings, type GeneratorSettings, type GenerationResult, type PatternSettings } from './core';
-import { exportData, exportText, type ExportSettings, type ExportResult } from './export';
+import { outputValues } from './core/generator';
+import { BINARY_PREVIEW_BYTES, exportWithRange, exportText, type ExportSettings, type ExportResult } from './export';
 
 export const TEXT_PREVIEW_LIMIT = 8192;
 
@@ -53,44 +54,59 @@ export function generationSettingsKey(settings: GeneratorSettings): string {
   return JSON.stringify(canonicalGenerationSettings(settings));
 }
 
+interface CachedGeneration {
+  sampleKey: string;
+  output: 'mix' | 'a' | 'b';
+  delta: boolean;
+  generation: GenerationResult;
+}
+
 /** One calculation is shared by the graph, preview, clipboard and download. */
 export class EngineSession {
-  private generationKey = '';
-  private generation: GenerationResult | undefined;
-  private minimum = 0;
-  private maximum = 0;
+  private cached?: CachedGeneration;
+
+  private calculate(settings: GeneratorSettings): GenerationResult {
+    // Validate before canonicalizing. An invalid cycle count can alias a valid one.
+    validateSettings(settings);
+    const { mix, activePattern, delta, ...samples } = canonicalGenerationSettings(settings);
+    const sampleKey = JSON.stringify(samples);
+    const output = mix ? 'mix' : activePattern === 0 ? 'a' : 'b';
+    const previous = this.cached;
+    let generation: GenerationResult;
+    if (!previous || previous.sampleKey !== sampleKey || (mix && previous.output !== 'mix')) {
+      // Entering mix mode requires unrounded samples, never the two previews.
+      generation = generate(settings);
+    } else {
+      const current = previous.generation;
+      const sameOutput = previous.output === output;
+      if (sameOutput && previous.delta === delta) return current;
+      const absoluteValues = sameOutput ? current.absoluteValues
+        : (output === 'a' ? current.pattern1Values : current.pattern2Values).slice();
+      generation = {
+        ...current, absoluteValues, startValue: absoluteValues[0]!,
+        values: outputValues(absoluteValues, delta),
+      };
+    }
+    this.cached = { sampleKey, output, delta, generation };
+    return generation;
+  }
 
   run(settings: GeneratorSettings, exportSettings: ExportSettings): EngineSnapshot {
     const started = performance.now();
-    validateSettings(settings);
-    const key = generationSettingsKey(settings);
-    if (!this.generation || key !== this.generationKey) {
-      const next = generate(settings);
-      let min = Infinity;
-      let max = -Infinity;
-      for (const value of next.values) {
-        if (value < min) min = value;
-        if (value > max) max = value;
-      }
-      this.generation = next;
-      this.generationKey = key;
-      this.minimum = min;
-      this.maximum = max;
-    }
-    const generation = this.generation;
-    const exported = exportData(generation.values, exportSettings);
-    const previewSampleCount = exported.isBinary
-      ? Math.min(generation.values.length, Math.floor(256 / (exported.bytes.length / generation.values.length)))
-      : Math.min(TEXT_PREVIEW_LIMIT, generation.values.length);
-    const previewLimited = exported.isBinary
-      ? exported.bytes.length > 256
-      : generation.values.length > TEXT_PREVIEW_LIMIT;
+    const generation = this.calculate(settings);
+    const { exported, min, max } = exportWithRange(generation.values, exportSettings);
+    const count = generation.values.length;
+    const limit = exported.isBinary
+      ? Math.floor(BINARY_PREVIEW_BYTES / (exported.bytes.length / count))
+      : TEXT_PREVIEW_LIMIT;
+    const previewSampleCount = Math.min(count, limit);
+    const previewLimited = count > limit;
     const previewText = !exported.isBinary && previewLimited
       ? exportText(generation.values.subarray(0, TEXT_PREVIEW_LIMIT), {
           ...exportSettings, elementType: exported.actualElementType
         })
       : exported.text;
     return { generation, exported, previewText, previewLimited, previewSampleCount,
-      computeMs: performance.now() - started, min: this.minimum, max: this.maximum };
+      computeMs: performance.now() - started, min, max };
   }
 }

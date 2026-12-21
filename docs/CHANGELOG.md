@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.9 — December 21, 2026
+
+- Reuse the two sampled patterns for delta changes, tab selection and leaving mix mode. Entering mix mode still evaluates the unrounded inputs.
+- Combine export validation and plot statistics in one pass. Write binary integers in little-endian order and limit preview-only encoding to 256 bytes.
+- Update Svelte, Vite, TypeScript, the Svelte plugin and checker, tsx and Node.js type declarations. Configure the Svelte content mapper for TypeScript 7.
+- Share validation limits, render the version from package metadata, and consolidate Svelte component test helpers.
+- Add a browser check, a reproducible [benchmark](VERIFICATION.md#performance-comparison), weekly Dependabot updates and verified deployment to GitHub Pages.
+
 ## 2.0.8 — November 12, 2026
 
 ### Noise-field correction

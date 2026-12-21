@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import test from 'node:test';
-import { compile } from 'svelte/compiler';
+import { clientScript, effect_root, flush, serverComponent } from './svelte-harness';
 import { render } from 'svelte/server';
 import { normalizePhase } from '../src/lib/core/phase';
 
@@ -11,42 +9,17 @@ interface ControlScript {
   testKey(key: string, shiftKey?: boolean, slider?: boolean): boolean;
 }
 
-/** Exercise the actual key handlers and Svelte-derived projection, without DOM rendering. */
-async function compileControlScript() {
-  const componentUrl = new URL('../src/components/NumberControl.svelte', import.meta.url);
-  const source = readFileSync(componentUrl, 'utf8');
-  const match = source.match(/<script lang="ts">([\s\S]*?)<\/script>/);
-  assert.ok(match);
-  const script = match[1]! + `
-    export function testRead() { return { value, sliderValue }; }
-    export function testKey(key: string, shiftKey = false, slider = true) {
-      let prevented = false;
-      const event = { key, shiftKey, preventDefault() { prevented = true; } } as KeyboardEvent;
-      if (slider) stepSlider(event);
-      else stepValue(event);
-      return prevented;
-    }
-  `;
-  const compiled = compile(`<script lang="ts">${script}</script>`, {
-    filename: fileURLToPath(componentUrl), generate: 'client', dev: false,
-  }).js.code;
-  const resolveImport = (specifier: string): string => specifier.startsWith('svelte/')
-    ? import.meta.resolve(specifier) : new URL(`${specifier}.ts`, componentUrl).href;
-  const code = compiled
-    .replace(/from (['"])([^'"]+)\1/g, (_match, _quote, specifier: string) =>
-      `from ${JSON.stringify(resolveImport(specifier))}`)
-    .replace(/import (['"])(svelte\/[^'"]+)\1/g, (_match, _quote, specifier: string) =>
-      `import ${JSON.stringify(resolveImport(specifier))}`);
-  const module = await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
-  return module.default as (anchor: unknown, props: Record<string, unknown>) => ControlScript;
-}
-
-// Use the same client runtime emitted by the pinned Svelte compiler.
-const { effect_root, flush } = await import(import.meta.resolve('svelte/internal/client')) as {
-  effect_root(callback: () => void): () => void;
-  flush(): void;
-};
-const ControlLogic = await compileControlScript();
+const componentUrl = new URL('../src/components/NumberControl.svelte', import.meta.url);
+const ControlLogic = await clientScript<ControlScript>(componentUrl, `
+  export function testRead() { return { value, sliderValue }; }
+  export function testKey(key: string, shiftKey = false, slider = true) {
+    let prevented = false;
+    const event = { key, shiftKey, preventDefault() { prevented = true; } } as KeyboardEvent;
+    if (slider) stepSlider(event);
+    else stepValue(event);
+    return prevented;
+  }
+`);
 
 function phaseControl(value: string) {
   let component!: ControlScript;
@@ -138,14 +111,7 @@ test('phase keyboard modifiers, endpoint wrapping and unwrapped text-field editi
 });
 
 test('percentage controls describe the unit for both inputs without replacing their labels', async () => {
-  const componentUrl = new URL('../src/components/NumberControl.svelte', import.meta.url);
-  const source = readFileSync(componentUrl, 'utf8');
-  const code = compile(source, {
-    filename: fileURLToPath(componentUrl), generate: 'server', dev: false,
-  }).js.code.replace(/from (['"])([^'"]+)\1/g, (_match, _quote, specifier: string) =>
-    `from ${JSON.stringify(specifier.startsWith('svelte/')
-      ? import.meta.resolve(specifier) : new URL(`${specifier}.ts`, componentUrl).href)}`);
-  const { default: Control } = await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
+  const Control = await serverComponent(componentUrl);
   for (const [id, label] of [['start', 'Start amplitude'], ['end', 'End amplitude'], ['noise', 'Noise amount']]) {
     const html = render(Control, { props: {
       id, label, value: '50', slider: true, integer: false, unit: '%',

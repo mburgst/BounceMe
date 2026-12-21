@@ -52,13 +52,13 @@ export function generate(settings: GeneratorSettings): GenerationResult {
   const pattern1Values = new Int32Array(count);
   const pattern2Values = new Int32Array(count);
   const absoluteValues = new Int32Array(count);
-  const values = new Int32Array(count);
 
   if (settings.minimum === settings.maximum) {
     // Valid equal bounds determine every sample independently of the patterns.
     pattern1Values.fill(settings.minimum);
     pattern2Values.fill(settings.minimum);
     absoluteValues.fill(settings.minimum);
+    const values = new Int32Array(count);
     if (settings.delta) values[0] = settings.minimum;
     else values.fill(settings.minimum);
     return { values, absoluteValues, pattern1Values, pattern2Values, startValue: absoluteValues[0]! };
@@ -66,7 +66,7 @@ export function generate(settings: GeneratorSettings): GenerationResult {
 
   const first = createPatternSampler(settings.pattern1, settings);
   const second = createPatternSampler(settings.pattern2, settings);
-  const mixed = first.exact && second.exact ? new ExactMix(first.exact, second.exact) : undefined;
+  const mixed = settings.mix && first.exact && second.exact ? new ExactMix(first.exact, second.exact) : undefined;
   // Qualified samples have an exact unit raw value or a proven muted midpoint. This conservative
   // band covers the bounded percentage/scaling operations and decimal input
   // conversion. It only selects exact verification; it never snaps a value.
@@ -82,15 +82,21 @@ export function generate(settings: GeneratorSettings): GenerationResult {
     absoluteValues[i] = settings.mix
       ? quantize((a + b) / 2, settings.minimum, settings.maximum, mixed, verificationBand)
       : settings.activePattern === 0 ? pattern1Values[i]! : pattern2Values[i]!;
-
-    // The absolute first value anchors a reconstructible stream of signed deltas.
-    // With the allowed range, every difference fits exactly in Int32.
-    values[i] = settings.delta && i > 0
-      ? absoluteValues[i]! - absoluteValues[i - 1]!
-      : absoluteValues[i]!;
   }
 
+  const values = outputValues(absoluteValues, settings.delta);
   return { values, absoluteValues, pattern1Values, pattern2Values, startValue: absoluteValues[0]! };
+}
+
+/** Keep the first absolute sample as the anchor of a signed delta stream. */
+export function outputValues(absolute: Int32Array, delta: boolean): Int32Array {
+  if (!delta) return absolute.slice();
+  const values = new Int32Array(absolute.length);
+  values[0] = absolute[0]!;
+  for (let i = 1; i < absolute.length; i++) {
+    values[i] = absolute[i]! - absolute[i - 1]!;
+  }
+  return values;
 }
 
 /** Prepare coefficients and independent noise state once, without waveform temporaries. */

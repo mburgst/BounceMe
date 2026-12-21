@@ -1,62 +1,19 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
-import { fileURLToPath, pathToFileURL } from 'node:url';
 import test, { type TestContext } from 'node:test';
-import { compile } from 'svelte/compiler';
+import { clientScript, effect_root, flush, proxy, serverComponent } from './svelte-harness';
 import { render } from 'svelte/server';
 import { createForm, parseForm, type PatternDraft } from '../src/components/form-state';
-
-const editorUrl = new URL('../src/components/PatternEditor.svelte', import.meta.url);
-const source = readFileSync(editorUrl, 'utf8');
-
-function rewriteImports(code: string, componentUrl: URL, children: Record<string, string> = {}): string {
-  const resolveImport = (specifier: string): string => {
-    if (specifier.startsWith('svelte/')) return import.meta.resolve(specifier);
-    if (specifier.endsWith('.svelte')) {
-      assert.ok(children[specifier], `Missing compiled component: ${specifier}`);
-      return children[specifier]!;
-    }
-    const base = fileURLToPath(new URL(specifier, componentUrl));
-    return pathToFileURL(existsSync(`${base}.ts`) ? `${base}.ts` : `${base}/index.ts`).href;
-  };
-  return code
-    .replace(/from (['"])([^'"]+)\1/g, (_match, _quote, specifier: string) =>
-      `from ${JSON.stringify(resolveImport(specifier))}`)
-    .replace(/import (['"])(svelte\/[^'"]+)\1/g, (_match, _quote, specifier: string) =>
-      `import ${JSON.stringify(resolveImport(specifier))}`);
-}
-
-function moduleUrl(code: string): string {
-  return `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`;
-}
 
 interface EditorScript {
   testRead(): { showNoiseSettings: boolean; focused: boolean };
   testFocus(event: FocusEvent): void;
 }
 
-/** Exercise the actual focus handler and visibility state with reactive validated props. */
-async function compileEditorScript() {
-  const match = source.match(/<script lang="ts">([\s\S]*?)<\/script>/);
-  assert.ok(match);
-  const script = match[1]!.replace(/^\s*import .* from ['"].*\.svelte['"];\s*$/gm, '') + `
-    export function testRead() { return { showNoiseSettings, focused: noiseFocused }; }
-    export function testFocus(event: FocusEvent) { trackNoiseFocus(event); }
-  `;
-  const compiled = compile(`<script lang="ts">${script}</script>`, {
-    filename: fileURLToPath(editorUrl), generate: 'client', dev: false,
-  }).js.code;
-  const module = await import(moduleUrl(rewriteImports(compiled, editorUrl)));
-  return module.default as (anchor: unknown, props: object) => EditorScript;
-}
-
-// Use the client runtime emitted by the pinned compiler, without a DOM replacement.
-const { effect_root, flush, proxy } = await import(import.meta.resolve('svelte/internal/client')) as {
-  effect_root(callback: () => void): () => void;
-  flush(): void;
-  proxy<T extends object>(value: T): T;
-};
-const EditorLogic = await compileEditorScript();
+const componentUrl = new URL('../src/components/PatternEditor.svelte', import.meta.url);
+const EditorLogic = await clientScript<EditorScript>(componentUrl, `
+  export function testRead() { return { showNoiseSettings, focused: noiseFocused }; }
+  export function testFocus(event: FocusEvent) { trackNoiseFocus(event); }
+`);
 
 function mount(context: TestContext, changes: Partial<PatternDraft> = {}) {
   const form = proxy(createForm());
@@ -139,14 +96,7 @@ test('leaving for the noise checkbox preserves normal enabled and invalid-field 
 });
 
 test('rendered pattern controls retain the enabled and validation-based visibility rules', async () => {
-  const controlUrl = new URL('./NumberControl.svelte', editorUrl);
-  const control = moduleUrl(rewriteImports(compile(readFileSync(controlUrl, 'utf8'), {
-    filename: fileURLToPath(controlUrl), generate: 'server', dev: false,
-  }).js.code, controlUrl));
-  const markup = rewriteImports(compile(source, {
-    filename: fileURLToPath(editorUrl), generate: 'server', dev: false,
-  }).js.code, editorUrl, { './NumberControl.svelte': control });
-  const { default: Editor } = await import(moduleUrl(markup));
+  const Editor = await serverComponent(componentUrl);
   for (const [changes, visible] of [
     [{}, false],
     [{ randomize: true }, true],

@@ -10,7 +10,7 @@ import { exportData } from '../src/lib/export/index.ts';
 
 const java = process.env.BOUNCEME_JAVA || 'java';
 const directory = mkdtempSync(join(tmpdir(), 'bounceme-java-audit-'));
-const reportPath = new URL('./java-export-audit.json', import.meta.url);
+const reportPath = new URL('./java-export-audit.local.json', import.meta.url);
 const report = {
   date: new Date().toISOString().slice(0, 10),
   scope: 'Compile and execute Java exports, checking every value by SHA-256 of big-endian Int32 bytes.',

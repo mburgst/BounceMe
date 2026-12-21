@@ -65,7 +65,7 @@
   }
 </script>
 
-<div class="number-field" class:has-error={!!error} class:with-slider={slider}>
+<div class={['number-field', { 'has-error': error, 'with-slider': slider }]}>
   <label for={id} class="field-label" title={help}>{label}</label>
   <div class="number-controls">
     {#if slider}

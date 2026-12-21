@@ -25,7 +25,7 @@ const compilers = [
   { id: 'cpp', executable: process.env.BOUNCEME_CXX || 'g++', standard: 'c++11' },
 ];
 const directory = mkdtempSync(join(tmpdir(), 'bounceme-native-export-'));
-const reportPath = fileURLToPath(new URL('./native-export-audit.json', import.meta.url));
+const reportPath = fileURLToPath(new URL('./native-export-audit.local.json', import.meta.url));
 const report = {
   date: new Date().toISOString().slice(0, 10),
   scope: 'Compile and execute C/C++ exports and execute JavaScript exports; compare every value with independent boundary fixtures.',
