@@ -13,7 +13,7 @@ Build sine and pattern tables for demos, games and retro hardware. Choose from 4
 1. Set **Number of values** to 256 and the range to 0–255.
 2. Select **Full sine** in Pattern A. Change **Cycles** to repeat the wave or **Phase shift** to move its starting point. A full cycle spans 180 phase units.
 3. Choose a format, number base and element type. **Automatic** picks a type that fits the entire table.
-4. Use **Copy** for source text or **Download** for a complete file. Large previews show only the beginning of the table.
+4. Use **Copy** for source text or **Download** for a complete file. For tables above 8,192 values, the preview shows the beginning of the table. The full text and its file size are calculated on demand.
 
 The ten formats cover Kick Assembler, Turbo Assembler, ACME, DASM, TASM/MASM, C/C++, Java, JavaScript, CSV and little-endian binary. The [reference](docs/GENERATOR.md) explains signed values, rounding and delta reconstruction.
 
@@ -39,6 +39,8 @@ Open the local address printed by Vite. Add `-- --host 0.0.0.0` to the developme
 | `npm run preview` | Serve the built website locally |
 | `npm run test:browser` | Test the built site in Chromium, including automated accessibility checks |
 | `npm run test:browsers` | Run the functional checks in Chromium, Firefox and WebKit |
+| `npm run test:coverage` | Check coverage of TypeScript modules exercised by the Node tests and write `coverage/lcov.info` |
+| `npm run test:quality` | Test the built site in Chromium for visual changes, performance, memory use and rapid edits. Requires Python 3 and curl or a local reference ZIP. See [verification](docs/VERIFICATION.md) |
 | `node verification/benchmark-browser.mjs` | Measure time to Ready and worker payload sizes in Chromium |
 | `npm run test:exports` | Compile and run C, C++, JavaScript and Java exports with GCC, G++ and a JDK |
 
@@ -46,7 +48,7 @@ For all browser checks, run `npx playwright install chromium firefox webkit --on
 
 ## Hosting and updates
 
-[GitHub Actions](https://github.com/mburgst/BounceMe/actions/workflows/verify.yml) checks pull requests and pushes to `main` on Node.js 22, 24 and 26. The Node.js 24 job also runs the browser and compiler checks. Successful builds provide a **BounceMe-Web-Static** artifact. Only verified builds from `main` deploy to GitHub Pages.
+[GitHub Actions](https://github.com/mburgst/BounceMe/actions/workflows/verify.yml) checks pull requests and pushes to `main` on Node.js 22, 24 and 26. The Node.js 24 job also runs the coverage, browser and compiler checks. Download **BounceMe-Quality** for reports and screenshots or **BounceMe-Web-Static** for the ready-to-host site. Only verified builds from `main` deploy to GitHub Pages.
 
 To self-host, serve the contents of `dist/` over HTTP(S). Relative paths work in subdirectories. Clipboard access requires HTTPS or localhost. See [hosting instructions](docs/WEB_HOSTING.md).
 

@@ -1,0 +1,116 @@
+import { preview } from 'vite';
+import { resolve } from 'node:path';
+
+export async function withSite(directory, check) {
+  const outDir = resolve(directory);
+  const server = await preview({
+    configFile: false,
+    publicDir: false,
+    build: { outDir },
+    base: '/BounceMe/',
+    preview: { host: '127.0.0.1', port: 0, open: false },
+  });
+
+  try {
+    return await check('http://127.0.0.1:' + server.httpServer.address().port + '/BounceMe/');
+  } finally {
+    await server.close();
+  }
+}
+
+export async function preparePage(page, url) {
+  await page.addInitScript(() => {
+    // Only measure metadata. Never retain a worker message or sample buffer.
+    window.samples = [];
+    window.workerRequests = 0;
+    const realWorker = window.Worker;
+    window.Worker = class extends realWorker {
+      postMessage(...args) {
+        window.workerRequests++;
+        return super.postMessage(...args);
+      }
+
+      constructor(...args) {
+        super(...args);
+        this.addEventListener('message', ({ data }) => {
+          const s = data.snapshot;
+          if (!s) return;
+          const arrays = Object.values(s.generation || data.patch?.changes || {}).filter(ArrayBuffer.isView);
+          window.samples.push({
+            calculation: s.computeMs,
+            deferred: !!s.deferred,
+            fileBytes: s.exported.bytes.byteLength,
+            arrays: arrays.length,
+            transferred: arrays.reduce((n, a) => n + a.byteLength, 0),
+          });
+        });
+      }
+    };
+  });
+  await page.goto(url);
+  await page.locator('.live-status', { hasText: 'Ready' }).waitFor();
+}
+
+export async function benchmark(page) {
+  return await page.evaluate(async () => {
+    const status = document.querySelector('.live-status');
+    const stats = {};
+    const run = async (name, selector, value) => {
+      const element = document.querySelector(selector);
+      // Measure from input dispatch until the status returns to Ready, including any debounce.
+      const begin = performance.now();
+      if (value === null) element.click();
+      else {
+        element.value = value;
+        element.dispatchEvent(new Event(element.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
+      }
+      await new Promise((resolve, reject) => {
+        let busy = false;
+        const timer = setTimeout(() => reject(new Error(name + ' timed out ' + status.textContent)), 18000);
+        const observer = new MutationObserver(() => {
+          if (!status.textContent.includes('Ready')) busy = true;
+          else if (busy) {
+            observer.disconnect();
+            clearTimeout(timer);
+            resolve();
+          }
+        });
+        observer.observe(status, { childList: true, characterData: true, subtree: true, attributes: true });
+      });
+      const time = performance.now() - begin;
+      const s = window.samples.at(-1);
+      (stats[name] ??= []).push({ ...s, time });
+    };
+    const delta = Array.from(document.querySelectorAll('input[type=checkbox]')).find(el =>
+      el.closest('label')?.textContent.includes('Delta values'),
+    );
+    if (!delta) throw Error('delta input');
+    delta.dataset.test = 'delta';
+    for (let i = 0; i < 5; i++) await run('delta 256', '[data-test=delta]', null);
+    await run('999999 initial', '#point-count', '999999');
+    for (let i = 0; i < 5; i++) {
+      await run('binary switch', '#export-format', 'binary');
+      await run('binary delta', '[data-test=delta]', null);
+      await run('csv switch', '#export-format', 'csv');
+      await run('csv delta', '[data-test=delta]', null);
+      await run('kick switch', '#export-format', 'kick');
+      await run('kick delta', '[data-test=delta]', null);
+    }
+    const median = (rows, key) =>
+      Math.round(rows.map(s => s[key]).sort((a, b) => a - b)[Math.floor(rows.length / 2)] * 10) / 10;
+    return Object.fromEntries(
+      Object.entries(stats).map(([name, rows]) => [
+        name,
+        {
+          runs: rows.length,
+          toReady: median(rows, 'time'),
+          worker: median(rows, 'calculation'),
+          arrayCount: rows[0].arrays,
+          arraysBytes: Math.max(...rows.map(s => s.transferred)),
+          fileBytes: Math.max(...rows.map(s => s.fileBytes)),
+          deferred: rows.every(s => s.deferred),
+        },
+      ]),
+    );
+  });
+}

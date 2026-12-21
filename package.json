@@ -1,6 +1,6 @@
 {
   "name": "bounceme-web",
-  "version": "2.0.21",
+  "version": "2.0.22",
   "private": true,
   "type": "module",
   "description": "BounceMe — Sine and pattern tables, entirely in your browser.",
@@ -25,7 +25,9 @@
     "lint": "eslint . --max-warnings 0 && knip",
     "format": "prettier --write \"src/**/*.{ts,svelte}\" \"tests/*.ts\" \"scripts/*.mjs\" \"verification/*.mjs\" \"*.{js,ts}\"",
     "format:check": "prettier --check \"src/**/*.{ts,svelte}\" \"tests/*.ts\" \"scripts/*.mjs\" \"verification/*.mjs\" \"*.{js,ts}\"",
-    "test:browsers": "node scripts/check-browser.mjs --all"
+    "test:browsers": "node scripts/check-browser.mjs --all",
+    "test:coverage": "node -e \"require('node:fs').mkdirSync('coverage',{recursive:true})\" && node --import tsx --enable-source-maps --experimental-test-coverage --test-coverage-lines=95 --test-coverage-branches=90 --test-coverage-functions=95 --test-coverage-include=\"src/**/*.ts\" --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info tests/*.test.ts",
+    "test:quality": "node verification/quality-browser.mjs"
   },
   "allowScripts": {
     "esbuild": false

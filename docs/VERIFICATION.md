@@ -1,5 +1,44 @@
 # Web application verification
 
+## Version 2.0.22 · December 21, 2026
+
+### Results and scope
+
+The local comparison with v2.0.17 matched all 1,128 cases for generated arrays, exported bytes and text, previews and extrema. This covered 45 patterns, 10 formats, two number bases, mixing, delta mode and tables of up to 999,999 values. The uncompressed Windows build measured 288,480 bytes, including 131,316 bytes of JavaScript. Deliberately oversized test bundles failed both size checks.
+
+| Local run on Windows | Result |
+| --- | --- |
+| Node.js 24.24.0 with source maps | 225 tests passed. Coverage was 97.56% of lines, 96.35% of branches and 98.28% of functions in the measured modules. |
+| Headless Edge 159 | All four screenshots matched v2.0.20. Four equivalent phase edits sent zero worker requests. |
+| 999,999 values, median delta change | 29.0 ms for binary, 22.5 ms for the CSV preview and 34.4 ms for the Kick Assembler preview. These timings end before full text encoding on download. |
+| Retained memory | Growth of 249,826 bytes over 30 delta changes, including 226 bytes of backing storage |
+| Rapid edits | All 240 edits completed in 12 bursts. The final CSV matched all 8,401 values. |
+
+The Node.js 24 job saves the LCOV report, browser measurements and both sets of screenshots as **BounceMe-Quality**. These files stay outside the release ZIP. The following limits apply before publication.
+
+| Check | What the job requires |
+| --- | --- |
+| Build | Up to 320 KiB for the whole site and 144 KiB for all JavaScript including the worker, measured before compression |
+| Node test coverage | At least 95% lines, 90% branches and 95% functions in the TypeScript modules loaded from `src/`. Source maps are enabled. This excludes Svelte templates, dynamically compiled Svelte modules and browser interactions. |
+| Visual comparison | Identical full-page screenshots at 1440 × 1000 and 375 × 812 for the initial screen and a 512-value square wave with CSV output. Only the displayed version and computation time are replaced. |
+| Time to Ready | Median of five interactions up to 200 ms for a delta change at 256 values and 750 ms for format or delta changes at 999,999 values. The first generation is recorded separately. |
+| Worker data | At 999,999 values the initial result transfers four waveform arrays, a delta change one, and a format change none. Large text previews transfer no complete file. Four equivalent phase edits trigger no worker requests. |
+| Memory | At most 8 MiB growth after 30 delta changes at 999,999 values. Chromium measures the page's JS heap and backing storage after forced collection every ten changes. This excludes the worker heap and browser process overhead. |
+| Rapid edits | The count and square-wave preview must match the final input in each of 12 bursts of 20 edits. Invalid input must disable download. The subsequent 8,401-value CSV must match in full. |
+
+These are regression checks on a shared runner. Timings depend on the machine. A short memory test cannot rule out every long-running leak. The functional checks continue to run on Chromium, Firefox and WebKit, including on the extracted public ZIP.
+
+### Run the additional checks
+
+After `npm ci`, `npm run verify` and `npx playwright install chromium --only-shell`, run the following with Node.js 24 and Python 3 available.
+
+```sh
+npm run test:coverage
+npm run test:quality
+```
+
+The visual check uses curl to download the [v2.0.20 ZIP](https://github.com/mburgst/BounceMe/releases/download/v2.0.20/BounceMe-Web-2.0.20.zip), the last version before the component split. Run `npm run test:quality -- /path/to/BounceMe-Web-2.0.20.zip` to use an existing copy. Both paths verify the pinned SHA-256 before extraction. Both builds run in the same Chromium instance to avoid differences between platforms. For an intentional redesign, review the screenshot pairs in `coverage/` and update the reference and digest in `verification/visual-check.mjs` after approving a new baseline.
+
 ## Version 2.0.17 · December 21, 2026
 
 ### Release checks

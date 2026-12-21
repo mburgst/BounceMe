@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.22 — December 21, 2026
+
+- Track TypeScript test coverage and enforce size limits for the static website and its JavaScript.
+- Compare four desktop and mobile screenshots with v2.0.20 in the same browser. Check worker transfers, response times and retained memory with 999,999 values.
+- Exercise rapid edits, validation and the final CSV download. Save the measurements, screenshots and coverage report with each GitHub Actions run.
+
 ## 2.0.21 — December 21, 2026
 
 - Separate the header, table controls, waveform output, pattern tabs and export panel into Svelte components. Move calculation scheduling and export actions out of the page layout.

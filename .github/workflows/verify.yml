@@ -44,6 +44,9 @@ jobs:
           fi
           npm pkg set "version=$version"
       - run: npm run verify
+      - name: Measure TypeScript test coverage
+        if: matrix.node == 24
+        run: npm run test:coverage
       - name: Compile and run generated C, C++, JavaScript and Java
         if: matrix.node == 24
         run: npm run test:exports
@@ -52,6 +55,17 @@ jobs:
         run: |
           npx playwright install --with-deps chromium firefox webkit --only-shell
           npm run test:browsers
+      - name: Check visual output, performance, memory and rapid edits
+        if: matrix.node == 24
+        run: npm run test:quality
+      - name: Save coverage, screenshots and browser measurements
+        if: always() && matrix.node == 24 && !cancelled()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: BounceMe-Quality
+          path: coverage/
+          if-no-files-found: warn
+          overwrite: true
       - name: Save ready-to-host site
         if: matrix.node == 24
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

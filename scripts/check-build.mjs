@@ -61,7 +61,16 @@ assert.equal(
   'This is a pure JavaScript build: .NET and WASM runtime files must not be included.',
 );
 let bytes = 0;
-for (const name of entries) bytes += (await stat(name)).size;
+let scriptBytes = 0;
+for (const name of entries) {
+  const { size } = await stat(name);
+  bytes += size;
+  if (name.endsWith('.js')) scriptBytes += size;
+}
+// Budget the uncompressed files so the result is independent of the ZIP implementation.
+const limits = { bytes: 320 * 1024, scriptBytes: 144 * 1024 };
+assert.ok(bytes <= limits.bytes, `Site exceeds 320 KiB (${bytes} bytes)`);
+assert.ok(scriptBytes <= limits.scriptBytes, `JavaScript exceeds 144 KiB (${scriptBytes} bytes)`);
 console.log(
   JSON.stringify(
     {
@@ -70,6 +79,8 @@ console.log(
       scripts: scripts.length,
       checkedReferences,
       bytes,
+      scriptBytes,
+      limits,
       externalRuntimeDependencies: 0,
       dotnetOrWasmFiles: 0,
     },
