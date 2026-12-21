@@ -105,7 +105,19 @@ export function createEngine(
           if (!received || generation !== null || data.patch.baseId !== received.generationId) {
             throw new Error('The worker update references a stale generation.');
           }
-          const changes = data.patch.changes;
+          const changes = { ...data.patch.changes };
+          const { absoluteFrom, valuesFromAbsolute } = data.patch;
+          if (absoluteFrom !== undefined) {
+            const expected = current.identity.output === 'a' ? 'pattern1Values' : 'pattern2Values';
+            if (current.identity.output === 'mix' || absoluteFrom !== expected || changes.absoluteValues)
+              throw new Error('Invalid pattern reference.');
+            changes.absoluteValues = changes[absoluteFrom] ?? received.generation[absoluteFrom];
+          }
+          if (valuesFromAbsolute !== undefined) {
+            if (valuesFromAbsolute !== true || current.identity.delta || changes.values)
+              throw new Error('Invalid output reference.');
+            changes.values = changes.absoluteValues ?? received.generation.absoluteValues;
+          }
           const required = generationChanges(received.identity, current.identity);
           for (const field of ['pattern1Values', 'pattern2Values', 'absoluteValues', 'values'] as const) {
             if (required[field] && !Object.hasOwn(changes, field))

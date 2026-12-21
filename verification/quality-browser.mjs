@@ -9,7 +9,7 @@ const tableBytes = 999999 * Int32Array.BYTES_PER_ELEMENT;
 
 function checkTimings(stats) {
   // A single initial generation has no timing budget. Only gate repeated interactions.
-  assert.equal(stats['999999 initial'].arraysBytes, 4 * tableBytes);
+  assert.equal(stats['999999 initial'].arraysBytes, 2 * tableBytes);
   assert.ok(stats['999999 initial'].deferred);
   assert.equal(stats['999999 initial'].fileBytes, 0);
   for (const [name, row] of Object.entries(stats)) {

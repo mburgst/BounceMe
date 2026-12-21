@@ -324,12 +324,7 @@ function deliver(worker: FakeWorker, session: EngineSession, previous?: Generati
   const snapshot = session.run(request.settings, request.exportSettings);
   const prepared = prepareEngineResponse(request.id, snapshot, previous);
   const buffers = [...prepared.transfer];
-  const generationBytes = prepared.response.snapshot.generation
-    ? Object.values(prepared.response.snapshot.generation).reduce(
-        (sum: number, value) => sum + (value instanceof Int32Array ? value.byteLength : 0),
-        0,
-      )
-    : 0;
+  const generationBytes = buffers.slice(0, -1).reduce((sum, buffer) => sum + buffer.byteLength, 0);
   const response = structuredClone(prepared.response, { transfer: prepared.transfer });
   worker.send(response);
   return { state: prepared.state, response, snapshot, buffers, generationBytes };
@@ -343,7 +338,7 @@ test('worker replies reuse the same transferred arrays after ineffective noise e
   const firstPromise = engine.update(settings, format);
   const initial = deliver(workers[0]!, session);
   const first = await firstPromise;
-  assert.equal(initial.generationBytes, 65536);
+  assert.equal(initial.generationBytes, 32768);
   settings.pattern1 = { ...settings.pattern1, randomize: true, randomPercent: 0, seed: -42 };
   settings.pattern2 = { ...settings.pattern2, randomize: false, randomPercent: 73, seed: 2147483647 };
   const nextPromise = engine.update(settings, format);
@@ -365,7 +360,7 @@ test('real transferred replies preserve the worker cache and reuse UI arrays for
   const firstPromise = engine.update(settings, defaultExportSettings());
   const initial = deliver(workers[0]!, session);
   const first = await firstPromise;
-  assert.equal(initial.generationBytes, settings.pointCount * 4 * Int32Array.BYTES_PER_ELEMENT);
+  assert.equal(initial.generationBytes, settings.pointCount * 2 * Int32Array.BYTES_PER_ELEMENT);
   assert.ok(
     initial.buffers.every(buffer => buffer.byteLength === 0),
     'all sent buffers are detached',
@@ -392,7 +387,7 @@ test('real transferred replies preserve the worker cache and reuse UI arrays for
   const changedReply = deliver(workers[0]!, session, next.state);
   const changed = await changedPromise;
   assert.equal(changedReply.response.generationId, next.response.generationId + 1);
-  assert.equal(changedReply.generationBytes, settings.pointCount * 16);
+  assert.equal(changedReply.generationBytes, settings.pointCount * 8);
   assert.notEqual(changed.generation, second.generation);
   assert.notDeepEqual(changed.generation.values, second.generation.values);
   engine.destroy();
@@ -542,9 +537,15 @@ test('delta and tab updates transfer only changed arrays and preserve the cached
   const switched = engine.update(settings, options);
   const tab = deliver(workers[0]!, session, delta.state);
   const third = await switched;
-  assert.equal(tab.buffers.length, 3, 'two changed arrays and the exported bytes');
-  assert.equal(third.generation.pattern2Values, first.generation.pattern2Values);
+  assert.equal(tab.buffers.length, 2, 'only a new delta and the exported bytes');
+  assert.equal(third.generation.absoluteValues, first.generation.pattern2Values);
   assert.deepEqual(third.generation, new EngineSession().run(settings, options).generation);
+  settings.delta = false;
+  const off = engine.update(settings, options);
+  const restored = deliver(workers[0]!, session, tab.state);
+  assert.equal(restored.generationBytes, 0);
+  assert.equal((await off).generation.values, first.generation.pattern2Values);
+  assert.equal(third.generation.pattern2Values, first.generation.pattern2Values);
   assert.deepEqual(first.generation, preserved);
   engine.destroy();
 });

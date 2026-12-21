@@ -1,5 +1,11 @@
 # Web application verification
 
+## Version 2.0.25 · December 21, 2026
+
+The browser benchmark warms up the delta switch, then measures five changes and starts the large table in absolute mode. It counts unique transferred arrays. At 999,999 samples, two distinct Int32 buffers occupy 7,999,992 bytes. Mixing adds one buffer for the absolute result and delta adds one for differences. Equal bounds need only one constant buffer plus optional differences. The export file is counted separately.
+
+The engine treats its arrays as immutable. The worker copies each distinct array once and transfers only these copies, keeping its own cache intact. A tab switch can reference a previously delivered preview. Switching delta off restores the matching absolute buffer without another waveform transfer. The standalone `generate()` API continues to return four independent arrays.
+
 ## Version 2.0.23 · December 21, 2026
 
 The [mixer](GENERATOR.md#mixer) has seven modes. The browser check uses two square waves offset by a quarter cycle, a signed range of −100 to 100 and independent levels of 80% and 40%. For every mode it checks the preview and downloaded CSV against four hand-calculated values. It also checks the two synchronized switches, the crossfade endpoints by keyboard, the level reset and the application reset. These checks run in Chromium, Firefox and WebKit on the build and on the extracted release.

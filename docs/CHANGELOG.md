@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.25 — December 21, 2026
+
+- Share immutable sample buffers between the selected pattern, absolute waveform and output. A standard 999,999-value table transfers 7,999,992 waveform bytes instead of 15,999,984. The public generator still returns independent arrays.
+- Reuse the matching preview on a tab switch and the absolute waveform when turning delta off. Count distinct buffers in the browser checks and test all combinations of mixing, fixed bounds and delta at the maximum table length.
+
 ## 2.0.24 — December 21, 2026
 
 - Keep the current waveform, pattern previews and statistics visible when a selected export type cannot hold the generated values, regardless of the order of edits.

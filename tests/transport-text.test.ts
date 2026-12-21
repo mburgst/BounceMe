@@ -25,10 +25,10 @@ test('all export formats and bases retain exact text, bytes and metadata after a
       const prepared = prepareEngineResponse(++id, snapshot, previous);
       const previousGeneration = receivedGeneration;
       assert.equal(Object.hasOwn(prepared.response.snapshot.exported, 'text'), false, label);
-      assert.equal(prepared.transfer.length, previous ? 1 : 5, label);
+      assert.equal(prepared.transfer.length, previous ? 1 : 3, label);
       assert.equal(
         prepared.transfer.reduce((total, buffer) => total + buffer.byteLength, 0),
-        expected.bytes.byteLength + (previous ? 0 : settings.pointCount * 16),
+        expected.bytes.byteLength + (previous ? 0 : settings.pointCount * 8),
         label,
       );
 
@@ -179,7 +179,7 @@ test('a maximum-size export uses bounded encoding and omits its 12,750,012-chara
   assert.equal(Object.hasOwn(prepared.response.snapshot.exported, 'text'), false);
   assert.equal(
     prepared.transfer.reduce((total, buffer) => total + buffer.byteLength, 0),
-    expectedByteCount + settings.pointCount * 16,
+    expectedByteCount + settings.pointCount * 12,
   );
 
   const reply = structuredClone(prepared.response, { transfer: prepared.transfer });

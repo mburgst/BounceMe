@@ -53,19 +53,32 @@ export function validateSettings(settings: GeneratorSettings): void {
  */
 export function generate(settings: GeneratorSettings): GenerationResult {
   validateSettings(settings);
+  return generateTable(settings, false);
+}
+
+/** The engine owns its immutable samples. Public generate() callers receive independent arrays. */
+export function generateTable(settings: GeneratorSettings, share: boolean): GenerationResult {
   const count = settings.pointCount;
   const pattern1Values = new Int32Array(count);
-  const pattern2Values = new Int32Array(count);
-  const absoluteValues = new Int32Array(count);
+  const constant = settings.minimum === settings.maximum;
+  const pattern2Values = share && constant ? pattern1Values : new Int32Array(count);
+  const absoluteValues =
+    share && (!settings.mix || constant)
+      ? settings.activePattern === 0
+        ? pattern1Values
+        : pattern2Values
+      : new Int32Array(count);
 
   if (settings.minimum === settings.maximum) {
     // Valid equal bounds determine every sample independently of the patterns.
     pattern1Values.fill(settings.minimum);
-    pattern2Values.fill(settings.minimum);
-    absoluteValues.fill(settings.minimum);
-    const values = new Int32Array(count);
+    if (!share) {
+      pattern2Values.fill(settings.minimum);
+      absoluteValues.fill(settings.minimum);
+    }
+    const values = share && !settings.delta ? absoluteValues : new Int32Array(count);
     if (settings.delta) values[0] = settings.minimum;
-    else values.fill(settings.minimum);
+    else if (!share) values.fill(settings.minimum);
     return { values, absoluteValues, pattern1Values, pattern2Values, startValue: absoluteValues[0]! };
   }
 
@@ -89,8 +102,9 @@ export function generate(settings: GeneratorSettings): GenerationResult {
     pattern2Values[i] = quantize(b, settings.minimum, settings.maximum, second.exact, verificationBand);
 
     // Arithmetic uses unrounded samples. Monotonic rounding commutes with min/max.
-    if (!mix) absoluteValues[i] = settings.activePattern === 0 ? pattern1Values[i]! : pattern2Values[i]!;
-    else if (useA) absoluteValues[i] = pattern1Values[i]!;
+    if (!mix) {
+      if (!share) absoluteValues[i] = settings.activePattern === 0 ? pattern1Values[i]! : pattern2Values[i]!;
+    } else if (useA) absoluteValues[i] = pattern1Values[i]!;
     else if (useB) absoluteValues[i] = pattern2Values[i]!;
     else if (fullGain && mixer.mixMode === 'minimum')
       absoluteValues[i] = Math.min(pattern1Values[i]!, pattern2Values[i]!);
@@ -99,7 +113,7 @@ export function generate(settings: GeneratorSettings): GenerationResult {
     else absoluteValues[i] = quantize(mix(a, b), settings.minimum, settings.maximum, mixed, verificationBand);
   }
 
-  const values = outputValues(absoluteValues, settings.delta);
+  const values = share && !settings.delta ? absoluteValues : outputValues(absoluteValues, settings.delta);
   return { values, absoluteValues, pattern1Values, pattern2Values, startValue: absoluteValues[0]! };
 }
 

@@ -1,5 +1,4 @@
 import {
-  generate,
   defaultSettings,
   validateSettings,
   type GeneratorSettings,
@@ -8,7 +7,7 @@ import {
 } from './core';
 import { phaseRemainder } from './core/phase';
 import { mixerSettings } from './core/mixer';
-import { outputValues, samplePattern } from './core/generator';
+import { generateTable, outputValues, samplePattern } from './core/generator';
 import { BINARY_PREVIEW_BYTES, TableEncoder, exportText, type ExportSettings, type ExportResult } from './export';
 
 export const TEXT_PREVIEW_LIMIT = 8192;
@@ -45,9 +44,16 @@ export type EngineResponse =
       ok: true;
       generationId: number;
       snapshot: EngineTransportSnapshot;
-      patch?: { baseId: number; changes: Partial<GenerationResult> };
+      patch?: GenerationPatch;
     }
   | { id: number; ok: false; error: string; kind?: 'export' };
+
+export interface GenerationPatch {
+  baseId: number;
+  changes: Partial<GenerationResult>;
+  absoluteFrom?: 'pattern1Values' | 'pattern2Values';
+  valuesFromAbsolute?: true;
+}
 
 /** Canonicalize only settings that cannot affect either generated pattern. */
 export function canonicalGenerationSettings(settings: GeneratorSettings): GeneratorSettings {
@@ -153,7 +159,7 @@ export class EngineSession {
       (identity.output === 'mix' && changes.absoluteValues)
     ) {
       // Averaging two rounded previews can change the result.
-      generation = generate(settings);
+      generation = generateTable(settings, true);
       // Editing only the mixer never changes either source preview.
       if (previous?.output === 'mix' && identity.output === 'mix' && changes) {
         if (!changes.pattern1Values) generation.pattern1Values = previous.generation.pattern1Values;
@@ -169,9 +175,15 @@ export class EngineSession {
         ? samplePattern(settings.pattern2, settings)
         : current.pattern2Values;
       const absoluteValues = changes.absoluteValues
-        ? (identity.output === 'a' ? pattern1Values : pattern2Values).slice()
+        ? identity.output === 'a'
+          ? pattern1Values
+          : pattern2Values
         : current.absoluteValues;
-      const values = changes.values ? outputValues(absoluteValues, identity.delta) : current.values;
+      const values = !changes.values
+        ? current.values
+        : identity.delta
+          ? outputValues(absoluteValues, true)
+          : absoluteValues;
       generation = { pattern1Values, pattern2Values, absoluteValues, startValue: absoluteValues[0]!, values };
     }
     this.cached = { ...identity, generation };

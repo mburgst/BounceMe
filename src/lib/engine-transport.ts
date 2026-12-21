@@ -1,6 +1,6 @@
 import type { GenerationResult } from './core';
 import type { ExportResult } from './export';
-import type { EngineResponse, EngineSnapshot, EngineTransportSnapshot } from './engine-task';
+import type { EngineResponse, EngineSnapshot, EngineTransportSnapshot, GenerationPatch } from './engine-task';
 
 export interface GenerationTransferState {
   generation: GenerationResult;
@@ -25,24 +25,43 @@ export function prepareEngineResponse(
   const generationId = changed ? (previous?.generationId ?? 0) + 1 : previous.generationId;
   const transfer: ArrayBuffer[] = [];
   let generation: GenerationResult | null = null;
-  let patch;
+  let patch: GenerationPatch | undefined;
   if (changed) {
     // EngineSession never mutates a published array. Identity is sufficient to
     // reuse it on the receiving side, even after an intervening failed export.
     const next = snapshot.generation;
     const changes: Partial<GenerationResult> = { startValue: next.startValue };
-    const fields = ['values', 'absoluteValues', 'pattern1Values', 'pattern2Values'] as const;
+    const fields = ['pattern1Values', 'pattern2Values', 'absoluteValues', 'values'] as const;
+    const copies = new Map<Int32Array, Int32Array>();
+    // On a partial update an unchanged preview may already contain the new output.
+    if (previous && fields.some(key => next[key] === previous.generation[key])) {
+      patch = { baseId: previous.generationId, changes };
+    }
     for (const key of fields) {
       if (next[key] === previous?.generation[key]) continue;
-      const copy = next[key].slice();
+      if (patch && key === 'absoluteValues') {
+        if (next[key] === next.pattern1Values) {
+          patch.absoluteFrom = 'pattern1Values';
+          continue;
+        }
+        if (next[key] === next.pattern2Values) {
+          patch.absoluteFrom = 'pattern2Values';
+          continue;
+        }
+      }
+      if (patch && key === 'values' && next[key] === next.absoluteValues) {
+        patch.valuesFromAbsolute = true;
+        continue;
+      }
+      let copy = copies.get(next[key]);
+      if (!copy) {
+        copy = next[key].slice();
+        copies.set(next[key], copy);
+        transfer.push(copy.buffer as ArrayBuffer);
+      }
       changes[key] = copy;
-      transfer.push(copy.buffer);
     }
-    if (previous && transfer.length < fields.length) {
-      patch = { baseId: previous.generationId, changes };
-    } else {
-      generation = changes as GenerationResult;
-    }
+    if (!patch) generation = changes as GenerationResult;
   }
   // exportData creates an independent ArrayBuffer, never a shared buffer.
   transfer.push(snapshot.exported.bytes.buffer as ArrayBuffer);

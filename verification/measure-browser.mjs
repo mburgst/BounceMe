@@ -35,7 +35,9 @@ export async function preparePage(page, url) {
         this.addEventListener('message', ({ data }) => {
           const s = data.snapshot;
           if (!s) return;
-          const arrays = Object.values(s.generation || data.patch?.changes || {}).filter(ArrayBuffer.isView);
+          const arrays = [
+            ...new Set(Object.values(s.generation || data.patch?.changes || {}).filter(ArrayBuffer.isView)),
+          ];
           window.samples.push({
             calculation: s.computeMs,
             deferred: !!s.deferred,
@@ -86,6 +88,8 @@ export async function benchmark(page) {
     );
     if (!delta) throw Error('delta input');
     delta.dataset.test = 'delta';
+    await run('warmup', '[data-test=delta]', null);
+    delete stats.warmup;
     for (let i = 0; i < 5; i++) await run('delta 256', '[data-test=delta]', null);
     await run('999999 initial', '#point-count', '999999');
     for (let i = 0; i < 5; i++) {
@@ -105,7 +109,7 @@ export async function benchmark(page) {
           runs: rows.length,
           toReady: median(rows, 'time'),
           worker: median(rows, 'calculation'),
-          arrayCount: rows[0].arrays,
+          arrayCount: Math.max(...rows.map(s => s.arrays)),
           arraysBytes: Math.max(...rows.map(s => s.transferred)),
           fileBytes: Math.max(...rows.map(s => s.fileBytes)),
           deferred: rows.every(s => s.deferred),

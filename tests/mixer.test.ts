@@ -106,12 +106,9 @@ test('Only the output arrays change during mixer edits. Every export follows the
     assert.deepEqual([...actual.generation.values], expected[mixMode]);
     const next = prepareEngineResponse(i + 2, actual, state);
     if (i > 0) {
-      assert.deepEqual(Object.keys(next.response.patch!.changes).sort(), [
-        'absoluteValues',
-        'startValue',
-        'values',
-      ]);
-      assert.equal(next.transfer.length, 3);
+      assert.deepEqual(Object.keys(next.response.patch!.changes).sort(), ['absoluteValues', 'startValue']);
+      assert.equal(next.response.patch?.valuesFromAbsolute, true);
+      assert.equal(next.transfer.length, 2);
     }
     state = next.state;
     for (const { id: format } of exportFormats) {

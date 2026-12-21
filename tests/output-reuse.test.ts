@@ -7,6 +7,32 @@ import { BINARY_PREVIEW_BYTES, exportData, exportText } from '../src/lib/export'
 
 const binary = { format: 'binary', elementType: 'auto', numberBase: 'decimal' } as const;
 
+test('only distinct engine buffers cross the worker boundary at the maximum count', () => {
+  const session = new EngineSession();
+  for (const [mix, delta, constant, count] of [
+    [false, false, false, 2],
+    [false, true, false, 3],
+    [true, false, false, 3],
+    [true, true, false, 4],
+    [true, false, true, 1],
+    [true, true, true, 2],
+  ] as const) {
+    const settings = { ...defaultSettings(), pointCount: 999999, mix, delta, maximum: constant ? 0 : 255 };
+    const snapshot = session.run(settings, binary);
+    const { response, transfer } = prepareEngineResponse(1, snapshot);
+    assert.equal(transfer.length, count + 1);
+    assert.equal(new Set(transfer).size, count + 1);
+    const delivery = structuredClone(response, { transfer }).snapshot.generation!;
+    assert.equal(
+      new Set([delivery.values, delivery.absoluteValues, delivery.pattern1Values, delivery.pattern2Values]).size,
+      count,
+    );
+    assert.deepEqual(delivery, snapshot.generation);
+    assert.notEqual(delivery.values.buffer, snapshot.generation.values.buffer);
+    assert.equal(snapshot.generation.values.byteLength, 3999996);
+  }
+});
+
 test('delta, tab and mix transitions agree with fresh calculations and preserve previous results', () => {
   for (const pointCount of [1, 257, 8193]) {
     const session = new EngineSession();
@@ -44,6 +70,8 @@ test('delta, tab and mix transitions agree with fresh calculations and preserve 
       const response = structuredClone(transfer.response, { transfer: transfer.transfer });
       assert.equal(response.generationId, id);
       const restored = response.patch ? { ...original, ...response.patch.changes } : response.snapshot.generation;
+      if (response.patch?.absoluteFrom) restored!.absoluteValues = restored![response.patch.absoluteFrom];
+      if (response.patch?.valuesFromAbsolute) restored!.values = restored!.absoluteValues;
       assert.deepEqual(restored, expected);
       previous = next;
     }
