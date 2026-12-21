@@ -14,7 +14,10 @@ export default [
   { files: ['**/*.{js,mjs}'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
   { files: ['**/*.ts'], languageOptions: { parser: babel, parserOptions } },
   ...svelte.configs.recommended,
-  { files: ['**/*.svelte'], languageOptions: { parserOptions: { ...parserOptions, parser: babel } } },
+  {
+    files: ['**/*.svelte', '**/*.svelte.ts'],
+    languageOptions: { parserOptions: { ...parserOptions, parser: babel } },
+  },
   // TypeScript checks references and unused symbols, including types and template bindings.
   {
     files: ['**/*.{ts,svelte}'],

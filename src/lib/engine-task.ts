@@ -79,20 +79,28 @@ export function canonicalGenerationSettings(settings: GeneratorSettings): Genera
 
 /** Validate original settings before using this identity to reuse a result. */
 export function generationSettingsKey(settings: GeneratorSettings): string {
-  return JSON.stringify(canonicalGenerationSettings(settings));
+  return describeGeneration(settings).generationKey;
 }
 
 /** A preview depends only on its own canonical settings and the shared output bounds. */
-export function patternKeys(settings: GeneratorSettings) {
+function patternKeys(settings: GeneratorSettings) {
   const { pointCount, minimum, maximum, pattern1, pattern2 } = settings;
   const bounds = [pointCount, minimum, maximum];
   return { keyA: JSON.stringify([bounds, pattern1]), keyB: JSON.stringify([bounds, pattern2]) };
 }
 
+export function describeGeneration(input: GeneratorSettings) {
+  const settings = canonicalGenerationSettings(input);
+  Object.freeze(settings.pattern1);
+  Object.freeze(settings.pattern2);
+  Object.freeze(settings);
+  return { settings, generationKey: JSON.stringify(settings), ...patternKeys(settings) };
+}
+
 export function generationIdentity(settings: GeneratorSettings) {
-  const canonical = canonicalGenerationSettings(settings);
+  const { settings: canonical, generationKey, keyA, keyB } = describeGeneration(settings);
   const output = canonical.mix ? 'mix' : canonical.activePattern === 0 ? 'a' : 'b';
-  return { ...patternKeys(canonical), output, delta: canonical.delta } as const;
+  return { generationKey, keyA, keyB, output, delta: canonical.delta } as const;
 }
 
 /** Independent checks on each side of the worker boundary. */

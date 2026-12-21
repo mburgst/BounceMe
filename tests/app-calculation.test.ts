@@ -39,17 +39,16 @@ const AppLogic = await clientScript<AppScript>(
   componentUrl,
   `
   export function testRead() {
-    return { form, previews, pending, working, canExport, errorMessage, completed, result, exportResult,
-      canRetry, copying, actionMessage };
+    return { form, ...calculation };
   }
   export function testEditForm(changes: Partial<typeof form>) { Object.assign(form, changes); }
   export function testEditExport(changes: Partial<typeof exportSettings>) { Object.assign(exportSettings, changes); }
   export function testEditPattern(index: 0 | 1, changes: Partial<typeof form.pattern1>) {
     Object.assign(index === 0 ? form.pattern1 : form.pattern2, changes);
   }
-  export function testRetry() { retryCalculation(); }
+  export function testRetry() { calculation.retry(); }
   export function testReset() { reset(); }
-  export function testCopy() { return copy(); }
+  export function testCopy() { return calculation.copy(); }
 `,
 );
 

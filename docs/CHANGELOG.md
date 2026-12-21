@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.21 — December 21, 2026
+
+- Separate the header, table controls, waveform output, pattern tabs and export panel into Svelte components. Move calculation scheduling and export actions out of the page layout.
+- Use typed, immutable settings for queued work. The interface and worker share a single definition of waveform identity, without parsing cache keys back into settings.
+
 ## 2.0.20 — December 21, 2026
 
 - Create only the first 8,192 text values for a large preview. Copy and Download request the complete file from the worker on demand. The size appears once the file is ready.

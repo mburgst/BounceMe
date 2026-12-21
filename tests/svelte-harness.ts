@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { compile } from 'svelte/compiler';
+import { stripTypeScriptTypes } from 'node:module';
+import { compile, compileModule } from 'svelte/compiler';
 
 // Keep the pinned Svelte compiler's private test runtime in one place.
 export const { effect_root, flush, proxy } = (await import(import.meta.resolve('svelte/internal/client'))) as {
@@ -18,12 +19,16 @@ function moduleUrl(url: URL, source: string, generate: 'client' | 'server'): str
     }
     if (!specifier.startsWith('.')) return import.meta.resolve(specifier);
     const child = new URL(specifier, url);
+    if (specifier.endsWith('.svelte.ts')) return moduleUrl(child, readFileSync(child, 'utf8'), generate);
     if (specifier.endsWith('.svelte')) return moduleUrl(child, readFileSync(child, 'utf8'), generate);
     const file = new URL(specifier + '.ts', url);
     return existsSync(file) ? file.href : new URL(specifier + '/index.ts', url).href;
   }
 
-  const compiled = compile(source, { filename: fileURLToPath(url), generate, dev: false });
+  const options = { filename: fileURLToPath(url), generate, dev: false };
+  const compiled = url.pathname.endsWith('.svelte.ts')
+    ? compileModule(stripTypeScriptTypes(source), options)
+    : compile(source, options);
   const code = compiled.js.code.replace(
     /\b(from|import) (['"])([^'"]+)\2/g,
     (_, keyword: string, _quote: string, specifier: string) => keyword + ' ' + JSON.stringify(resolve(specifier)),

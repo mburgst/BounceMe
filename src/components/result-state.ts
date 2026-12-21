@@ -1,5 +1,6 @@
 import type { GeneratorSettings, PatternSettings } from '../lib/core';
-import { patternKeys } from '../lib/engine-task';
+import type { ExportSettings } from '../lib/export';
+import { describeGeneration } from '../lib/engine-task';
 import type { EngineSnapshot } from '../lib/engine-task';
 
 /** Keep the settings identities beside the snapshot they actually produced. */
@@ -38,13 +39,23 @@ export function selectCurrentResults(
   return { waveform, exported };
 }
 
+/** A request owns the frozen values it will send. Keys are for comparison only. */
+export function createRequest(input: GeneratorSettings, options: ExportSettings) {
+  const identity = describeGeneration(input);
+  const format = Object.freeze({ ...options });
+  return Object.freeze({ ...identity, format, requestKey: identity.generationKey + JSON.stringify(format) });
+}
+export type CalculationRequest = ReturnType<typeof createRequest>;
+
 /** Keep only previews whose actual inputs still match while the output changes. */
-export function currentPreviews(completed: CompletedCalculation | null, key: string) {
-  if (!completed || !key) return {};
+export function currentPreviews(
+  completed: (CompletedCalculation & { request: CalculationRequest }) | null,
+  next: CalculationRequest | null,
+) {
+  if (!completed || !next) return {};
   const { generation } = completed.snapshot;
-  if (completed.generationKey === key) return generation;
-  const previous = patternKeys(JSON.parse(completed.generationKey));
-  const next = patternKeys(JSON.parse(key));
+  if (completed.generationKey === next.generationKey) return generation;
+  const previous = completed.request;
   return {
     pattern1Values: previous.keyA === next.keyA ? generation.pattern1Values : undefined,
     pattern2Values: previous.keyB === next.keyB ? generation.pattern2Values : undefined,
@@ -64,10 +75,13 @@ function numericEdit(before: PatternSettings, after: PatternSettings) {
 }
 
 /** Batch typing and slider drags. A pending export gets a short chance to finish. */
-export function calculationDelay(previousKey: string, next: GeneratorSettings, finishingExport: boolean) {
+export function calculationDelay(
+  before: GeneratorSettings | undefined,
+  next: GeneratorSettings,
+  finishingExport: boolean,
+) {
   if (finishingExport) return 120;
-  if (!previousKey) return 0;
-  const before: GeneratorSettings = JSON.parse(previousKey);
+  if (!before) return 0;
   const continuous =
     before.pointCount !== next.pointCount ||
     before.minimum !== next.minimum ||

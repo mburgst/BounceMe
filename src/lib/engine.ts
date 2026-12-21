@@ -2,7 +2,6 @@ import type { GenerationResult, GeneratorSettings } from './core';
 import type { ExportSettings } from './export';
 import { EngineWorkerError } from './engine-errors';
 import {
-  generationSettingsKey,
   generationIdentity,
   generationChanges,
   type EngineSnapshot,
@@ -187,7 +186,7 @@ export function createEngine(
             pending = {
               id,
               identity,
-              key: generationSettingsKey(plainSettings),
+              key: identity.generationKey,
               pointCount: plainSettings.pointCount,
               resolve,
               reject,

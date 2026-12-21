@@ -3,7 +3,7 @@ import test from 'node:test';
 import { defaultSettings, type GeneratorSettings } from '../src/lib/core';
 import { defaultExportSettings, type ExportSettings } from '../src/lib/export';
 import { EngineSession, generationSettingsKey } from '../src/lib/engine-task';
-import { selectCurrentResults, type CompletedCalculation } from '../src/components/result-state';
+import { createRequest, selectCurrentResults, type CompletedCalculation } from '../src/components/result-state';
 
 function request(settings: GeneratorSettings, options: ExportSettings, pending = false, failed = false) {
   const generationKey = generationSettingsKey(settings);
@@ -129,4 +129,25 @@ test('failed exports can retain only a matching graph while invalid inputs expos
   const recovered = selectCurrentResults(repaired, request(settings, options));
   assert.equal(recovered.waveform!.generation, ready.snapshot.generation);
   assert.equal(recovered.exported, repaired.snapshot);
+});
+
+test('a queued request owns its immutable settings and matches canonical equivalents', () => {
+  const input = defaultSettings();
+  const options = defaultExportSettings();
+  const request = createRequest(input, options);
+  input.pattern1.phaseShift = 180;
+  assert.equal(createRequest(input, options).requestKey, request.requestKey);
+  input.pattern1.phaseShift = 17;
+  options.format = 'binary';
+  assert.equal(request.settings.pattern1.phaseShift, 0);
+  assert.equal(request.format.format, 'kick');
+  assert.equal(request.generationKey, generationSettingsKey(defaultSettings()));
+  for (const item of [
+    request,
+    request.settings,
+    request.settings.pattern1,
+    request.settings.pattern2,
+    request.format,
+  ])
+    assert.ok(Object.isFrozen(item));
 });
