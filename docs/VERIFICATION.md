@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.32 · December 22, 2026
+
+The generator and the worker validate original values in `core/settings.ts`. The user interface shares the generator limits. `generation-identity.ts` defines equivalent settings and the arrays that must change on an edit. `generation-cache.ts` owns the current samples, while `engine-task.ts` coordinates exports and preview reuse. Tests check field-order independence, failed edits, transitions between cached and fresh data and byte equality of the exported formats.
+
 ## Version 2.0.31 · December 22, 2026
 
 For 999,999 values, a local Node comparison replayed the same worker replies against v2.0.30 and v2.0.31. After five warm-ups, eleven alternating measurements gave the following medians for the receiver's validation and result reconstruction. They exclude worker computation, transport and painting.

@@ -4,6 +4,23 @@ import { defaultSettings, generate, patterns, type GeneratorSettings } from '../
 import { canonicalGenerationSettings, EngineSession, generationSettingsKey } from '../src/lib/engine-task';
 import { prepareEngineResponse } from '../src/lib/engine-transport';
 import { defaultExportSettings } from '../src/lib/export';
+import { GenerationCache } from '../src/lib/generation-cache';
+
+test('imported pattern field order never changes a cache key and invalid requests leave the last valid data intact', () => {
+  const cache = new GenerationCache();
+  const settings = noisySettings();
+  const initial = cache.calculate(settings);
+  const reversed = Object.fromEntries(Object.entries(settings.pattern1).reverse()) as typeof settings.pattern1;
+  const reordered = { ...settings, pattern1: reversed };
+  assert.equal(generationSettingsKey(settings), generationSettingsKey(reordered));
+  assert.equal(cache.calculate(reordered), initial);
+  assert.throws(() => cache.calculate({ ...settings, pointCount: 0 }), /pointCount/);
+  assert.equal(cache.calculate(settings), initial);
+  for (const delta of [false, true]) {
+    const changed = { ...settings, delta };
+    assert.deepEqual(cache.calculate(changed), generate(changed));
+  }
+});
 
 function noisySettings(pointCount = 256): GeneratorSettings {
   const settings = defaultSettings();

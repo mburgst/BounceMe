@@ -1,7 +1,8 @@
 import type { GeneratorSettings } from './core';
 import type { ExportSettings } from './export';
 import { EngineWorkerError, ExportRangeError } from './engine-errors';
-import { generationIdentity, type EngineSnapshot, type EngineRequest, type EngineResponse } from './engine-task';
+import { generationIdentity } from './generation-identity';
+import { type EngineSnapshot, type EngineRequest, type EngineResponse } from './engine-task';
 import { readDelivery, type Delivery, type Expectation } from './engine-validation';
 
 export interface Engine {

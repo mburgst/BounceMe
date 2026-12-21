@@ -101,16 +101,44 @@ export function parseForm(form: FormDraft): FormValidation {
         limits.maximumPhaseCount,
       ),
       phaseShift: number(draft.phaseShift, `${key}.phaseShift`, `${label} · Phase shift`, false),
-      startPercent: number(draft.startPercent, `${key}.startPercent`, `${label} · Start amplitude`, false, 0, 100),
-      endPercent: number(draft.endPercent, `${key}.endPercent`, `${label} · End amplitude`, false, 0, 100),
+      startPercent: number(
+        draft.startPercent,
+        `${key}.startPercent`,
+        `${label} · Start amplitude`,
+        false,
+        0,
+        limits.maximumPercent,
+      ),
+      endPercent: number(
+        draft.endPercent,
+        `${key}.endPercent`,
+        `${label} · End amplitude`,
+        false,
+        0,
+        limits.maximumPercent,
+      ),
       invert: draft.invert,
       randomize: draft.randomize,
-      randomPercent: number(draft.randomPercent, `${key}.randomPercent`, `${label} · Noise amount`, false, 0, 100),
+      randomPercent: number(
+        draft.randomPercent,
+        `${key}.randomPercent`,
+        `${label} · Noise amount`,
+        false,
+        0,
+        limits.maximumPercent,
+      ),
       seed: number(draft.seed, `${key}.seed`, `${label} · Seed`, true, limits.minimumSeed, limits.maximumSeed),
     };
   }
 
-  const pointCount = number(form.pointCount, 'pointCount', 'Number of values', true, 1, limits.maximumPointCount);
+  const pointCount = number(
+    form.pointCount,
+    'pointCount',
+    'Number of values',
+    true,
+    limits.minimumPointCount,
+    limits.maximumPointCount,
+  );
   const minimum = number(
     form.minimum,
     'minimum',

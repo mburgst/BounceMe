@@ -82,7 +82,7 @@
       bind:value={draft.startPercent}
       slider
       min={0}
-      max={100}
+      max={limits.maximumPercent}
       integer={false}
       unit="%"
       error={errors[`${prefix}.startPercent`]}
@@ -94,7 +94,7 @@
       bind:value={draft.endPercent}
       slider
       min={0}
-      max={100}
+      max={limits.maximumPercent}
       integer={false}
       unit="%"
       error={errors[`${prefix}.endPercent`]}
@@ -116,7 +116,7 @@
           bind:value={draft.randomPercent}
           slider
           min={0}
-          max={100}
+          max={limits.maximumPercent}
           integer={false}
           unit="%"
           error={errors[`${prefix}.randomPercent`]}

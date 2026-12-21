@@ -1,6 +1,6 @@
 import type { GeneratorSettings, PatternSettings } from '../lib/core';
 import type { ExportSettings } from '../lib/export';
-import { describeGeneration } from '../lib/engine-task';
+import { describeGeneration } from '../lib/generation-identity';
 import type { EngineSnapshot } from '../lib/engine-task';
 
 /** Keep the settings identities beside the snapshot they actually produced. */

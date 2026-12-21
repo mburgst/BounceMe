@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.32 — December 22, 2026
+
+- Separate generator settings validation, calculation identity and the one-generation cache. Keep the public generator API and the worker message format unchanged.
+- Reuse identical calculations before allocating mixer state. Keep preview reuse tied to the exact output buffer and test cache changes against independent calculations.
+
 ## 2.0.31 — December 22, 2026
 
 - Validate each distinct waveform buffer once and reuse its range on incremental worker updates. Check new samples, delta reconstruction and binary downloads before display.

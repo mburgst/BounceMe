@@ -1,11 +1,6 @@
+import { generationChanges, type generationIdentity } from './generation-identity';
 import type { GenerationResult, GeneratorSettings } from './core';
-import {
-  generationChanges,
-  type generationIdentity,
-  type EngineResponse,
-  type EngineTransportSnapshot,
-  TEXT_PREVIEW_LIMIT,
-} from './engine-task';
+import { type EngineResponse, type EngineTransportSnapshot, TEXT_PREVIEW_LIMIT } from './engine-task';
 import { BINARY_PREVIEW_BYTES, type ExportSettings } from './export';
 import { typeInfo, validateExport, exportMetadata, valueRange } from './export/settings';
 import { restoreEngineSnapshot } from './engine-transport';

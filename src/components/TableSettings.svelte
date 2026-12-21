@@ -19,7 +19,7 @@
     id="point-count"
     label="Number of values"
     bind:value={form.pointCount}
-    min={1}
+    min={limits.minimumPointCount}
     max={limits.maximumPointCount}
     error={validation.errors.pointCount}
     help="1 to 999,999 values. Both patterns use the same count."

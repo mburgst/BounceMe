@@ -1,5 +1,6 @@
 <script lang="ts">
   import { mixModes, type MixerSettings } from '../lib/core/mixer';
+  import { limits } from '../lib/core/settings';
   import type { FormDraft } from './form-state';
   import WavePlot from './WavePlot.svelte';
 
@@ -38,7 +39,7 @@
       type="range"
       class="range-input"
       min="0"
-      max="100"
+      max={limits.maximumPercent}
       step="0.1"
       bind:value={form[key]}
       aria-valuetext={displayLevel(key)}
