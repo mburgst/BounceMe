@@ -50,7 +50,11 @@ Dependabot checks npm packages and GitHub Actions weekly. The Node.js type decla
 
 ## Publishing a release
 
-Push a new version tag such as `v2.1.0` or `2.1.0`. After all checks pass, GitHub Actions creates a [release](https://github.com/mburgst/BounceMe/releases) with the verified **BounceMe-Web-2.1.0.zip** and its SHA-256 checksum. Tags such as `v2.1.0-rc.1` produce pre-releases. The tagged build displays the tag version without changing files on `main`.
+In [docs/CHANGELOG.md](docs/CHANGELOG.md), rename `## Unreleased` to a heading such as `## 2.1.0 — December 21, 2026` and commit the entry before tagging. Preview the release text locally with `node scripts/release-notes.mjs v2.1.0`.
+
+Push a new tag such as `v2.1.0` or `2.1.0`. After all checks pass, GitHub Actions creates a [release](https://github.com/mburgst/BounceMe/releases) with the matching changelog section, the verified **BounceMe-Web-2.1.0.zip** and its SHA-256 checksum. Tags such as `v2.1.0-rc.1` produce pre-releases and use their own exact entry. The tagged build displays the tag version without changing files on `main`.
+
+The workflow reads the changelog at the tagged commit and resolves relative documentation links against that tag. A missing or empty entry triggers a warning and the release still includes the changelog link and download. Duplicate entries for the same version stop publication.
 
 To keep the package version, GitHub Pages and the release in sync, start on a clean, up-to-date `main` branch and run these commands for a patch release.
 

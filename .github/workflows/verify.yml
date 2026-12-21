@@ -91,6 +91,12 @@ jobs:
       actions: read
       contents: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Read the release notes from the tagged changelog
+        run: node scripts/release-notes.mjs "$GITHUB_REF_NAME" > "$RUNNER_TEMP/release-notes.md"
       - name: Publish the verified website ZIP
         shell: bash
         env:
@@ -127,8 +133,7 @@ jobs:
 
           flags=()
           if [[ ${version%%+*} == *-* ]]; then flags+=(--prerelease); fi
+          notes="$RUNNER_TEMP/release-notes.md"
+          printf '\nSHA-256 `%s`\n' "${digest#sha256:}" >> "$notes"
           gh release create "$tag" "$zip" --verify-tag "${flags[@]}" \
-            --title "BounceMe Web $version" --generate-notes \
-            --notes "Download **$zip**, extract it and serve the folder containing \`index.html\` over HTTP or HTTPS. No build step is required.
-
-          SHA-256 \`${digest#sha256:}\`"
+            --title "BounceMe Web $version" --notes-file "$notes"

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Generate GitHub release notes from the matching version in this changelog and link to documentation at the tagged commit.
+
 ## 2.0.10 — December 21, 2026
 
 - Publish a ready-to-host ZIP automatically when a new version tag passes the full GitHub Actions checks. The release includes the archive's SHA-256 checksum.
