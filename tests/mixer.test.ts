@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { defaultSettings, generate, patterns, type GeneratorSettings } from '../src/lib/core';
 import { mixModes, mixerSettings, type MixerSettings } from '../src/lib/core/mixer';
+import { generateTable, type MixerInputs } from '../src/lib/core/generator';
 import { EngineSession, generationSettingsKey } from '../src/lib/engine-task';
 import { prepareEngineResponse } from '../src/lib/engine-transport';
 import { createForm, parseForm } from '../src/components/form-state';
@@ -27,6 +28,63 @@ const expected: Record<MixerSettings['mixMode'], number[]> = {
 };
 
 const modes = Object.keys(mixModes) as MixerSettings['mixMode'][];
+
+test('only the two raw mixer sources and their exact signs are retained alongside previews', () => {
+  const inputs: MixerInputs = {};
+  const settings = { ...squarePair(), pointCount: 999999 };
+  const first = generateTable(settings, true, inputs);
+  const a = inputs.pattern1!,
+    b = inputs.pattern2!;
+  assert.equal(first.pattern1Values, a.preview);
+  assert.equal(first.pattern2Values, b.preview);
+  assert.equal(
+    a.raw.byteLength + b.raw.byteLength + a.signs!.byteLength + b.signs!.byteLength,
+    18 * settings.pointCount,
+  );
+  const next = generateTable({ ...settings, mixMode: 'subtract', gainA: 2.2, gainB: 5.2 }, true, inputs);
+  assert.equal(a, inputs.pattern1);
+  assert.equal(b, inputs.pattern2);
+  assert.notEqual(first.values, next.values);
+  assert.deepEqual([...next.values.subarray(0, 3)], [-3, -3, -3]);
+});
+
+test('cached remixes agree with fresh sampling for all patterns, including noise and gain ties', () => {
+  const format = defaultExportSettings();
+  for (const [i, pattern] of patterns.entries()) {
+    const session = new EngineSession();
+    const settings: GeneratorSettings = { ...squarePair(), pointCount: 84 };
+    Object.assign(settings.pattern1, { patternId: pattern.id, phases: i + 1, startPercent: 70.5 });
+    Object.assign(settings.pattern2, { randomize: i % 2 === 1, randomPercent: 35, seed: 8 });
+    const initial = session.run(settings, format).generation;
+    for (const [j, mixMode] of modes.entries()) {
+      Object.assign(settings, { mixMode, gainA: 2.2, gainB: 5.2, crossfade: 37.5, delta: j % 2 === 1 });
+      const next = session.run(settings, format).generation;
+      assert.equal(next.pattern1Values, initial.pattern1Values);
+      assert.equal(next.pattern2Values, initial.pattern2Values);
+      assert.deepEqual(next, generate(settings), pattern.id + ' ' + mixMode);
+    }
+    settings.pattern2.phaseShift += 45;
+    const edited = session.run(settings, format).generation;
+    assert.equal(edited.pattern1Values, initial.pattern1Values);
+    assert.notEqual(edited.pattern2Values, initial.pattern2Values);
+    assert.deepEqual(edited, generate(settings));
+    settings.pattern1.invert = true;
+    const other = session.run(settings, format).generation;
+    assert.equal(other.pattern2Values, edited.pattern2Values);
+    assert.notEqual(other.pattern1Values, edited.pattern1Values);
+    assert.deepEqual(other, generate(settings));
+    for (const change of [
+      { mix: false },
+      { mix: true },
+      { maximum: -100 },
+      { maximum: 233 },
+      { pointCount: 107 },
+    ]) {
+      Object.assign(settings, change);
+      assert.deepEqual(session.run(settings, format).generation, generate(settings));
+    }
+  }
+});
 
 test('decimal gains round exact halves equally for Average and centered Crossfade', () => {
   const input = { ...squarePair(), gainA: 2.2, gainB: 5.2, crossfade: 50 };

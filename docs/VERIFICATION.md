@@ -1,5 +1,15 @@
 # Web application verification
 
+## Version 2.0.30 · December 22, 2026
+
+With the two default waves, 999,999 values and mixing enabled, a local headless Edge comparison changed the crossfade from 30% through 35%. After the first change, the median of the next five edits fell from 1,247 ms to 133 ms of worker computation and from 1,881 ms to 331 ms from input to Ready. These measurements compare successive local builds of v2.0.29 and v2.0.30 on one machine. Other devices and workloads will differ.
+
+The worker holds two unrounded Float64 inputs and one optional Int8 sign array per input while mixing. At maximum length these add at most 17,999,982 bytes (17.17 MiB) to the live cache. The existing previews are shared. The cache holds one pair and releases replaced inputs for garbage collection. It is never sent to the page. Tests compare all 45 patterns and seven modes with fresh calculations after level, phase, polarity, range and length edits.
+
+## Version 2.0.29 · December 22, 2026
+
+The independent integer reference covers all seven modes with decimal gains, asymmetric bounds, clipping and positive and negative ties. The browser suite verifies both Average and 50% Crossfade at levels 2.2% and 5.2% with opposite square waves in the range −100 to 100. In both modes the four preview values and CSV must read `-2,-2,2,2`.
+
 ## Version 2.0.28 · December 21, 2026
 
 The Node.js 24 job saves the LCOV report, `browser.json` and screenshot pairs as **BounceMe-Quality**. The report identifies the two reference builds and their SHA-256 digests. Measurements and screenshots stay outside the release ZIP.

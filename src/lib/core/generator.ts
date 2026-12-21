@@ -56,12 +56,72 @@ export function generate(settings: GeneratorSettings): GenerationResult {
   return generateTable(settings, false);
 }
 
+interface MixerSource {
+  raw: Float64Array;
+  signs?: Int8Array;
+  preview: Int32Array;
+}
+
+export interface MixerInputs {
+  pattern1?: MixerSource;
+  pattern2?: MixerSource;
+}
+
+/** Reuse the pre-quantization value and the proof of exact scaling together.
+ * The rounded chart alone cannot reproduce a fractional mix. */
+function tableSource(
+  settings: GeneratorSettings,
+  key: 'pattern1' | 'pattern2',
+  preview: Int32Array,
+  inputs?: MixerInputs,
+) {
+  const { sample, exact } = createPatternSampler(settings[key], settings);
+  const cached = inputs?.[key];
+  if (cached) {
+    return {
+      exact,
+      sample(index: number) {
+        if (exact) {
+          const sign = cached.signs![index]!;
+          exact.index = index;
+          exact.sign = sign === 2 ? undefined : (sign as -1 | 0 | 1);
+        }
+        return cached.raw[index]!;
+      },
+    };
+  }
+  const band = roundingBand(settings);
+  const saved =
+    inputs &&
+    (inputs[key] = {
+      raw: new Float64Array(preview.length),
+      signs: exact ? new Int8Array(preview.length) : undefined,
+      preview,
+    });
+  return {
+    exact,
+    sample(index: number) {
+      const value = sample(index);
+      preview[index] = quantize(value, settings.minimum, settings.maximum, exact, band);
+      if (saved) {
+        saved.raw[index] = value;
+        if (saved.signs) saved.signs[index] = exact!.sign ?? 2;
+      }
+      return value;
+    },
+  };
+}
+
 /** The engine owns its immutable samples. Public generate() callers receive independent arrays. */
-export function generateTable(settings: GeneratorSettings, share: boolean): GenerationResult {
+export function generateTable(
+  settings: GeneratorSettings,
+  share: boolean,
+  inputs?: MixerInputs,
+): GenerationResult {
   const count = settings.pointCount;
-  const pattern1Values = new Int32Array(count);
+  const pattern1Values = inputs?.pattern1?.preview ?? new Int32Array(count);
   const constant = settings.minimum === settings.maximum;
-  const pattern2Values = share && constant ? pattern1Values : new Int32Array(count);
+  const pattern2Values = share && constant ? pattern1Values : (inputs?.pattern2?.preview ?? new Int32Array(count));
   const absoluteValues =
     share && (!settings.mix || constant)
       ? settings.activePattern === 0
@@ -82,8 +142,8 @@ export function generateTable(settings: GeneratorSettings, share: boolean): Gene
     return { values, absoluteValues, pattern1Values, pattern2Values, startValue: absoluteValues[0]! };
   }
 
-  const first = createPatternSampler(settings.pattern1, settings);
-  const second = createPatternSampler(settings.pattern2, settings);
+  const first = tableSource(settings, 'pattern1', pattern1Values, inputs);
+  const second = tableSource(settings, 'pattern2', pattern2Values, inputs);
   const mixer = mixerSettings(settings);
   const mix = settings.mix ? createMixer(mixer, settings.minimum, settings.maximum) : undefined;
   const fullGain = mixer.gainA === 100 && mixer.gainB === 100;
@@ -95,8 +155,6 @@ export function generateTable(settings: GeneratorSettings, share: boolean): Gene
   for (let i = 0; i < count; i++) {
     const a = first.sample(i);
     const b = second.sample(i);
-    pattern1Values[i] = quantize(a, settings.minimum, settings.maximum, first.exact, verificationBand);
-    pattern2Values[i] = quantize(b, settings.minimum, settings.maximum, second.exact, verificationBand);
 
     // Arithmetic uses unrounded samples. Monotonic rounding commutes with min/max.
     if (!mix) {

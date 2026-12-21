@@ -7,7 +7,7 @@ import {
 } from './core';
 import { phaseRemainder } from './core/phase';
 import { mixerSettings } from './core/mixer';
-import { generateTable, outputValues, samplePattern } from './core/generator';
+import { generateTable, outputValues, samplePattern, type MixerInputs } from './core/generator';
 import {
   TEXT_PREVIEW_LIMIT,
   BINARY_PREVIEW_BYTES,
@@ -146,7 +146,10 @@ export function generationChanges(
   };
 }
 
-type CachedGeneration = ReturnType<typeof generationIdentity> & { generation: GenerationResult };
+type CachedGeneration = ReturnType<typeof generationIdentity> & {
+  generation: GenerationResult;
+  inputs?: MixerInputs;
+};
 
 /** One calculation is shared by the graph, preview, clipboard and download. */
 export class EngineSession {
@@ -160,6 +163,14 @@ export class EngineSession {
     const identity = generationIdentity(settings);
     const previous = this.cached;
     const changes = previous && generationChanges(previous, identity);
+    // At most one pair. Reuse only sources whose waveform and shared bounds still match.
+    const inputs: MixerInputs | undefined =
+      identity.output === 'mix'
+        ? {
+            pattern1: changes?.pattern1Values ? undefined : previous?.inputs?.pattern1,
+            pattern2: changes?.pattern2Values ? undefined : previous?.inputs?.pattern2,
+          }
+        : undefined;
     let generation: GenerationResult;
     if (
       !previous ||
@@ -167,13 +178,7 @@ export class EngineSession {
       (changes.pattern1Values && changes.pattern2Values) ||
       (identity.output === 'mix' && changes.absoluteValues)
     ) {
-      // Averaging two rounded previews can change the result.
-      generation = generateTable(settings, true);
-      // Editing only the mixer never changes either source preview.
-      if (previous?.output === 'mix' && identity.output === 'mix' && changes) {
-        if (!changes.pattern1Values) generation.pattern1Values = previous.generation.pattern1Values;
-        if (!changes.pattern2Values) generation.pattern2Values = previous.generation.pattern2Values;
-      }
+      generation = generateTable(settings, true, inputs);
     } else {
       const current = previous.generation;
       if (!changes.values && !changes.pattern1Values && !changes.pattern2Values) return current;
@@ -196,7 +201,7 @@ export class EngineSession {
       generation = { pattern1Values, pattern2Values, absoluteValues, startValue: absoluteValues[0]!, values };
     }
     if (previous?.generation.values !== generation.values) this.lastPreview = undefined;
-    this.cached = { ...identity, generation };
+    this.cached = { ...identity, generation, inputs };
     return generation;
   }
 

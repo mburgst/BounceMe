@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.30 — December 22, 2026
+
+- Reuse unrounded input samples when adjusting mixer levels, balance or mode. An edit to one input resamples only that waveform.
+- Keep the two input buffers and rounding information inside the calculation worker. Drop them when mixing is disabled or the range becomes constant. Compare cached results with fresh generation, including noise and delta output.
+
 ## 2.0.29 — December 22, 2026
 
 - Make Average and 50% Crossfade agree at every input level. Correct halfway rounding for decimal gains and balances on eligible exact samples in all seven modes.
