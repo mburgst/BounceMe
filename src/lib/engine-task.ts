@@ -8,18 +8,14 @@ import {
 } from './core';
 import { phaseRemainder } from './core/phase';
 import { outputValues, samplePattern } from './core/generator';
-import {
-  BINARY_PREVIEW_BYTES,
-  exportWithRange,
-  exportText,
-  type ExportSettings,
-  type ExportResult,
-} from './export';
+import { BINARY_PREVIEW_BYTES, TableEncoder, exportText, type ExportSettings, type ExportResult } from './export';
 
 export const TEXT_PREVIEW_LIMIT = 8192;
 
 export interface EngineSnapshot {
   generation: GenerationResult;
+  /** A preview has no downloadable bytes until a complete export is requested. */
+  deferred?: boolean;
   exported: ExportResult;
   previewText: string;
   previewLimited: boolean;
@@ -33,6 +29,7 @@ export interface EngineRequest {
   id: number;
   settings: GeneratorSettings;
   exportSettings: ExportSettings;
+  previewOnly?: boolean;
 }
 
 /** Full text is omitted; a null generation reuses the last delivery, optionally with a patch. */
@@ -122,6 +119,7 @@ type CachedGeneration = ReturnType<typeof generationIdentity> & { generation: Ge
 /** One calculation is shared by the graph, preview, clipboard and download. */
 export class EngineSession {
   private cached?: CachedGeneration;
+  private readonly encoder = new TableEncoder();
 
   private calculate(settings: GeneratorSettings): GenerationResult {
     // Validate before canonicalizing. An invalid cycle count can alias a valid one.
@@ -157,10 +155,14 @@ export class EngineSession {
     return generation;
   }
 
-  run(settings: GeneratorSettings, exportSettings: ExportSettings): EngineSnapshot {
+  run(settings: GeneratorSettings, exportSettings: ExportSettings, previewOnly = false): EngineSnapshot {
     const started = performance.now();
     const generation = this.calculate(settings);
-    const { exported, min, max } = exportWithRange(generation.values, exportSettings);
+    const { exported, min, max, deferred } = this.encoder.encode(
+      generation.values,
+      exportSettings,
+      previewOnly ? TEXT_PREVIEW_LIMIT : undefined,
+    );
     const count = generation.values.length;
     const limit = exported.isBinary
       ? Math.floor(BINARY_PREVIEW_BYTES / (exported.bytes.length / count))
@@ -168,7 +170,7 @@ export class EngineSession {
     const previewSampleCount = Math.min(count, limit);
     const previewLimited = count > limit;
     const previewText =
-      !exported.isBinary && previewLimited
+      !deferred && !exported.isBinary && previewLimited
         ? exportText(generation.values.subarray(0, TEXT_PREVIEW_LIMIT), {
             ...exportSettings,
             elementType: exported.actualElementType,
@@ -177,6 +179,7 @@ export class EngineSession {
     return {
       generation,
       exported,
+      deferred,
       previewText,
       previewLimited,
       previewSampleCount,

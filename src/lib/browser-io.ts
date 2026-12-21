@@ -27,8 +27,22 @@ export function saveDownload(bytes: Uint8Array, fileName: string, mimeType: stri
 }
 
 /** The UI can show the original browser rejection, including permission errors. */
-export async function copyText(text: string): Promise<void> {
+export async function copyText(text: string | Promise<string>): Promise<void> {
   const clipboard = globalThis.navigator?.clipboard;
+  if (typeof text !== 'string') {
+    // WebKit requires starting the write in the original click handler.
+    if (
+      globalThis.isSecureContext &&
+      typeof clipboard?.write === 'function' &&
+      typeof ClipboardItem === 'function'
+    ) {
+      const contents = text.then(value => new Blob([value], { type: 'text/plain' }));
+      // If the browser rejects access first, still observe a later cancellation.
+      void contents.catch(() => undefined);
+      return clipboard.write([new ClipboardItem({ 'text/plain': contents })]);
+    }
+    text = await text;
+  }
   if (!globalThis.isSecureContext || typeof clipboard?.writeText !== 'function') {
     throw new Error(
       'Copying requires HTTPS or localhost and an available Clipboard API. ' +

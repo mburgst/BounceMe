@@ -147,7 +147,7 @@ function typeForRange(
   return requested;
 }
 
-export function validateExport(values: ArrayLike<number>, settings: ExportSettings) {
+export function validateExport(values: ArrayLike<number>, settings: ExportSettings, knownRange?: ValueRange) {
   if (
     settings == null ||
     typeof settings !== 'object' ||
@@ -157,7 +157,7 @@ export function validateExport(values: ArrayLike<number>, settings: ExportSettin
   ) {
     throw new TypeError('Unknown export format, number base or element type.');
   }
-  const range = valueRange(values);
+  const range = knownRange ?? valueRange(values);
   const actualElementType = typeForRange(values, settings.elementType, range);
   const width = typeInfo[actualElementType].width;
   if (settings.format === 'turbo' && width !== 1) {

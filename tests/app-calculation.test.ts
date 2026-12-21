@@ -74,7 +74,7 @@ class ControlledWorker implements WorkerPort {
     const request = this.messages.at(-1)!;
     let response: EngineResponse;
     try {
-      const snapshot = this.session.run(request.settings, request.exportSettings);
+      const snapshot = this.session.run(request.settings, request.exportSettings, request.previewOnly);
       const prepared = prepareEngineResponse(request.id, snapshot, this.transferred);
       response = structuredClone(prepared.response, { transfer: prepared.transfer });
       this.transferred = prepared.state;

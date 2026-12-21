@@ -85,6 +85,10 @@ export function restoreEngineSnapshot(
   return {
     ...snapshot,
     generation,
-    exported: restoreExportResult(snapshot.exported, snapshot.previewText, snapshot.previewLimited),
+    exported: restoreExportResult(
+      snapshot.exported,
+      snapshot.previewText,
+      snapshot.previewLimited && !snapshot.deferred,
+    ),
   };
 }

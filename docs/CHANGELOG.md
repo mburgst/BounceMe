@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.20 — December 21, 2026
+
+- Create only the first 8,192 text values for a large preview. Copy and Download request the complete file from the worker on demand. The size appears once the file is ready.
+- Reuse the validated output range across formats. Keep up to two large-table exports with a combined 4 MiB budget for bytes and preview text.
+
 ## 2.0.19 — December 21, 2026
 
 - Reuse results for equivalent phase offsets such as 0 and 180 while preserving the exact side of phase boundaries.

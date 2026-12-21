@@ -9,7 +9,7 @@ let transferred: GenerationTransferState | undefined;
 scope.onmessage = (event: MessageEvent<EngineRequest>) => {
   const { id, settings, exportSettings } = event.data;
   try {
-    const snapshot = session.run(settings, exportSettings);
+    const snapshot = session.run(settings, exportSettings, event.data.previewOnly);
     const prepared = prepareEngineResponse(id, snapshot, transferred);
     scope.postMessage(prepared.response, prepared.transfer);
     transferred = prepared.state;

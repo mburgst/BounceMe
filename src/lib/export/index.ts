@@ -269,19 +269,32 @@ export function exportText(values: ArrayLike<number>, settings: ExportSettings):
 
 /** Export a completed calculation without changing or generating any sample. */
 export function exportData(values: ArrayLike<number>, settings: ExportSettings): ExportResult {
-  return exportWithRange(values, settings).exported;
+  const { actualElementType } = validateExport(values, settings);
+  return encodeExport(values, settings, actualElementType);
 }
 
-/** The plot statistics and export validation use the same pass over the table. */
-export function exportWithRange(values: ArrayLike<number>, settings: ExportSettings) {
-  const { actualElementType, range } = validateExport(values, settings);
-  return { ...range, exported: encodeExport(values, settings, actualElementType) };
+/** Per worker. Only the engine owns these immutable arrays, never cache external inputs. */
+export class TableEncoder {
+  private last?: { source: Int32Array; min: number; max: number };
+  encode(values: Int32Array, settings: ExportSettings, previewLimit?: number) {
+    const known = this.last?.source === values ? this.last : undefined;
+    const {
+      actualElementType,
+      range: { min, max },
+    } = validateExport(values, settings, known);
+    this.last = { source: values, min, max };
+    const deferred = settings.format !== 'binary' && previewLimit !== undefined && values.length > previewLimit;
+    // The full range selects the type and validates even undisplayed values.
+    const source = deferred ? values.subarray(0, previewLimit) : values;
+    return { min, max, deferred, exported: encodeExport(source, settings, actualElementType, deferred) };
+  }
 }
 
 function encodeExport(
   values: ArrayLike<number>,
   settings: ExportSettings,
   actualElementType: ActualElementType,
+  previewOnly = false,
 ): ExportResult {
   const info = typeInfo[actualElementType];
   if (settings.format === 'binary') {
@@ -296,7 +309,7 @@ function encodeExport(
     };
   }
   const source = textSource(values, settings, info);
-  const encoded = encodeSource(source);
+
   const fileExtension = extensions[settings.format];
   const mimeType =
     settings.format === 'csv'
@@ -304,6 +317,16 @@ function encodeExport(
       : settings.format === 'javascript'
         ? 'text/javascript;charset=utf-8'
         : 'text/plain;charset=utf-8';
+  if (previewOnly)
+    return {
+      text: joinSource(source),
+      bytes: new Uint8Array(0),
+      fileExtension,
+      mimeType,
+      actualElementType,
+      isBinary: false,
+    };
+  const encoded = encodeSource(source);
   return textResult(encoded.bytes, encoded.text, encoded.text === undefined ? source : undefined, {
     fileExtension,
     mimeType,

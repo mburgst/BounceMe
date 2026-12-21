@@ -12,7 +12,11 @@ import {
 import { restoreEngineSnapshot } from './engine-transport';
 
 export interface Engine {
-  update(settings: GeneratorSettings, exportSettings: ExportSettings): Promise<EngineSnapshot>;
+  update(
+    settings: GeneratorSettings,
+    exportSettings: ExportSettings,
+    previewOnly?: boolean,
+  ): Promise<EngineSnapshot>;
   /** Stop unfinished work while retaining an idle worker and its caches. */
   cancel(): void;
   destroy(): void;
@@ -164,7 +168,7 @@ export function createEngine(
   }
 
   return {
-    update(settings, exportSettings) {
+    update(settings, exportSettings, previewOnly = false) {
       if (destroyed) return Promise.reject(aborted('The calculation has stopped.'));
       cancelPending('Newer settings are being calculated.');
       return new Promise((resolve, reject) => {
@@ -208,7 +212,12 @@ export function createEngine(
                 reject(new EngineWorkerError('The calculation worker could not be restarted.', { cause: error }));
               }
             }, timeoutMs);
-            getWorker().postMessage({ id, settings: plainSettings, exportSettings: format });
+            getWorker().postMessage({
+              id,
+              settings: plainSettings,
+              exportSettings: format,
+              ...(previewOnly && { previewOnly }),
+            });
           };
           send(false);
         } catch (error) {

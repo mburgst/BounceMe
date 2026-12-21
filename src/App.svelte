@@ -11,6 +11,7 @@
   import { createEngine, type Engine } from './lib/engine';
   import { EngineWorkerError } from './lib/engine-errors';
   import { generationSettingsKey } from './lib/engine-task';
+  import { ExportHistory } from './components/export-history';
   import { copyText, saveDownload } from './lib/browser-io';
   import { createForm, parseForm } from './components/form-state';
   import { createActionTracker, observeCurrentAction } from './components/action-state';
@@ -35,6 +36,8 @@
   let retryRevision = $state(0);
   let actionMessage = $state('');
   let actionFailed = $state(false);
+  const history = new ExportHistory();
+  let preparing = $state(false);
   let copying = $state(false);
   let guideOpen = $state(false);
   let requestVersion = 0;
@@ -64,7 +67,7 @@
   const result = $derived(currentResults.waveform);
   const exportResult = $derived(currentResults.exported);
   const waveformPending = $derived(working && !result);
-  const canExport = $derived(!!exportResult);
+  const canExport = $derived(!!exportResult && !preparing);
   const exportSize = $derived(exportResult?.exported.bytes.length ?? 0);
   const exportCount = $derived(exportResult?.generation.values.length ?? 0);
   const errorFields = $derived(Object.keys(validation.errors));
@@ -116,6 +119,14 @@
     actions.invalidate();
     actionMessage = '';
     engineError = null;
+    preparing = false;
+    const cached = history.select(requestedGenerationKey, key);
+    if (cached) {
+      instance?.cancel();
+      completed = { generationKey: requestedGenerationKey, requestKey: key, snapshot: cached };
+      pending = false;
+      return;
+    }
     // Numerical edits stop obsolete work immediately. An export-only edit lets
     // its existing calculation finish during the next 120 ms debounce; update()
     // still cancels it at that deadline if it has not finished.
@@ -142,8 +153,9 @@
     pending = true;
     const timer = setTimeout(async () => {
       try {
-        const next = await instance.update(settings, format);
+        const next = await instance.update(settings, format, true);
         if (version !== requestVersion) return;
+        history.remember(key, next);
         completed = { generationKey: requestedGenerationKey, requestKey: key, snapshot: next };
       } catch (error) {
         if (version !== requestVersion || (error instanceof Error && error.name === 'AbortError')) return;
@@ -185,6 +197,24 @@
     document.getElementById(`pattern-tab-${next}`)?.focus();
   }
 
+  async function materialize(isCurrent: () => boolean) {
+    if (!engine || !validation.settings) throw new Error('No current calculation.');
+    const version = requestVersion;
+    const key = requestKey;
+    preparing = true;
+    actionMessage = 'Preparing full export ...';
+    try {
+      const snapshot = await engine.update(validation.settings, exportSettings);
+      if (!isCurrent() || version !== requestVersion || key !== requestKey) throw new Error('Export cancelled.');
+      if (snapshot.deferred || !snapshot.exported.bytes.length) throw new Error('Incomplete export.');
+      history.remember(key, snapshot);
+      completed = { generationKey, requestKey: key, snapshot };
+      return snapshot.exported;
+    } finally {
+      if (version === requestVersion) preparing = false;
+    }
+  }
+
   async function copy() {
     if (!canExport || !exportResult || exportResult.exported.isBinary || copying) return;
     const current = exportResult;
@@ -196,7 +226,10 @@
     actionMessage = '';
     try {
       const outcome = await observeCurrentAction(
-        () => copyText(current.exported.text),
+        () =>
+          copyText(
+            current.deferred ? materialize(isCurrentAction).then(file => file.text) : current.exported.text,
+          ),
         () => isCurrentAction() && version === requestVersion && key === requestKey,
       );
       if (outcome?.ok) {
@@ -211,9 +244,9 @@
     }
   }
 
-  function download() {
+  async function download() {
     if (!canExport || !exportResult || !validation.settings) return;
-    actions.begin();
+    const isCurrent = actions.begin();
     actionFailed = false;
     const patternName = form.mix
       ? 'mix'
@@ -223,9 +256,12 @@
           .replace(/^-|-$/g, '');
     const fileName = `bounceme-${patternName}-${validation.settings.pointCount}${form.delta ? '-delta' : ''}${exportResult.exported.fileExtension}`;
     try {
-      saveDownload(exportResult.exported.bytes, fileName, exportResult.exported.mimeType);
+      const file = exportResult.deferred ? await materialize(isCurrent) : exportResult.exported;
+      if (!isCurrent()) return;
+      saveDownload(file.bytes, fileName, file.mimeType);
       actionMessage = `Download started: ${fileName}`;
     } catch (error) {
+      if (!isCurrent()) return;
       actionFailed = true;
       actionMessage = `Download failed: ${error instanceof Error ? error.message : String(error)}`;
     }
@@ -568,7 +604,11 @@
         <div class="code-titlebar">
           <span>
             <span class="code-dot"></span>{exportSettings.format === 'binary' ? 'HEX PREVIEW' : 'SOURCE CODE'}
-          </span><span>{actualTypeLabel}{exportResult ? ` · ${bytesLabel(exportSize)}` : ''}</span>
+          </span><span>
+            {actualTypeLabel}{exportResult
+              ? ` · ${exportResult.deferred ? 'On demand' : bytesLabel(exportSize)}`
+              : ''}
+          </span>
         </div>
         <textarea
           class="code-preview"
