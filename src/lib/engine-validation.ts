@@ -242,7 +242,7 @@ function validatePreview(
     throw new Error('Invalid export payload.');
 }
 
-function validateFile(
+function* validateFile(
   snapshot: EngineTransportSnapshot,
   delivery: Delivery,
   { format, previewOnly }: Expectation,
@@ -260,18 +260,27 @@ function validateFile(
   }
   // A limited source is a standalone program. Its closing syntax and even
   // its Java array length can differ from the beginning of the full file.
-  if (!matchesSource(values.subarray(0, shown), format, actualElementType, text))
+  if (!(yield* matchesSource(values.subarray(0, shown), format, actualElementType, text)))
     throw new Error('Source preview does not match the waveform.');
   if (deferred) return;
   const valid = limited
-    ? matchesSource(values, format, actualElementType, bytes)
+    ? yield* matchesSource(values, format, actualElementType, bytes)
     : bytes.length === text.length && new TextDecoder().decode(bytes) === text;
   if (!valid) throw new Error('Source download does not match the waveform.');
 }
 
 /** Commit the next generation only after both waveform and export have passed validation. */
-export function readDelivery(data: WorkerSuccess, current: Expectation, previous?: Delivery) {
+export function* checkDelivery(data: WorkerSuccess, current: Expectation, previous?: Delivery) {
   const delivery = readGeneration(data, current, previous);
-  validateFile(data.snapshot, delivery, current);
+  yield* validateFile(data.snapshot, delivery, current);
   return { delivery, snapshot: restoreEngineSnapshot(data.snapshot, delivery.generation) };
+}
+
+/** Synchronous adapter for offline checks. The browser schedules the same checks in slices. */
+export function readDelivery(data: WorkerSuccess, current: Expectation, previous?: Delivery) {
+  const checks = checkDelivery(data, current, previous);
+  for (;;) {
+    const step = checks.next();
+    if (step.done) return step.value;
+  }
 }

@@ -222,6 +222,8 @@ function comparePerformance(current, previous) {
   }
   for (const [name, row] of Object.entries(current.exports)) {
     const before = previous.exports[name];
+    if (name !== 'binary')
+      assert.ok(row.initialMs < 50, `${name} blocked the UI for ${row.initialMs} ms on receipt`);
     assert.equal(row.sha256, before.sha256, 'Changed output for ' + name);
     record(name + ' worker', row.worker, before.worker);
     record(name + ' download', row.elapsed, before.elapsed);

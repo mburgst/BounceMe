@@ -68,7 +68,7 @@ function formattedRows(values: ArrayLike<number>, settings: ExportSettings, info
 
 /** Source formats use ASCII literals. Check one bounded row at a time, including
  * delimiters and the final newline, without decoding or copying the whole file. */
-export function matchesSource(
+export function* matchesSource(
   values: Int32Array,
   settings: ExportSettings,
   type: ActualElementType,
@@ -76,6 +76,7 @@ export function matchesSource(
 ) {
   const { parts, separator } = formattedRows(values, settings, typeInfo[type]);
   let offset = 0;
+  let checkpoint = 8192;
   function consume(row: string) {
     if (typeof source === 'string') {
       if (!source.startsWith(row, offset)) return false;
@@ -90,6 +91,10 @@ export function matchesSource(
   for (const row of parts) {
     if (offset && !consume(separator)) return false;
     if (!consume(row)) return false;
+    if (offset >= checkpoint) {
+      checkpoint = offset + 8192;
+      yield;
+    }
   }
   return consume('\n') && offset === source.length;
 }

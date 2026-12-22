@@ -25,6 +25,21 @@ export async function preparePage(page, url) {
     window.workerRequests = 0;
     const realWorker = window.Worker;
     window.Worker = class extends realWorker {
+      get onmessage() {
+        return super.onmessage;
+      }
+      set onmessage(handler) {
+        super.onmessage =
+          handler &&
+          (event => {
+            const sample = event.data?.snapshot && window.samples.at(-1);
+            const start = performance.now();
+            const task = handler.call(this, event);
+            if (sample) sample.initialMs = performance.now() - start;
+            return task;
+          });
+      }
+
       postMessage(...args) {
         window.workerRequests++;
         return super.postMessage(...args);

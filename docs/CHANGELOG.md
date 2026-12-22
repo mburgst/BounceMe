@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.49 — December 22, 2026
+
+- Validate large source downloads in short, cancellable steps so the browser can paint and process edits before validation finishes.
+- Reuse formatted hexadecimal bytes and track the time spent handling large worker replies in Chromium.
+
 ## 2.0.48 — December 22, 2026
 
 - Separate binary, assembly, language, literal, preview and table encoding logic. Use the same preview limits and file sizes in the worker and receiver.

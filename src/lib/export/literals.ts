@@ -2,7 +2,11 @@ import type { Width } from './settings';
 
 export const VALUES_PER_LINE = 16;
 
+// Shared by preview, streaming output and validation. Never retain arbitrary table values.
+const bytes: string[] = [];
 export function hex(value: number, digits: number): string {
+  if (digits === 2 && value >= 0 && value < 256)
+    return (bytes[value] ??= value.toString(16).toUpperCase().padStart(2, '0'));
   return value.toString(16).toUpperCase().padStart(digits, '0');
 }
 

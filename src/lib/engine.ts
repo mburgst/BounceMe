@@ -4,7 +4,7 @@ import { EngineWorkerError, ExportRangeError } from './engine-errors';
 import { generationIdentity } from './generation-identity';
 import type { EngineSnapshot, EngineRequest, EngineResponse } from './engine-task';
 import workerUrl from './worker-url';
-import { readDelivery, type Delivery, type Expectation } from './engine-validation';
+import { checkDelivery, type Delivery, type Expectation } from './engine-validation';
 
 export interface Engine {
   update(
@@ -79,26 +79,50 @@ export function createEngine(
     if (pending) failWorker(aborted(message));
   }
 
+  async function accept(current: NonNullable<typeof pending>, data: Extract<EngineResponse, { ok: true }>) {
+    const checks = checkDelivery(data, current, received);
+    let deadline = performance.now() + 5;
+    for (;;) {
+      const step = checks.next();
+      if (step.done) {
+        received = step.value.delivery;
+        takePending();
+        current.resolve(step.value.snapshot);
+        return;
+      }
+      if (performance.now() >= deadline) {
+        // A task boundary lets the page paint and an edit cancel this delivery.
+        await (globalThis.scheduler?.yield?.() ?? new Promise(resolve => setTimeout(resolve, 0)));
+        if (pending !== current) return;
+        deadline = performance.now() + 5;
+      }
+    }
+  }
+
   function getWorker() {
     if (worker) return worker;
     const created = factory();
-    created.onmessage = ({ data }) => {
-      if (worker !== created || !pending) return;
+    created.onmessage = async ({ data }) => {
+      if (worker !== created || !pending || watchdog === undefined) return;
       if (data && Number.isSafeInteger(data.id) && data.id > 0 && data.id !== pending.id) return;
-      const current = takePending()!;
+      const current = pending;
+      clearTimeout(watchdog);
+      watchdog = undefined;
       try {
         if (!data || data.id !== current.id || typeof data.ok !== 'boolean')
           throw new Error('Invalid worker response.');
         if (!data.ok) {
           // A reported calculation/export rejection leaves the last delivered
           // generation paired with the worker's transfer cache.
-          current.reject(workerFailure(data));
+          const error = workerFailure(data);
+          takePending();
+          current.reject(error);
           return;
         }
-        const next = readDelivery(data, current, received);
-        received = next.delivery;
-        current.resolve(next.snapshot);
+        await accept(current, data);
       } catch (error) {
+        if (pending !== current) return;
+        takePending();
         stopWorker();
         const detail = error instanceof Error ? error.message : String(error);
         current.reject(

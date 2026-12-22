@@ -138,7 +138,8 @@ test('bounded source encoding preserves UTF-8 sizes and malformed-surrogate repl
     return radix === 16 && this.valueOf() === 42 ? 'π·Δ·🎵\ud800!\udc00' : original.call(this, radix);
   });
   const values = new Int32Array(8193).fill(42);
-  const settings = { format: 'csv', numberBase: 'hex', elementType: 'uint8' } as const;
+  // Use 16-bit literals so the formatter mock bypasses the shared byte lookup.
+  const settings = { format: 'csv', numberBase: 'hex', elementType: 'uint16' } as const;
   const expected = exportText(values, settings);
   assert.ok(expected.length > 65536);
   const result = exportData(values, settings);

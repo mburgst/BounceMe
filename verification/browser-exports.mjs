@@ -53,7 +53,8 @@ export async function fullExports(page) {
         assert.ok(bytes.length >= 2 * 999999, format);
       }
       const sha256 = createHash('sha256').update(bytes).digest('hex');
-      const row = (stats[format] ??= { bytes: bytes.length, sha256, worker: [], elapsed: [] });
+      const row = (stats[format] ??= { bytes: bytes.length, sha256, worker: [], elapsed: [], initialMs: [] });
+      row.initialMs.push(result.initialMs);
       assert.equal(row.sha256, sha256, 'Inconsistent ' + format + ' download');
       row.worker.push(result.calculation);
       row.elapsed.push(elapsed);
@@ -63,7 +64,13 @@ export async function fullExports(page) {
   return Object.fromEntries(
     Object.entries(stats).map(([name, row]) => [
       name,
-      { bytes: row.bytes, sha256: row.sha256, worker: median(row.worker), elapsed: median(row.elapsed) },
+      {
+        bytes: row.bytes,
+        sha256: row.sha256,
+        worker: median(row.worker),
+        elapsed: median(row.elapsed),
+        initialMs: median(row.initialMs),
+      },
     ]),
   );
 }

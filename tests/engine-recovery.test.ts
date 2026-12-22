@@ -32,6 +32,27 @@ const settings = { ...defaultSettings(), pointCount: 4 };
 const options = defaultExportSettings();
 const snapshot = new EngineSession().run(settings, options);
 
+test('a newer edit cancels a yielded validation and ignores duplicate replies', async t => {
+  const first = new ControlledWorker();
+  const second = new ControlledWorker();
+  const engine = createEngine(() => (first.terminated ? second : first));
+  const large = { ...settings, pointCount: 50000 };
+  const reply = prepareEngineResponse(1, new EngineSession().run(large, options)).response;
+  const pending = engine.update(large, options);
+  let time = 0;
+  const clock = t.mock.method(performance, 'now', () => (time += 10));
+  first.send(reply);
+  first.send({ ...reply, ok: false, error: 'duplicate' });
+  clock.mock.restore();
+  const next = engine.update(settings, options);
+  await assert.rejects(pending, { name: 'AbortError' });
+  assert.ok(first.terminated);
+  await new Promise(resolve => setTimeout(resolve, 10));
+  second.send(prepareEngineResponse(2, snapshot).response);
+  assert.deepEqual((await next).exported.bytes, snapshot.exported.bytes);
+  engine.destroy();
+});
+
 test('a new or substituted array is validated even when it arrives with a delta-only update', async () => {
   for (const field of ['pattern1Values', 'pattern2Values', 'absoluteValues', 'values'] as const) {
     const worker = new ControlledWorker();

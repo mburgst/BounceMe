@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.49 · December 22, 2026
+
+A controlled worker test supersedes a paused validation and sends a duplicate reply. The existing corruption cases exercise the same validation iterator to completion. The browser audit measures synchronous receipt separately from end-to-end downloads and requires the median initial task to stay below 50 ms for each large source format.
+
 ## Version 2.0.48 · December 22, 2026
 
 ESLint checks every application TypeScript and Svelte file during npm run verify on Node.js 22, 24 and 26. The existing 136 KiB limit includes every JavaScript file before compression. Build and ZIP checks report remaining bytes. Regression tests exercise short, deferred and complete outputs for every dialect, number base and supported width.
