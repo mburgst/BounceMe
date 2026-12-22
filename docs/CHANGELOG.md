@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.62 — December 22, 2026
+
+- Separate waveform data, coordinate mapping and canvas rendering from the Svelte component.
+- Share label formatting across plots while preserving grid lines, gradients, extrema, markers and accessible descriptions.
+
 ## 2.0.61 — December 22, 2026
 
 - Combine window and observer resize bursts into one measurement per plot per animation frame.

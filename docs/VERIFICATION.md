@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.62 · December 22, 2026
+
+Test coordinates without a browser for compact and main plots, the full signed delta span, collapsed bounds, empty data, single points and constant signals. Replay the drawing-command tests with and without forced bitmap resets and compare the application with the fixed visual reference.
+
 ## Version 2.0.61 · December 22, 2026
 
 Simulate twenty overlapping window and observer notifications, unchanged sizes, hidden source replacements and unmounting before paint. Require one final resize and no orphaned callbacks. Exercise eviction and reuse across mounted plots, including views with identical contents.
