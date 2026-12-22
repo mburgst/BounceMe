@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.55 — December 22, 2026
+
+- Keep the editor responsive while checking large waveform ranges, selected channels, delta values and binary files.
+- Allow new edits to cancel these checks before any partially verified data becomes available.
+
 ## 2.0.54 — December 22, 2026
 
 - Copy large source tables directly from UTF-8 export bytes, including previously completed files. Keep the text fallback for browsers without clipboard items.

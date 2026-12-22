@@ -88,7 +88,11 @@ function resolveGeneration(data: WorkerSuccess, identity: Identity, received?: D
   return generation;
 }
 
-function readGeneration(data: WorkerSuccess, current: Expectation, received?: Delivery): Delivery {
+function* readGeneration(
+  data: WorkerSuccess,
+  current: Expectation,
+  received?: Delivery,
+): Generator<void, Delivery> {
   const {
     identity,
     settings: { pointCount },
@@ -114,34 +118,57 @@ function readGeneration(data: WorkerSuccess, current: Expectation, received?: De
     generation.startValue !== generation.values[0]
   )
     throw new Error('The worker returned invalid generation data.');
-  const { min, max, ranges } = validateSamples(generation, current, received);
+  const { min, max, ranges } = yield* validateSamples(generation, current, received);
   return { identity, generation, generationId: data.generationId, min, max, ranges };
 }
 
-function validateSelection(
+// The engine checks its time budget between blocks. Keep the hot loops synchronous.
+const blockSize = 16_384;
+function* scan(count: number, check: (start: number, end: number) => void) {
+  for (let start = 0; start < count; start += blockSize) {
+    check(start, Math.min(start + blockSize, count));
+    if (count >= blockSize) yield;
+  }
+}
+
+function* sampleRange(values: Int32Array) {
+  if (values.length < blockSize) return valueRange(values);
+  let min = Infinity,
+    max = -Infinity;
+  yield* scan(values.length, (start, end) => {
+    const part = valueRange(values.subarray(start, end));
+    min = Math.min(min, part.min);
+    max = Math.max(max, part.max);
+  });
+  return { min, max };
+}
+
+function* validateSelection(
   identity: Identity,
   { pattern1Values: a, pattern2Values: b, absoluteValues }: GenerationResult,
 ) {
   const selected = identity.output === 'mix' ? null : identity.output === 'a' ? a : b;
   if (selected && selected !== absoluteValues) {
-    for (let i = 0; i < absoluteValues.length; i++) {
-      if (selected[i] !== absoluteValues[i]) throw new Error('Inconsistent generation values.');
-    }
+    yield* scan(absoluteValues.length, (start, end) => {
+      for (let i = start; i < end; i++) {
+        if (selected[i] !== absoluteValues[i]) throw new Error('Inconsistent generation values.');
+      }
+    });
   }
 }
 
-function validateSamples(
+function* validateSamples(
   generation: GenerationResult,
   { identity, settings: { minimum, maximum } }: Expectation,
   received?: Delivery,
 ) {
   const { values, absoluteValues, pattern1Values: a, pattern2Values: b } = generation;
-  validateSelection(identity, generation);
+  yield* validateSelection(identity, generation);
   // Only immutable arrays from the immediately preceding delivery can be reused.
   // A new buffer is always scanned even if all of its settings look familiar.
   const ranges: Delivery['ranges'] = new Map();
   for (const samples of new Set([a, b, absoluteValues])) {
-    const range = received?.ranges.get(samples) ?? valueRange(samples);
+    const range = received?.ranges.get(samples) ?? (yield* sampleRange(samples));
     if (range.min < minimum || range.max > maximum) throw new Error('Inconsistent generation values.');
     ranges.set(samples, range);
   }
@@ -154,36 +181,40 @@ function validateSamples(
     return { min: received.min, max: received.max, ranges };
   }
   if (values === absoluteValues && !identity.delta) return { ...ranges.get(absoluteValues)!, ranges };
-  return { ...validateDifferences(values, absoluteValues, identity.delta), ranges };
+  return { ...(yield* validateDifferences(values, absoluteValues, identity.delta)), ranges };
 }
 
-function validateDifferences(values: Int32Array, absolute: Int32Array, delta: boolean) {
+function* validateDifferences(values: Int32Array, absolute: Int32Array, delta: boolean) {
   let min = values[0]!,
     max = min;
-  for (let i = 1; i < values.length; i++) {
-    const v = values[i]!;
-    if (v !== absolute[i]! - (delta ? absolute[i - 1]! : 0)) throw new Error('Inconsistent generation values.');
-    if (v < min) min = v;
-    if (v > max) max = v;
-  }
+  yield* scan(values.length, (start, end) => {
+    for (let i = Math.max(start, 1); i < end; i++) {
+      const v = values[i]!;
+      if (v !== absolute[i]! - (delta ? absolute[i - 1]! : 0)) throw new Error('Inconsistent generation values.');
+      if (v < min) min = v;
+      if (v > max) max = v;
+    }
+  });
   return { min, max };
 }
 
-function validateBinary(bytes: Uint8Array, values: Int32Array, width: number) {
+function* validateBinary(bytes: Uint8Array, values: Int32Array, width: number) {
   const count = values.length;
   if (bytes.length !== count * width) throw new Error('Invalid binary size.');
   const data = new DataView(bytes.buffer);
-  for (let i = 0; i < count; i++) {
-    const n = values[i]!;
-    if (
-      width === 1
-        ? bytes[i] !== (n & 255)
-        : width === 2
-          ? data.getUint16(i * 2, true) !== (n & 65535)
-          : data.getInt32(i * 4, true) !== n
-    )
-      throw new Error('Binary data does not match the waveform.');
-  }
+  yield* scan(count, (start, end) => {
+    for (let i = start; i < end; i++) {
+      const n = values[i]!;
+      if (
+        width === 1
+          ? bytes[i] !== (n & 255)
+          : width === 2
+            ? data.getUint16(i * 2, true) !== (n & 65535)
+            : data.getInt32(i * 4, true) !== n
+      )
+        throw new Error('Binary data does not match the waveform.');
+    }
+  });
 }
 
 function validateMetadata(
@@ -256,7 +287,7 @@ function* validateFile(
   const text = snapshot.previewText;
   validatePreview(snapshot, shown, limited, deferred, meta.isBinary ? binaryBytes : bytes.byteLength);
   if (meta.isBinary) {
-    if (!deferred) validateBinary(bytes, values, width);
+    if (!deferred) yield* validateBinary(bytes, values, width);
     // Complete bytes have already been checked. A deferred preview has no payload.
     const prefix = deferred ? encodeBinary(values, width, shown * width) : bytes;
     if (text !== binaryPreview(prefix, actualElementType, values.length))
@@ -276,7 +307,7 @@ function* validateFile(
 
 /** Commit the next generation only after both waveform and export have passed validation. */
 export function* checkDelivery(data: WorkerSuccess, current: Expectation, previous?: Delivery) {
-  const delivery = readGeneration(data, current, previous);
+  const delivery = yield* readGeneration(data, current, previous);
   yield* validateFile(data.snapshot, delivery, current);
   return { delivery, snapshot: restoreEngineSnapshot(data.snapshot, delivery.generation) };
 }

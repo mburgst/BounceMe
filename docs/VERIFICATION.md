@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.55 · December 22, 2026
+
+The receiver checks its existing 5 ms time budget between blocks of 16,384 samples. Tests cover mutations on both sides of a block boundary, the final partial block, cached waveforms, all three binary widths and cancellation during preview validation.
+
 ## Version 2.0.54 · December 22, 2026
 
 Clipboard mocks verify that the browser receives the write during the original click, consumes only the requested byte range and never reads the lazy text getter on the byte path. A separate test checks the text fallback and unavailable clipboard handling.

@@ -32,11 +32,29 @@ const settings = { ...defaultSettings(), pointCount: 4 };
 const options = defaultExportSettings();
 const snapshot = new EngineSession().run(settings, options);
 
+test('cancel interrupts a large binary preview before accepting the waveform', async t => {
+  const worker = new ControlledWorker();
+  const engine = createEngine(() => worker);
+  const large = { ...settings, pointCount: 50000, mix: true, delta: true };
+  const binary = { ...options, format: 'binary' as const, elementType: 'int32' as const };
+  const pending = engine.update(large, binary, true);
+  const reply = prepareEngineResponse(1, new EngineSession().run(large, binary, true)).response;
+  let time = 0;
+  const clock = t.mock.method(performance, 'now', () => (time += 10));
+  worker.send(reply);
+  clock.mock.restore();
+  engine.cancel();
+  await assert.rejects(pending, { name: 'AbortError' });
+  assert.ok(worker.terminated);
+  engine.destroy();
+});
+
 test('a newer edit cancels a yielded validation and ignores duplicate replies', async t => {
   const first = new ControlledWorker();
   const second = new ControlledWorker();
   const engine = createEngine(() => (first.terminated ? second : first));
-  const large = { ...settings, pointCount: 50000 };
+  // This table yields during source comparison but fits in a single sample block.
+  const large = { ...settings, pointCount: 12000 };
   const reply = prepareEngineResponse(1, new EngineSession().run(large, options)).response;
   const pending = engine.update(large, options);
   let time = 0;
