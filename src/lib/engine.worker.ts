@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
-import { EngineSession, type EngineRequest, type EngineResponse } from './engine-task';
+import { EngineSession } from './engine-task';
+import type { EngineRequest, WorkerFailure } from './engine-protocol';
 import { ExportRangeError } from './engine-errors';
 import { prepareEngineResponse, type GenerationTransferState } from './engine-transport';
 
@@ -17,7 +18,7 @@ scope.onmessage = (event: MessageEvent<EngineRequest>) => {
   } catch (error) {
     // An error reply does not invalidate an earlier successful transfer.
     // Commit a replacement generation only after its own delivery succeeds.
-    const reply: EngineResponse = {
+    const reply: WorkerFailure = {
       id,
       ok: false,
       error: error instanceof Error ? error.message : String(error),

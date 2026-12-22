@@ -99,7 +99,9 @@ The run summary records the verified checksum. A failure marks the run red and l
 | --- | --- |
 | `src/lib/core` | 45 formulas, bounds, parameter validation, generator and PRNG |
 | `src/lib/export` | Target-language syntax, data types and binary output |
-| `src/lib/engine*.ts` | Worker, result cache and bounded previews |
+| `src/lib/engine.ts`, `engine.worker.ts` and `engine-task.ts` | Worker lifecycle, calculation session and bounded previews |
+| `src/lib/engine-protocol.ts` and `engine-transport.ts` | Message definitions, incremental updates and transferable buffers |
+| `src/lib/engine-generation.ts`, `engine-samples.ts` and `engine-validation.ts` | Reconstruct the waveform, check samples and verify the exported file before accepting a reply |
 | `src/lib/browser-io.ts` | Browser downloads and clipboard access |
 | `src/components` | Inputs, pattern editor and waveform plotting |
 | `tests` | Calculation, reference, export, worker and input regression tests |

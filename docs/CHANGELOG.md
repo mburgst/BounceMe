@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.57 — December 22, 2026
+
+- Share the worker message types and ordered waveform fields between sender and receiver.
+- Separate generation reconstruction, sample validation and file verification while retaining the same worker protocol.
+
 ## 2.0.56 — December 22, 2026
 
 - Clear obsolete copy progress after a table change and keep the status of a newer action when an older clipboard request finishes.

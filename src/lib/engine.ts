@@ -2,7 +2,13 @@ import type { GeneratorSettings } from './core';
 import type { ExportSettings } from './export';
 import { EngineWorkerError, ExportRangeError } from './engine-errors';
 import { generationIdentity } from './generation-identity';
-import type { EngineSnapshot, EngineRequest, EngineResponse } from './engine-task';
+import type {
+  EngineSnapshot,
+  EngineRequest,
+  EngineResponse,
+  WorkerSuccess,
+  WorkerFailure,
+} from './engine-protocol';
 import workerUrl from './worker-url';
 import { checkDelivery, type Delivery, type Expectation } from './engine-validation';
 
@@ -31,7 +37,7 @@ function aborted(message: string): Error {
   return error;
 }
 
-function workerFailure(data: Extract<EngineResponse, { ok: false }>) {
+function workerFailure(data: WorkerFailure) {
   if (typeof data.error !== 'string' || !data.error.trim() || (data.kind !== undefined && data.kind !== 'export'))
     throw new Error('Invalid worker error response.');
   return data.kind === 'export' ? new ExportRangeError(data.error) : new Error(data.error);
@@ -79,7 +85,7 @@ export function createEngine(
     if (pending) failWorker(aborted(message));
   }
 
-  async function accept(current: NonNullable<typeof pending>, data: Extract<EngineResponse, { ok: true }>) {
+  async function accept(current: NonNullable<typeof pending>, data: WorkerSuccess) {
     const checks = checkDelivery(data, current, received);
     let deadline = performance.now() + 5;
     for (;;) {

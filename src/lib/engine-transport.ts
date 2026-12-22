@@ -1,6 +1,12 @@
 import type { GenerationResult } from './core';
 import type { ExportResult } from './export';
-import type { EngineResponse, EngineSnapshot, EngineTransportSnapshot, GenerationPatch } from './engine-task';
+import {
+  generationFields,
+  type WorkerSuccess,
+  type EngineSnapshot,
+  type EngineTransportSnapshot,
+  type GenerationPatch,
+} from './engine-protocol';
 
 export interface GenerationTransferState {
   generation: GenerationResult;
@@ -8,7 +14,7 @@ export interface GenerationTransferState {
 }
 
 function reuseBuffer(
-  key: keyof GenerationResult,
+  key: (typeof generationFields)[number],
   patch: GenerationPatch,
   next: GenerationResult,
   previous?: GenerationResult,
@@ -47,7 +53,7 @@ export function prepareEngineResponse(
   snapshot: EngineSnapshot,
   previous?: GenerationTransferState,
 ): {
-  response: Extract<EngineResponse, { ok: true }>;
+  response: WorkerSuccess;
   transfer: ArrayBuffer[];
   state: GenerationTransferState;
 } {
@@ -61,13 +67,12 @@ export function prepareEngineResponse(
     // reuse it on the receiving side, even after an intervening failed export.
     const next = snapshot.generation;
     const changes: Partial<GenerationResult> = { startValue: next.startValue };
-    const fields = ['pattern1Values', 'pattern2Values', 'absoluteValues', 'values'] as const;
     const copies = new Map<Int32Array, Int32Array>();
     // On a partial update an unchanged preview may already contain the new output.
-    if (previous && fields.some(key => next[key] === previous.generation[key])) {
+    if (previous && generationFields.some(key => next[key] === previous.generation[key])) {
       patch = { baseId: previous.generationId, changes };
     }
-    for (const key of fields) {
+    for (const key of generationFields) {
       if (next[key] === previous?.generation[key]) continue;
       if (patch && reuseBuffer(key, patch, next, previous?.generation)) continue;
       let copy = copies.get(next[key]);

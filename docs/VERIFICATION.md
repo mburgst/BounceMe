@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.57 · December 22, 2026
+
+Protocol tests compare the field list with an actual generated table and remove each array in turn. They reject invalid generation IDs and conflicting patch references, then accept the correct patch against the same prior state. The browser audit checks transferred byte counts, complete files and waveform hashes against the preceding release.
+
 ## Version 2.0.56 · December 22, 2026
 
 The export action tests exercise real engine results with in-memory browser APIs. They check exact source, filenames, cleanup, failure messages and successful retry, including out-of-order permission decisions and late worker failures. The tests never access the system clipboard.

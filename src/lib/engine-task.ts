@@ -1,55 +1,17 @@
-import type { GeneratorSettings, GenerationResult } from './core/types';
+import type { GeneratorSettings } from './core/types';
+import type { EngineSnapshot } from './engine-protocol';
 import { GenerationCache } from './generation-cache';
-export { canonicalGenerationSettings, generationSettingsKey } from './generation-identity';
-import { TEXT_PREVIEW_LIMIT, TableEncoder, exportText, type ExportSettings, type ExportResult } from './export';
+import { TEXT_PREVIEW_LIMIT, TableEncoder, exportText, type ExportSettings } from './export';
 
 export { TEXT_PREVIEW_LIMIT };
-
-export interface EngineSnapshot {
-  generation: GenerationResult;
-  /** A preview has no downloadable bytes until a complete export is requested. */
-  deferred: boolean;
-  /** Full binary size even when deferred. A deferred text file has no known size yet. */
-  fileBytes: number;
-  exported: ExportResult;
-  previewText: string;
-  previewLimited: boolean;
-  previewSampleCount: number;
-  computeMs: number;
-  min: number;
-  max: number;
-}
-
-export interface EngineRequest {
-  id: number;
-  settings: GeneratorSettings;
-  exportSettings: ExportSettings;
-  previewOnly?: boolean;
-}
-
-/** Full text is omitted; a null generation reuses the last delivery, optionally with a patch. */
-export type EngineTransportSnapshot = Omit<EngineSnapshot, 'generation' | 'exported'> & {
-  generation: GenerationResult | null;
-  exported: Omit<ExportResult, 'text'>;
-};
-
-export type EngineResponse =
-  | {
-      id: number;
-      ok: true;
-      generationId: number;
-      snapshot: EngineTransportSnapshot;
-      patch?: GenerationPatch;
-    }
-  | { id: number; ok: false; error: string; kind?: 'export' };
-
-export interface GenerationPatch {
-  baseId: number;
-  changes: Partial<GenerationResult>;
-  sharedPreview?: 'pattern1Values' | 'pattern2Values';
-  absoluteFrom?: 'pattern1Values' | 'pattern2Values';
-  valuesFromAbsolute?: true;
-}
+export { canonicalGenerationSettings, generationSettingsKey } from './generation-identity';
+export type {
+  EngineSnapshot,
+  EngineRequest,
+  EngineResponse,
+  EngineTransportSnapshot,
+  GenerationPatch,
+} from './engine-protocol';
 
 /** One calculation is shared by the graph, preview, clipboard and download. */
 export class EngineSession {
