@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.59 — December 22, 2026
+
+- Share exact 128-sample minimum and maximum blocks across large waveform plots and resolutions.
+- Keep bucket endpoints and unaligned edges exact, with direct scans for small tables and narrow buckets.
+
 ## 2.0.58 — December 22, 2026
 
 - Benchmark mixed Int32 delta previews and downloads at normal speed and with fourfold CPU throttling. Report validation time separately from queued UI work.

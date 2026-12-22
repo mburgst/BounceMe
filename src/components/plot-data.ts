@@ -1,3 +1,5 @@
+import { bucketRange, plotIndex } from '../lib/sample-extrema';
+
 interface Bucket {
   first: number;
   last: number;
@@ -22,18 +24,13 @@ export function summarize(source: Int32Array, bucketCount: number, cached?: Plot
   const match = recent.find(row => row.bucketCount === bucketCount);
   if (match) return match;
   const buckets: Bucket[] = [];
+  const blocks = plotIndex(source, bucketCount);
   let minimum = Infinity;
   let maximum = -Infinity;
   for (let bucket = 0; bucket < bucketCount; bucket++) {
     const start = Math.floor((bucket * source.length) / bucketCount);
     const end = Math.floor(((bucket + 1) * source.length) / bucketCount);
-    let min = Infinity;
-    let max = -Infinity;
-    for (let index = start; index < end; index++) {
-      const value = source[index]!;
-      if (value < min) min = value;
-      if (value > max) max = value;
-    }
+    const { min, max } = bucketRange(source, blocks, start, end);
     if (min < minimum) minimum = min;
     if (max > maximum) maximum = max;
     buckets.push({ first: source[start]!, last: source[end - 1]!, min, max });
