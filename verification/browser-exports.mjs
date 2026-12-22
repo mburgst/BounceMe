@@ -31,9 +31,18 @@ export async function fullExports(page) {
     [...formats].sort(),
   );
   const stats = {};
+  const source = formats.filter(name => name !== 'binary');
+  const variants = [...source, ...source.map(name => name + '-hex'), 'binary'];
+  const base = page.locator('#number-base');
   // Cycle through every format before repeating one to evict the small file cache.
   for (let round = 0; round < 3; round++) {
-    for (const format of formats) {
+    for (const variant of variants) {
+      const format = variant.split('-')[0];
+      // Change base on the previous text format, outside the timed interval.
+      if (variant === 'csv-hex' || variant === 'binary') {
+        await base.selectOption(variant === 'binary' ? 'decimal' : 'hex');
+        await ready.waitFor();
+      }
       // Separate consecutive browser downloads even on very fast runners.
       // Leave this pause outside both timing measurements.
       await page.waitForTimeout(250);
@@ -41,7 +50,8 @@ export async function fullExports(page) {
       const start = performance.now();
       await select.selectOption(format);
       await ready.waitFor();
-      const bytes = await download(page, `${format}, round ${round + 1} at ${page.url()}`);
+      if (format !== 'binary') assert.equal(await base.inputValue(), variant.endsWith('-hex') ? 'hex' : 'decimal');
+      const bytes = await download(page, `${variant}, round ${round + 1} at ${page.url()}`);
       const elapsed = performance.now() - start;
       const replies = await page.evaluate(i => window.samples.slice(i), before);
       const result = replies.at(-1);
@@ -53,9 +63,19 @@ export async function fullExports(page) {
         assert.ok(bytes.length >= 2 * 999999, format);
       }
       const sha256 = createHash('sha256').update(bytes).digest('hex');
-      const row = (stats[format] ??= { bytes: bytes.length, sha256, worker: [], elapsed: [], initialMs: [] });
+      const row = (stats[variant] ??= {
+        bytes: bytes.length,
+        sha256,
+        worker: [],
+        elapsed: [],
+        initialMs: [],
+        longestMs: [],
+        slices: [],
+      });
+      row.longestMs.push(result.longestMs);
+      row.slices.push(result.slices);
       row.initialMs.push(result.initialMs);
-      assert.equal(row.sha256, sha256, 'Inconsistent ' + format + ' download');
+      assert.equal(row.sha256, sha256, 'Inconsistent ' + variant + ' download');
       row.worker.push(result.calculation);
       row.elapsed.push(elapsed);
     }
@@ -70,6 +90,8 @@ export async function fullExports(page) {
         worker: median(row.worker),
         elapsed: median(row.elapsed),
         initialMs: median(row.initialMs),
+        longestMs: median(row.longestMs),
+        slices: median(row.slices),
       },
     ]),
   );

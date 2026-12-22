@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.53 · December 22, 2026
+
+The Chromium audit compares three complete downloads per format and base with the previous release, checks SHA-256 equality, and gates the median longest validation task at 50 ms. Five alternating cycles of uncached C hex and cached binary downloads must yield nine cache hits and stay within the existing 8 MiB retained-growth limit per thread after garbage collection. Thirty bursts of 100 rapid inputs check preview contents, invalidation and recovery.
+
 ## Version 2.0.52 · December 22, 2026
 
 The page mounts the interactive workbench before the native details element. The browser audit opens and closes the guide and compares twelve desktop and mobile captures. The size report includes every JavaScript file from the downloaded reference site and the current build, including the worker and shared code.

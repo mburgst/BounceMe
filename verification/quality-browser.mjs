@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { benchmark, preparePage, withSite, scriptBytes } from './measure-browser.mjs';
 import { compareScreens } from './visual-check.mjs';
-import { measureRetained, measureMixerMemory } from './browser-memory.mjs';
+import { measureRetained, measureMixerMemory, measureDownloads } from './browser-memory.mjs';
 import { benchmarkMixer } from './browser-mixer.mjs';
 import { checkRecovery, fullExports, download } from './browser-exports.mjs';
 import { baseline, previousRelease, withReference } from './reference-site.mjs';
@@ -142,7 +142,7 @@ async function stressInputs(page) {
   const expected = (count, length = count) =>
     Array.from({ length }, (_, i) => (i < Math.ceil(count / 2) ? 255 : 0)).join(',') + '\n';
   const bursts = 30;
-  const edits = 20;
+  const edits = 100;
   for (let i = 0; i < bursts; i++) {
     const final = 8201 + 2 * i;
     // Flush Svelte updates between inputs, but keep editing before the debounce expires.
@@ -211,6 +211,17 @@ async function measure(browser, url, current, directory) {
         assert.ok(peak[field] <= limits.mixerPeakBytes, 'Mixer memory peak: ' + field);
         assert.ok(after[field] - before[field] <= limits.retainedBytes, 'Retained mixer memory: ' + field);
       }
+      stats.downloadMemory = await measureDownloads(page);
+      const { samples } = stats.downloadMemory;
+      for (const field of ['worker', 'renderer']) {
+        const growth = samples.at(-1)[field] - samples[0][field];
+        assert.ok(
+          growth <= limits.retainedBytes,
+          `Retained ${field} memory grew by ${growth} bytes across downloads`,
+        );
+      }
+      await page.reload();
+      await ready(page);
       stats.stress = await stressInputs(page);
     }
     assert.deepEqual(errors, []);
@@ -232,6 +243,8 @@ function comparePerformance(current, previous) {
   }
   for (const [name, row] of Object.entries(current.exports)) {
     const before = previous.exports[name];
+    assert.ok(row.longestMs < 50, `${name} median longest validation task was ${row.longestMs} ms`);
+    if (name.endsWith('-hex')) assert.ok(row.slices > 1, `${name} validation did not yield`);
     if (name !== 'binary')
       assert.ok(row.initialMs < 50, `${name} blocked the UI for ${row.initialMs} ms on receipt`);
     assert.equal(row.sha256, before.sha256, 'Changed output for ' + name);

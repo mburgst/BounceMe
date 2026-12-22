@@ -34,6 +34,27 @@ export async function preparePage(page, url) {
     // Keep metadata only, except for a requested one-shot hash of a mixed waveform.
     window.samples = [];
     window.workerRequests = 0;
+    // Measure active work, excluding time spent waiting for the browser to resume.
+    // A reply owns its timer even if another edit cancels it while it is suspended.
+    let active;
+    function finishSlice(timer) {
+      if (active !== timer) return;
+      const { sample, start } = timer;
+      sample.longestMs = Math.max(sample.longestMs, performance.now() - start);
+      sample.slices++;
+      active = undefined;
+    }
+    const suspend = window.scheduler?.yield?.bind(window.scheduler);
+    if (suspend)
+      window.scheduler.yield = () => {
+        const timer = active;
+        if (!timer) return suspend();
+        finishSlice(timer);
+        return suspend().then(() => {
+          timer.start = performance.now();
+          active = timer;
+        });
+      };
     const realWorker = window.Worker;
     window.Worker = class extends realWorker {
       get onmessage() {
@@ -44,9 +65,16 @@ export async function preparePage(page, url) {
           handler &&
           (event => {
             const sample = event.data?.snapshot && window.samples.at(-1);
+            if (!sample) return handler.call(this, event);
+            sample.longestMs = 0;
+            sample.slices = 0;
             const start = performance.now();
+            const timer = { sample, start };
+            active = timer;
             const task = handler.call(this, event);
-            if (sample) sample.initialMs = performance.now() - start;
+            sample.initialMs = performance.now() - start;
+            if (active === timer) finishSlice(timer);
+            else return Promise.resolve(task).finally(() => finishSlice(timer));
             return task;
           });
       }

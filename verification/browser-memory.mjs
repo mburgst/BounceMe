@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { download } from './browser-exports.mjs';
 
 // Use a second DevTools session on the dedicated worker. Its V8 heap is separate from the page.
 async function workerSession(page, cdp) {
@@ -36,6 +38,59 @@ async function memory(send, collect = true) {
   const { usedSize, backingStorageSize } = await send('Runtime.getHeapUsage');
   assert.ok(usedSize > 0 && backingStorageSize >= 0);
   return { usedSize, backingStorageSize, total: usedSize + backingStorageSize };
+}
+
+/** Alternate uncached source files with a small binary file and an immediate cache hit.
+ * Compare post-GC memory at identical points, after a warm-up cycle. */
+export async function measureDownloads(page) {
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    const worker = await workerSession(page, cdp);
+    const ready = page.locator('.live-status', { hasText: 'Ready' });
+    const format = page.locator('#export-format');
+    const requests = () => page.evaluate(() => window.workerRequests);
+    const hashes = new Map();
+    const samples = [];
+    let cacheHits = 0;
+    let fullExports = 0;
+    await format.selectOption('c');
+    await ready.waitFor();
+    await page.locator('#number-base').selectOption('hex');
+    await ready.waitFor();
+    for (let i = 0; i < 5; i++) {
+      for (const name of ['c', 'binary']) {
+        await format.selectOption(name);
+        await ready.waitFor();
+        const before = await requests();
+        const bytes = await download(page, 'memory ' + name);
+        const hash = createHash('sha256').update(bytes).digest('hex');
+        if (!hashes.has(name)) hashes.set(name, hash);
+        assert.equal(hash, hashes.get(name), 'Repeated download changed');
+        if (name === 'c') {
+          assert.ok(bytes.length > 4 * 1024 * 1024);
+          assert.equal(await requests(), before + 1, 'Expected a complete uncached file');
+          fullExports++;
+        } else {
+          assert.equal(bytes.length, 999999);
+          assert.equal(await requests(), before + Number(i === 0), 'Unexpected binary materialization');
+          if (i) cacheHits++;
+          const again = await download(page, 'repeat binary');
+          assert.ok(again.equals(bytes));
+          assert.equal(await requests(), before + Number(i === 0), 'Repeated download triggered worker traffic');
+          cacheHits++;
+        }
+      }
+      // The application revokes each Blob URL after one second.
+      await page.waitForTimeout(1100);
+      samples.push({
+        worker: (await memory(worker)).total,
+        renderer: (await memory(method => cdp.send(method))).total,
+      });
+    }
+    return { fullExports, cacheHits, samples };
+  } finally {
+    await cdp.detach();
+  }
 }
 
 export async function measureRetained(page) {

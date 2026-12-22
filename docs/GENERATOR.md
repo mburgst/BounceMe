@@ -62,6 +62,10 @@ For large decimal CSV and Kick Assembler lists the worker writes the digits dire
 
 Worker replies for long text previews initially contain only the bounded preview. Copy and Download request the complete bytes on demand. Copy decodes the full string only when needed. Small text exports and binary hex previews reuse their existing preview text. Downloads use the export bytes directly.
 
+The browser checks the full source against the calculated values. During long comparisons it yields at row boundaries after about 5 ms so a new edit can cancel obsolete work. For a deferred binary export, it reconstructs the first 256 bytes from the waveform to verify the displayed bytes, offsets and size. Once the full file arrives it checks every byte.
+
+The browser keeps up to two complete exports for the current output within a combined 4 MiB budget for bytes and preview text. A muted channel edit can update that channel's preview and reuse the file. The cache stores no old waveforms or decoded full source. Changes to the effective mix or delta mode invalidate those files. Number base matters only for source files.
+
 If the calculation worker cannot start or stops unexpectedly, use **Retry calculation** to attempt the current settings again. Reset retries with the defaults, even when those defaults were already selected. Ordinary input and export-type errors are resolved by correcting the relevant settings; any matching waveform already shown stays available after an export-type error.
 
 | Format | Output |

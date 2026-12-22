@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.53 — December 22, 2026
+
+- Extend release benchmarks to all nine decimal and hexadecimal source formats plus binary at 999,999 values, including the longest uninterrupted validation step.
+- Check repeated downloads, cache hits and retained memory on the page and worker. Stress the editor with 3,000 rapid inputs.
+
 ## 2.0.52 — December 22, 2026
 
 - Ship the guide, skip link and footer as static HTML. The guide remains available even before JavaScript starts.
