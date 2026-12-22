@@ -131,6 +131,32 @@ test('failed exports can retain only a matching graph while invalid inputs expos
   assert.equal(recovered.exported, repaired.snapshot);
 });
 
+test('file identity follows output and encoding independently from the two preview channels', () => {
+  const options = defaultExportSettings();
+  const input = { ...defaultSettings(), mix: true, gainB: 0 };
+  const initial = createRequest(input, options);
+  input.pattern2.phaseShift = 17;
+  const changed = createRequest(input, options);
+  assert.notEqual(changed.requestKey, initial.requestKey);
+  assert.equal(changed.outputKey, initial.outputKey);
+  for (const edit of [
+    { gainB: 1 },
+    { delta: true },
+    { maximum: 300 },
+    { pointCount: 513 },
+    { pattern1: { ...input.pattern1, phases: 3 } },
+  ]) {
+    assert.notEqual(createRequest({ ...input, ...edit }, options).outputKey, initial.outputKey);
+  }
+  const channel = createRequest({ ...input, mix: false }, options);
+  assert.equal(
+    createRequest({ ...input, mixMode: 'crossfade', crossfade: 0 }, options).outputKey,
+    channel.outputKey,
+  );
+  assert.notEqual(createRequest(input, { ...options, numberBase: 'hex' }).fileKey, initial.fileKey);
+  assert.notEqual(createRequest(input, { ...options, elementType: 'int32' }).fileKey, initial.fileKey);
+});
+
 test('a queued request owns its immutable settings and matches canonical equivalents', () => {
   const input = defaultSettings();
   const options = defaultExportSettings();

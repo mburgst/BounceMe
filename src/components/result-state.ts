@@ -43,12 +43,17 @@ export function selectCurrentResults(
 export function createRequest(input: GeneratorSettings, options: ExportSettings) {
   const identity = describeRequest(input);
   const format = Object.freeze({ ...options });
+  const fileKey = JSON.stringify([
+    format.format,
+    format.elementType,
+    format.format === 'binary' ? null : format.numberBase,
+  ]);
   return Object.freeze({
     ...identity,
     format,
-    requestKey:
-      identity.generationKey +
-      JSON.stringify([format.format, format.elementType, format.format === 'binary' ? null : format.numberBase]),
+    fileKey,
+    outputKey: identity.absoluteKey + identity.delta,
+    requestKey: identity.generationKey + fileKey,
   });
 }
 export type CalculationRequest = ReturnType<typeof createRequest>;

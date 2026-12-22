@@ -5,7 +5,7 @@ import { benchmark, preparePage, withSite } from './measure-browser.mjs';
 import { compareScreens } from './visual-check.mjs';
 import { measureRetained, measureMixerMemory } from './browser-memory.mjs';
 import { benchmarkMixer } from './browser-mixer.mjs';
-import { checkRecovery, fullExports } from './browser-exports.mjs';
+import { checkRecovery, fullExports, download } from './browser-exports.mjs';
 import { baseline, previousRelease, withReference } from './reference-site.mjs';
 
 const limits = {
@@ -95,13 +95,18 @@ async function checkReuse(page) {
   assert.equal(await b.inputValue(), '0');
   await page.getByRole('checkbox', { name: /Delta values/ }).check();
   await ready(page);
+  const original = await download(page, 'muted mixer');
   const prior = await count();
   await phase.fill('45');
   await ready(page);
   assert.equal(await count(), prior + 1);
   const mutedEditBytes = await page.evaluate(() => window.samples.at(-1).transferred);
   assert.equal(mutedEditBytes, tableBytes, 'Only the changed silent channel should cross the worker boundary');
-  return { phaseChanges: 4, equivalentMixerEdits: 8, extraRequests, mutedEditBytes };
+  const repeated = await download(page, 'muted mixer after phase edit');
+  assert.ok(repeated.equals(original), 'A silent channel changed the download');
+  const extraExports = (await count()) - prior - 1;
+  assert.equal(extraExports, 0, 'A preview-only edit triggered a second full export');
+  return { phaseChanges: 4, equivalentMixerEdits: 8, extraRequests, mutedEditBytes, extraExports };
 }
 
 async function checkSharedPreviews(page) {

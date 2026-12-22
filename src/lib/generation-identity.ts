@@ -69,16 +69,26 @@ function patternKeys(settings: GeneratorSettings) {
   return { keyA: JSON.stringify([bounds, pattern1]), keyB: JSON.stringify([bounds, pattern2]) };
 }
 
-function describeGeneration(input: GeneratorSettings) {
+export function generationIdentity(input: GeneratorSettings) {
   const settings = canonicalGenerationSettings(input);
   Object.freeze(settings.pattern1);
   Object.freeze(settings.pattern2);
   Object.freeze(settings);
-  return { settings, generationKey: JSON.stringify(settings), ...patternKeys(settings) };
+  const { keyA, keyB } = patternKeys(settings);
+  const output = settings.mix ? 'mix' : settings.activePattern === 0 ? 'a' : 'b';
+  return {
+    settings,
+    generationKey: JSON.stringify(settings),
+    keyA,
+    keyB,
+    output,
+    absoluteKey: absoluteKey(settings, keyA, keyB),
+    delta: settings.delta,
+  } as const;
 }
 
 export function describeRequest(input: GeneratorSettings) {
-  const identity = describeGeneration(input);
+  const identity = generationIdentity(input);
   // A full-level stop has the same output key as an unmixed channel. Preserve
   // the active crossfader so the worker can retain its two unrounded sources.
   const settings =
@@ -106,19 +116,6 @@ function absoluteKey(settings: GeneratorSettings, keyA: string, keyB: string) {
     mixer.gainA ? keyA : null,
     mixer.gainB ? keyB : null,
   ]);
-}
-
-export function generationIdentity(settings: GeneratorSettings) {
-  const { settings: canonical, generationKey, keyA, keyB } = describeGeneration(settings);
-  const output = canonical.mix ? 'mix' : canonical.activePattern === 0 ? 'a' : 'b';
-  return {
-    generationKey,
-    keyA,
-    keyB,
-    output,
-    absoluteKey: absoluteKey(canonical, keyA, keyB),
-    delta: canonical.delta,
-  } as const;
 }
 
 export type GenerationIdentity = ReturnType<typeof generationIdentity>;

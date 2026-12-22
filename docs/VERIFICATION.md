@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.51 · December 22, 2026
+
+Request tests distinguish the displayed channels from the effective output. History tests require current generation data, reject stale previews and retain the two-entry and 4 MiB limits. A browser test downloads 999,999 values twice across a muted phase edit and checks byte equality, one preview transfer and no second full export.
+
 ## Version 2.0.50 · December 22, 2026
 
 The transfer tests exercise 8-, 16- and 32-bit files at the 256-byte boundary, one element beyond it and up to 999,999 values. They alter the first and last displayed bytes and metadata without changing string length. Browser recovery covers a truncated file and a corrupted deferred preview, followed by a fresh worker and successful download.

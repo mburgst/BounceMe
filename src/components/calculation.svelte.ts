@@ -52,7 +52,9 @@ export function createCalculation(readForm: () => FormValidation, readFormat: ()
   });
 
   function accept(task: CalculationRequest, snapshot: EngineSnapshot) {
-    history.remember(task.requestKey, snapshot);
+    if (snapshot.deferred)
+      snapshot = history.select(task.outputKey, task.fileKey, snapshot.generation) ?? snapshot;
+    else history.remember(task.fileKey, snapshot);
     completed = { generationKey: task.generationKey, requestKey: task.requestKey, request: task, snapshot };
   }
 
@@ -97,7 +99,7 @@ export function createCalculation(readForm: () => FormValidation, readFormat: ()
   $effect(() => {
     const instance = engine;
     // Depend on scalar identities only. Equivalent drafts keep the current result.
-    const key = requestKey;
+    requestKey;
     const generation = generationKey;
     revision;
     const task = untrack(() => request);
@@ -106,7 +108,12 @@ export function createCalculation(readForm: () => FormValidation, readFormat: ()
     const started = ++version;
     actions.invalidate();
     error = null;
-    const cached = history.select(generation, key);
+    // A file can outlive a channel edit, but it must never restore stale previews.
+    const cached = history.select(
+      task?.outputKey ?? '',
+      task?.fileKey ?? '',
+      untrack(() => (completed?.generationKey === generation ? completed.snapshot.generation : undefined)),
+    );
     if (!task) {
       instance?.cancel();
       pending = false;

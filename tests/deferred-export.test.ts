@@ -134,24 +134,32 @@ test('binary previews stop at 256 bytes and downloads preserve all three widths 
   }
 });
 
-test('export history keeps at most two complete formats of one generation within four MiB', () => {
+test('export history keeps at most two complete formats of one output within four MiB', () => {
   const history = new ExportHistory();
   const session = new EngineSession();
   const options = defaultExportSettings();
   const csv = session.run(settings, { ...options, format: 'csv' });
-  history.select('a', 'csv');
+  history.select('a', 'csv', csv.generation);
   history.remember('csv', csv);
+  assert.equal(history.select('a', 'csv'), undefined, 'A cached file alone cannot supply the chart');
+  const fresh = session.run({ ...settings, pattern2: { ...settings.pattern2, phaseShift: 45 } }, options, true);
+  const restored = history.select('a', 'csv', fresh.generation)!;
+  assert.equal(restored.generation, fresh.generation);
+  assert.notDeepEqual(restored.generation.pattern2Values, csv.generation.pattern2Values);
+  assert.deepEqual(restored.generation.values, csv.generation.values);
+  assert.equal(restored.exported.bytes, csv.exported.bytes);
+  restored.exported.text = 'discard';
   history.remember('kick', session.run(settings, options));
-  assert.equal(history.select('a', 'csv')?.exported.text, csv.exported.text);
+  assert.equal(history.select('a', 'csv', csv.generation)?.exported.text, csv.exported.text);
   history.remember('binary', session.run(settings, { ...options, format: 'binary' }));
-  assert.equal(history.select('a', 'kick'), undefined);
-  assert.ok(history.select('a', 'csv'));
+  assert.equal(history.select('a', 'kick', csv.generation), undefined);
+  assert.ok(history.select('a', 'csv', csv.generation));
   history.remember('partial', session.run(settings, options, true));
-  assert.equal(history.select('a', 'partial'), undefined);
+  assert.equal(history.select('a', 'partial', csv.generation), undefined);
   history.remember('oversize', { ...csv, exported: { ...csv.exported, bytes: new Uint8Array(4 * 1024 * 1024) } });
-  assert.equal(history.select('a', 'oversize'), undefined);
-  assert.equal(history.select('b', 'csv'), undefined);
-  assert.equal(history.select('a', 'csv'), undefined);
+  assert.equal(history.select('a', 'oversize', csv.generation), undefined);
+  assert.equal(history.select('b', 'csv', csv.generation), undefined);
+  assert.equal(history.select('a', 'csv', csv.generation), undefined);
 });
 
 test('a type error in the hidden tail prevents a misleading small-integer preview', () => {

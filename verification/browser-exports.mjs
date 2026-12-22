@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 const formats = ['csv', 'kick', 'turbo', 'acme', 'dasm', 'masm', 'c', 'java', 'javascript', 'binary'];
 
-async function download(page, label) {
+export async function download(page, label) {
   const button = page.getByRole('button', { name: 'Download', exact: true });
   const [file] = await Promise.all([page.waitForEvent('download'), button.click()]).catch(async error => {
     const state = await page

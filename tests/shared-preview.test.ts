@@ -77,7 +77,7 @@ test('binary history ignores the text base without losing the selected base or c
     createRequest(settings, { ...hex.format, format: 'csv' }).requestKey,
   );
   const full = new EngineSession().run(settings, format);
-  history.select(first.generationKey, first.requestKey);
-  history.remember(first.requestKey, full);
-  assert.equal(history.select(hex.generationKey, hex.requestKey)?.exported.bytes, full.exported.bytes);
+  history.select(first.outputKey, first.fileKey);
+  history.remember(first.fileKey, full);
+  assert.equal(history.select(hex.outputKey, hex.fileKey, full.generation)?.exported.bytes, full.exported.bytes);
 });

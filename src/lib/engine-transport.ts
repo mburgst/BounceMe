@@ -84,13 +84,20 @@ export function prepareEngineResponse(
   transfer.push(snapshot.exported.bytes.buffer as ArrayBuffer);
   // The transferred bytes already contain the complete text export. Only the
   // bounded preview belongs in the message as a string.
-  const { bytes, fileExtension, mimeType, actualElementType, isBinary } = snapshot.exported;
-  const exported = { bytes, fileExtension, mimeType, actualElementType, isBinary };
   return {
-    response: { id, ok: true, generationId, patch, snapshot: { ...snapshot, generation, exported } },
+    response: { id, ok: true, generationId, patch, snapshot: packSnapshot(snapshot, generation) },
     transfer,
     state: { generation: snapshot.generation, generationId },
   };
+}
+
+/** Neither worker messages nor the file cache should read or retain a lazy source string. */
+export function packSnapshot(
+  snapshot: EngineSnapshot,
+  generation: GenerationResult | null,
+): EngineTransportSnapshot {
+  const { bytes, fileExtension, mimeType, actualElementType, isBinary } = snapshot.exported;
+  return { ...snapshot, generation, exported: { bytes, fileExtension, mimeType, actualElementType, isBinary } };
 }
 
 function restoreExportResult(

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.51 — December 22, 2026
+
+- Keep completed downloads when editing a silent channel changes its preview but leaves the output unchanged.
+- Separate waveform previews from the two-file export cache. Changes to delta mode, bounds, active inputs or file encoding still require a matching export.
+
 ## 2.0.50 — December 22, 2026
 
 - Check the binary hex preview against the waveform, including byte order, offsets, totals and the truncation message.
