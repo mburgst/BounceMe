@@ -2,6 +2,7 @@ import { generationChanges, type GenerationIdentity as Identity } from './genera
 import type { GenerationResult, GeneratorSettings } from './core';
 import type { ExportSettings } from './export';
 import { generationFields, type GenerationPatch, type WorkerSuccess } from './engine-protocol';
+import type { ExtremaBatch } from './sample-extrema';
 import { validateSamples, type CheckedSamples } from './engine-samples';
 
 export interface Delivery extends CheckedSamples {
@@ -80,6 +81,7 @@ function resolveGeneration(data: WorkerSuccess, identity: Identity, received?: D
 export function* readGeneration(
   data: WorkerSuccess,
   current: Expectation,
+  batch: ExtremaBatch,
   received?: Delivery,
 ): Generator<void, Delivery> {
   const {
@@ -109,6 +111,6 @@ export function* readGeneration(
     generation.startValue !== generation.values[0]
   )
     throw new Error('The worker returned invalid generation data.');
-  const { min, max, ranges } = yield* validateSamples(generation, identity, current.settings, received);
+  const { min, max, ranges } = yield* validateSamples(generation, identity, current.settings, batch, received);
   return { identity, generation, generationId: data.generationId, min, max, ranges };
 }

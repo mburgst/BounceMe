@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.60 — December 22, 2026
+
+- Build plot indexes while checking large waveform ranges and deltas in interruptible slices.
+- Commit completed blocks only after validating the waveform and export. Reuse unchanged views without extra worker transfers.
+
 ## 2.0.59 — December 22, 2026
 
 - Share exact 128-sample minimum and maximum blocks across large waveform plots and resolutions.

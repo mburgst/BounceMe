@@ -5,6 +5,7 @@ import { EngineSession } from '../src/lib/engine-task';
 import { prepareEngineResponse } from '../src/lib/engine-transport';
 import { checkDelivery, readDelivery } from '../src/lib/engine-validation';
 import { generationIdentity } from '../src/lib/generation-identity';
+import { indexedBlocks, plotIndex } from '../src/lib/sample-extrema';
 
 const settings = { ...defaultSettings(), pointCount: 32_769, delta: true, mix: true, mixMode: 'add' as const };
 const format = { format: 'binary', numberBase: 'decimal', elementType: 'int32' } as const;
@@ -15,13 +16,47 @@ test('range and delta checks reject corruption across block boundaries, includin
   const checks = checkDelivery(response, expected);
   assert.equal(checks.next().done, false);
   for (const key of ['pattern1Values', 'pattern2Values', 'absoluteValues', 'values'] as const) {
-    for (const i of [16383, 16384, 16385, 32768]) {
+    for (const i of [127, 128, 129, 16383, 16384, 16385, 32768]) {
       const copy = structuredClone(response);
       copy.snapshot.generation![key][i] = 0x7fffffff;
       assert.throws(() => readDelivery(copy, expected), /Inconsistent generation/);
     }
   }
   readDelivery(response, expected);
+});
+
+test('only accepted deliveries expose complete, reusable plot indexes', () => {
+  const session = new EngineSession();
+  const first = prepareEngineResponse(1, session.run(settings, format, true));
+  const { response } = first;
+  const { pattern1Values, pattern2Values, values, absoluteValues } = response.snapshot.generation!;
+  const visible = [pattern1Values, pattern2Values, values];
+  const checks = checkDelivery(response, expected);
+  for (let i = 0; i < 4; i++) assert.equal(checks.next().done, false);
+  for (const view of visible) assert.equal(indexedBlocks(view), undefined);
+  assert.throws(() => checks.throw(new Error('Cancelled')), /Cancelled/);
+  const preview = response.snapshot.previewText;
+  response.snapshot.previewText = '';
+  assert.throws(() => readDelivery(response, expected), /Invalid export preview/);
+  for (const view of visible) assert.equal(indexedBlocks(view), undefined);
+  response.snapshot.previewText = preview;
+  const { delivery } = readDelivery(response, expected);
+  assert.equal(indexedBlocks(absoluteValues), undefined);
+  for (const view of visible) {
+    const blocks = indexedBlocks(view);
+    assert.ok(blocks);
+    assert.equal(blocks, plotIndex(view, 100));
+    assert.equal(blocks.length, 512);
+    for (let i = 0; i < blocks.length; i += 2) {
+      const group = view.subarray(i * 64, i * 64 + 128);
+      assert.equal(blocks[i], Math.min(...group));
+      assert.equal(blocks[i + 1], Math.max(...group));
+    }
+  }
+  const before = visible.map(indexedBlocks);
+  const full = prepareEngineResponse(2, session.run(settings, format), first.state);
+  readDelivery(full.response, { ...expected, previewOnly: false }, delivery);
+  visible.forEach((v, i) => assert.equal(indexedBlocks(v), before[i]));
 });
 
 test('a late selection mismatch in a separate buffer fails even for an in-range sample', () => {

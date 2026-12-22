@@ -5,6 +5,7 @@ import { matchesSource } from './export';
 import { restoreEngineSnapshot } from './engine-transport';
 import type { WorkerSuccess, EngineTransportSnapshot } from './engine-protocol';
 import { readGeneration, type Delivery, type Expectation } from './engine-generation';
+import { ExtremaBatch } from './sample-extrema';
 import { validateBinary } from './engine-samples';
 
 export type { Delivery, Expectation } from './engine-generation';
@@ -99,9 +100,12 @@ function* validateFile(
 
 /** Commit the next generation only after both waveform and export have passed validation. */
 export function* checkDelivery(data: WorkerSuccess, current: Expectation, previous?: Delivery) {
-  const delivery = yield* readGeneration(data, current, previous);
+  const batch = new ExtremaBatch();
+  const delivery = yield* readGeneration(data, current, batch, previous);
   yield* validateFile(data.snapshot, delivery, current);
-  return { delivery, snapshot: restoreEngineSnapshot(data.snapshot, delivery.generation) };
+  const snapshot = restoreEngineSnapshot(data.snapshot, delivery.generation);
+  batch.commit();
+  return { delivery, snapshot };
 }
 
 /** Synchronous adapter for offline checks. The browser schedules the same checks in slices. */

@@ -1,5 +1,6 @@
 import type { GenerationResult, GeneratorSettings } from './core';
 import type { GenerationIdentity as Identity } from './generation-identity';
+import { scanSize as blockSize, type ExtremaBatch, type MeasureRange } from './sample-extrema';
 import { valueRange } from './export/settings';
 
 export interface CheckedSamples {
@@ -11,7 +12,6 @@ export interface CheckedSamples {
 }
 
 // The engine checks its time budget between blocks. Keep the hot loops synchronous.
-const blockSize = 16_384;
 function* scan(count: number, check: (start: number, end: number) => void) {
   for (let start = 0; start < count; start += blockSize) {
     check(start, Math.min(start + blockSize, count));
@@ -19,12 +19,13 @@ function* scan(count: number, check: (start: number, end: number) => void) {
   }
 }
 
-function* sampleRange(values: Int32Array) {
-  if (values.length < blockSize) return valueRange(values);
+function* sampleRange(values: Int32Array, batch?: ExtremaBatch, measure?: MeasureRange) {
+  const range = batch?.scanner(values, measure) ?? measure;
+  if (!range && values.length < blockSize) return valueRange(values);
   let min = Infinity,
     max = -Infinity;
   yield* scan(values.length, (start, end) => {
-    const part = valueRange(values.subarray(start, end));
+    const part = range ? range(start, end) : valueRange(values.subarray(start, end));
     min = Math.min(min, part.min);
     max = Math.max(max, part.max);
   });
@@ -49,6 +50,7 @@ export function* validateSamples(
   generation: GenerationResult,
   identity: Identity,
   { minimum, maximum }: GeneratorSettings,
+  batch: ExtremaBatch,
   received?: CheckedSamples,
 ) {
   const { values, absoluteValues, pattern1Values: a, pattern2Values: b } = generation;
@@ -57,7 +59,9 @@ export function* validateSamples(
   // A new buffer is always scanned even if all of its settings look familiar.
   const ranges: CheckedSamples['ranges'] = new Map();
   for (const samples of new Set([a, b, absoluteValues])) {
-    const range = received?.ranges.get(samples) ?? (yield* sampleRange(samples));
+    // A separate absolute mix used only to validate deltas is never plotted.
+    const plotted = samples === a || samples === b || samples === values;
+    const range = received?.ranges.get(samples) ?? (yield* sampleRange(samples, plotted ? batch : undefined));
     if (range.min < minimum || range.max > maximum) throw new Error('Inconsistent generation values.');
     ranges.set(samples, range);
   }
@@ -70,21 +74,23 @@ export function* validateSamples(
     return { min: received.min, max: received.max, ranges };
   }
   if (values === absoluteValues && !identity.delta) return { ...ranges.get(absoluteValues)!, ranges };
-  return { ...(yield* validateDifferences(values, absoluteValues, identity.delta)), ranges };
+  return { ...(yield* validateDifferences(values, absoluteValues, identity.delta, batch)), ranges };
 }
 
-function* validateDifferences(values: Int32Array, absolute: Int32Array, delta: boolean) {
-  let min = values[0]!,
-    max = min;
-  yield* scan(values.length, (start, end) => {
-    for (let i = Math.max(start, 1); i < end; i++) {
+function validateDifferences(values: Int32Array, absolute: Int32Array, delta: boolean, batch: ExtremaBatch) {
+  return sampleRange(values, batch, (start, end) => {
+    let min = Infinity,
+      max = -Infinity;
+    for (let i = start; i < end; i++) {
       const v = values[i]!;
-      if (v !== absolute[i]! - (delta ? absolute[i - 1]! : 0)) throw new Error('Inconsistent generation values.');
+      // readGeneration has already checked the first value against the anchor.
+      if (i && v !== absolute[i]! - (delta ? absolute[i - 1]! : 0))
+        throw new Error('Inconsistent generation values.');
       if (v < min) min = v;
       if (v > max) max = v;
     }
+    return { min, max };
   });
-  return { min, max };
 }
 
 export function* validateBinary(bytes: Uint8Array, values: Int32Array, width: number) {

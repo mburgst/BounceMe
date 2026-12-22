@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.60 · December 22, 2026
+
+Interrupt validation mid-scan and reject a malformed preview after scanning. Neither may publish partial indexes. Check every indexed block against its original samples, reject corruption on both sides of 128- and 16,384-value boundaries and reuse all three plotted indexes on a full download.
+
 ## Version 2.0.59 · December 22, 2026
 
 Compare every bucket and the global range against a full scan at nine resolutions for eight table sizes up to 999,999 values. Include signed 32-bit spikes, partial blocks, overlapping views and the 62,496-byte index limit at maximum length.

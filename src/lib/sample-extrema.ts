@@ -1,29 +1,67 @@
 const blockSize = 128;
-const minimumLength = 16_384;
+export const scanSize = blockSize * 128;
 // Keys identify immutable views, including their offsets. Never retain old generations.
 const indexes = new WeakMap<Int32Array, Int32Array>();
 
-function buildIndex(samples: Int32Array) {
-  const blocks = new Int32Array(2 * Math.floor(samples.length / blockSize));
-  for (let i = 0, pos = 0; i < blocks.length; i += 2) {
-    const end = pos + blockSize;
-    let min = samples[pos]!,
-      max = min;
-    for (pos++; pos < end; pos++) {
-      const value = samples[pos]!;
-      if (value < min) min = value;
-      if (value > max) max = value;
+export function indexedBlocks(samples: Int32Array) {
+  return indexes.get(samples);
+}
+
+export type MeasureRange = (start: number, end: number) => { min: number; max: number };
+
+/** Scan complete blocks and the final tail in one pass. Each slice starts on a block boundary. */
+function measureBlocks(
+  samples: Int32Array,
+  blocks: Int32Array,
+  start: number,
+  end: number,
+  measure?: MeasureRange,
+) {
+  let min = Infinity,
+    max = -Infinity;
+  for (let pos = start; pos < end; pos += blockSize) {
+    const stop = Math.min(end, pos + blockSize);
+    const part = measure ? measure(pos, stop) : bucketRange(samples, undefined, pos, stop);
+    if (part.min < min) min = part.min;
+    if (part.max > max) max = part.max;
+    if (stop - pos === blockSize) {
+      const i = 2 * (pos / blockSize);
+      blocks[i] = part.min;
+      blocks[i + 1] = part.max;
     }
-    blocks[i] = min;
-    blocks[i + 1] = max;
   }
-  indexes.set(samples, blocks);
-  return blocks;
+  return { min, max };
+}
+
+function allocate(samples: Int32Array) {
+  return new Int32Array(2 * Math.floor(samples.length / blockSize));
+}
+
+/** Unfinished and rejected deliveries never make their blocks visible to a plot. */
+export class ExtremaBatch {
+  private pending = new Map<Int32Array, Int32Array>();
+
+  scanner(samples: Int32Array, measure?: MeasureRange) {
+    if (samples.length < scanSize) return;
+    const blocks = allocate(samples);
+    this.pending.set(samples, blocks);
+    return (start: number, end: number) => measureBlocks(samples, blocks, start, end, measure);
+  }
+
+  commit() {
+    for (const [samples, blocks] of this.pending) indexes.set(samples, blocks);
+  }
 }
 
 export function plotIndex(samples: Int32Array, bucketCount: number) {
-  if (samples.length < minimumLength || samples.length < bucketCount * blockSize) return;
-  return indexes.get(samples) ?? buildIndex(samples);
+  if (samples.length < scanSize || samples.length < bucketCount * blockSize) return;
+  const cached = indexedBlocks(samples);
+  if (cached) return cached;
+  // Direct callers can supply immutable data outside the worker delivery path.
+  const blocks = allocate(samples);
+  measureBlocks(samples, blocks, 0, samples.length);
+  indexes.set(samples, blocks);
+  return blocks;
 }
 
 /** Exact range over [start, end). Only complete, aligned blocks may use the index. */
