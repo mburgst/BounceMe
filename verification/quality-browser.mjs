@@ -82,7 +82,18 @@ async function checkReuse(page) {
       stop + ' return transfer',
     );
   }
-  return { phaseChanges: 4, equivalentMixerEdits: 4, extraRequests };
+  await mode.selectOption('multiply');
+  await ready(page);
+  const a = page.locator('#mix-gainA'),
+    b = page.locator('#mix-gainB');
+  await a.press('Home');
+  await ready(page);
+  await unchanged(() => b.press('ArrowLeft'), 'multiply with zero level A');
+  await unchanged(() => b.press('Home'), 'both levels zero');
+  await unchanged(() => mode.selectOption('crossfade'), 'zero-level mode change');
+  await unchanged(() => page.locator('#mix-crossfade').press('Home'), 'zero-level balance');
+  assert.equal(await b.inputValue(), '0');
+  return { phaseChanges: 4, equivalentMixerEdits: 8, extraRequests };
 }
 
 async function ready(page) {

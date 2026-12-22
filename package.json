@@ -1,6 +1,6 @@
 {
   "name": "bounceme-web",
-  "version": "2.0.40",
+  "version": "2.0.41",
   "private": true,
   "type": "module",
   "description": "BounceMe — Sine and pattern tables, entirely in your browser.",

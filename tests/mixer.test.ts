@@ -31,6 +31,64 @@ const expected: Record<MixerSettings['mixMode'], number[]> = {
 
 const modes = Object.keys(mixModes) as MixerSettings['mixMode'][];
 
+test('zero-amplitude edits share one midpoint result without hiding changes to the previews', () => {
+  const format = defaultExportSettings();
+  for (const [minimum, maximum, midpoint] of [
+    [-53, 44, -4],
+    [10, 25, 18],
+    [-18, 34, 8],
+  ] as const) {
+    for (const delta of [false, true]) {
+      const session = new EngineSession();
+      const base = {
+        ...defaultSettings(),
+        mix: true,
+        minimum,
+        maximum,
+        pointCount: 127,
+        delta,
+        gainA: 0,
+        gainB: 0,
+      };
+      Object.assign(base.pattern1, { patternId: 'BonusFxBluntedPeak', randomize: true, randomPercent: 35 });
+      const start = session.run(base, format);
+      const first = prepareEngineResponse(1, start);
+      const expected = Array.from({ length: base.pointCount }, (_, i) => (delta && i > 0 ? 0 : midpoint));
+      assert.deepEqual([...start.generation.values], expected);
+      for (const change of [
+        ...modes.map(mixMode => ({ mixMode, crossfade: 63.2 })),
+        { mixMode: 'multiply', gainB: 99.1 },
+        { mixMode: 'multiply', gainA: 46 },
+        { mixMode: 'crossfade', gainA: 83, crossfade: 100 },
+        { mixMode: 'crossfade', gainB: 22, crossfade: 0 },
+      ] as const) {
+        const input = { ...base, ...change };
+        const request = createRequest(input, format);
+        assert.equal(request.requestKey, createRequest(base, format).requestKey);
+        const result = session.run(input, format);
+        assert.equal(result.generation, start.generation);
+        assert.deepEqual(generate(input), result.generation);
+        assert.equal(prepareEngineResponse(2, result, first.state).transfer.length, 1);
+      }
+      const resumed = { ...base, mixMode: 'multiply' as const, gainA: 99.5, gainB: 72.4 };
+      const warm = session.run(resumed, format);
+      assert.notEqual(warm.generation, start.generation);
+      assert.deepEqual(warm.generation, generate(resumed));
+      const muted = { ...resumed, gainA: 0 };
+      const changed = { ...muted, pattern2: { ...muted.pattern2, phaseShift: 45 } };
+      for (const item of [
+        muted,
+        changed,
+        { ...changed, gainA: 0.1 },
+        { ...changed, mixMode: 'maximum' as const },
+      ]) {
+        assert.deepEqual(session.run(item, format).generation, generate(item));
+      }
+      assert.throws(() => session.run({ ...muted, gainB: 101 }, format), /percentage/);
+    }
+  }
+});
+
 test('returning from either crossfade stop transfers only the output and preserves exact samples', () => {
   const format = defaultExportSettings();
   for (const delta of [false, true]) {

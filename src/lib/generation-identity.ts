@@ -1,6 +1,6 @@
 import { defaultSettings, type GeneratorSettings, type PatternSettings } from './core/types';
 import { phaseRemainder } from './core/phase';
-import { mixerSettings, selectedInput } from './core/mixer';
+import { isZeroMix, mixerSettings, selectedInput } from './core/mixer';
 
 /** Canonicalize only settings that cannot affect either generated pattern. */
 export function canonicalGenerationSettings(settings: GeneratorSettings): GeneratorSettings {
@@ -29,7 +29,11 @@ export function canonicalGenerationSettings(settings: GeneratorSettings): Genera
   const selected = selectedInput(settings);
   const mixer = mixerSettings(selected === undefined ? settings : undefined);
   // Only the calculation snapshot is normalized. The UI keeps both original levels.
-  if (mixer.mixMode === 'crossfade') {
+  if (isZeroMix(mixer)) {
+    mixer.mixMode = 'average';
+    mixer.gainA = mixer.gainB = 0;
+    mixer.crossfade = 50;
+  } else if (mixer.mixMode === 'crossfade') {
     if (mixer.crossfade === 50) mixer.mixMode = 'average';
     if (mixer.crossfade === 0) mixer.gainB = 0;
     if (mixer.crossfade === 100) mixer.gainA = 0;

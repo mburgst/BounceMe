@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.41 · December 22, 2026
+
+The browser exercises a zero multiplier, both gains at zero and changes to the mode and crossfade position with zero levels. The worker request count must remain unchanged. Unit tests cover signed output ranges, ties to even, independent preview changes, delta anchors and restoring a nonzero mix.
+
 ## Version 2.0.40 · December 22, 2026
 
 The worker validates the complete table before choosing the element type. For a binary file larger than 256 bytes it renders the hex prefix and sends no file buffer contents during preview. Tests cover 8-, 16- and 32-bit files below, at and above the cutoff, little-endian output, and a range violation beyond the visible prefix. The browser comparison checks both preview transfers and the full download.

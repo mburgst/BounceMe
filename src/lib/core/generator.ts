@@ -1,6 +1,6 @@
 import { validateSettings } from './settings';
 import { getPattern } from './patterns';
-import { createMixer, mixerSettings, selectedInput } from './mixer';
+import { createMixer, isZeroMix, mixerSettings, selectedInput } from './mixer';
 import { createPhaseSampler } from './phase';
 import { createExactUnitScale, ExactMix, type ExactRounding } from './exact-scaling';
 import type { GenerationResult, GeneratorSettings, PatternSettings } from './types';
@@ -107,16 +107,24 @@ export function generateTable(
         : pattern2Values
       : new Int32Array(count);
 
-  if (settings.minimum === settings.maximum) {
+  const mixer = mixerSettings(settings);
+  const silent = selected === undefined && isZeroMix(mixer);
+  if (constant || silent) {
     // Valid equal bounds determine every sample independently of the patterns.
-    pattern1Values.fill(settings.minimum);
-    if (!share) {
-      pattern2Values.fill(settings.minimum);
-      absoluteValues.fill(settings.minimum);
+    const midpoint = roundToEven((settings.minimum + settings.maximum) / 2);
+    if (constant) {
+      pattern1Values.fill(midpoint);
+      if (!share) pattern2Values.fill(midpoint);
+    } else {
+      // Only missing previews need sampling. Keep any warm unrounded sources.
+      if (!inputs?.pattern1 && !previewA) fillPreview(pattern1Values, settings.pattern1, settings);
+      if (pattern2Values !== pattern1Values && !inputs?.pattern2 && !previews?.pattern2Values)
+        fillPreview(pattern2Values, settings.pattern2, settings);
     }
+    if (!constant || !share) absoluteValues.fill(midpoint);
     const values = share && !settings.delta ? absoluteValues : new Int32Array(count);
-    if (settings.delta) values[0] = settings.minimum;
-    else if (!share) values.fill(settings.minimum);
+    if (settings.delta) values[0] = midpoint;
+    else if (!share) values.fill(midpoint);
     return { values, absoluteValues, pattern1Values, pattern2Values, startValue: absoluteValues[0]! };
   }
 
@@ -125,7 +133,6 @@ export function generateTable(
     ? first
     : tableSource(settings, 'pattern2', pattern2Values, inputs, !!previews?.pattern2Values);
   if (inputs?.same) inputs.pattern2 = inputs.pattern1;
-  const mixer = mixerSettings(settings);
   const verificationBand = roundingBand(settings);
   const extremum = mixer.mixMode === 'minimum' || mixer.mixMode === 'maximum';
   // A single channel is the linear sum of its scaled amplitude and zero.
@@ -169,12 +176,16 @@ function roundingBand(settings: GeneratorSettings) {
 export function samplePattern(pattern: PatternSettings, settings: GeneratorSettings): Int32Array {
   const values = new Int32Array(settings.pointCount);
   if (settings.minimum === settings.maximum) return values.fill(settings.minimum);
+  fillPreview(values, pattern, settings);
+  return values;
+}
+
+function fillPreview(values: Int32Array, pattern: PatternSettings, settings: GeneratorSettings) {
   const sampler = createPatternSampler(pattern, settings);
   const band = roundingBand(settings);
   for (let i = 0; i < values.length; i++) {
     values[i] = quantize(sampler.sample(i), settings.minimum, settings.maximum, sampler.exact, band);
   }
-  return values;
 }
 
 /** Keep the first absolute sample as the anchor of a signed delta stream. */

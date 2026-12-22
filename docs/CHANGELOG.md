@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.41 — December 22, 2026
+
+- Reuse the midpoint output when either multiplier is zero or both effective mixer levels are zero. Changing an irrelevant level or balance sends no worker request.
+- Keep both channel previews, including seeded noise, and use the latest control values when the mix returns to a nonzero amplitude.
+
 ## 2.0.40 — December 22, 2026
 
 - Generate only the first 256 bytes for a large binary preview. Build and transfer the complete file on download, while showing the exact file size from the start.
