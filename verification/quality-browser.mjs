@@ -45,8 +45,36 @@ async function checkReuse(page) {
     await page.waitForTimeout(170);
     await ready(page);
   }
-  assert.equal(await count(), before, 'Equivalent phase changes caused worker traffic');
-  return { phaseChanges: 4, extraRequests: (await count()) - before };
+  let extraRequests = (await count()) - before;
+  assert.equal(extraRequests, 0, 'Equivalent phase changes caused worker traffic');
+  const mode = page.locator('#mix-mode');
+  await mode.selectOption('average');
+  await ready(page);
+  await page.getByRole('button', { name: 'Reset levels' }).click();
+  await ready(page);
+  async function unchanged(edit, label) {
+    const previous = await count();
+    await edit();
+    await page.waitForTimeout(170);
+    await ready(page);
+    const sent = (await count()) - previous;
+    extraRequests += sent;
+    assert.equal(sent, 0, label);
+  }
+  await unchanged(() => mode.selectOption('crossfade'), '50% Crossfade');
+  await unchanged(() => mode.selectOption('average'), 'Average');
+  await mode.selectOption('crossfade');
+  for (const [stop, slider] of [
+    ['Home', 'gainB'],
+    ['End', 'gainA'],
+  ]) {
+    await page.locator('#mix-crossfade').press(stop);
+    await ready(page);
+    const control = page.locator('#mix-' + slider);
+    await unchanged(() => control.press('ArrowLeft'), stop + ' unused gain');
+    assert.equal(await control.inputValue(), '99.9');
+  }
+  return { phaseChanges: 4, equivalentMixerEdits: 4, extraRequests };
 }
 
 async function ready(page) {

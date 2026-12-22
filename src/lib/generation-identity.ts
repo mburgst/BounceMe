@@ -27,7 +27,12 @@ export function canonicalGenerationSettings(settings: GeneratorSettings): Genera
     };
   };
   const mixer = mixerSettings(settings.mix ? settings : undefined);
-  if (mixer.mixMode !== 'crossfade') mixer.crossfade = 50;
+  // Only the calculation snapshot is normalized. The UI keeps both original levels.
+  if (mixer.mixMode === 'crossfade') {
+    if (mixer.crossfade === 50) mixer.mixMode = 'average';
+    if (mixer.crossfade === 0) mixer.gainB = 0;
+    if (mixer.crossfade === 100) mixer.gainA = 0;
+  } else mixer.crossfade = 50;
   return {
     pointCount,
     minimum,

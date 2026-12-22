@@ -1,5 +1,13 @@
 # Web application verification
 
+## Version 2.0.35 · December 22, 2026
+
+Chromium switches between Average and 50% Crossfade in both directions. It also moves the B level at the A endpoint and the A level at the B endpoint. These four edits must produce zero worker requests. A separate 999,999-sample test checks the transfer list and compares subsequent balance changes with a fresh calculation.
+
+## Version 2.0.34 · December 22, 2026
+
+The browser checks mix two full sines between −100 and 100. A starts at phase 45 with a constant 9% envelope and a 50% level. For Maximum with B at phase 125 the first CSV value must be 4. For Minimum with A inverted and B at phase 35 it must be −4. Both are halfway cases. The unit tests swap the channels and cover adjacent gains and delta mode.
+
 ## Version 2.0.33 · December 22, 2026
 
 The Chromium comparison now exercises all seven mixer modes at 999,999 values. Each mode changes Level A to 51.3%, 33.7% and 80.4% with Level B at 70.7%. Crossfade uses 36.3% B. Each change must transfer only one output array and a bounded CSV preview. The median worker time and time from slider input to observing Ready must each stay within twice the reference median plus 150 ms. After the third edit, the test hashes the entire output array outside the timed interval. All seven hashes must match the preceding release.

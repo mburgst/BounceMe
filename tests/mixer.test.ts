@@ -29,6 +29,38 @@ const expected: Record<MixerSettings['mixMode'], number[]> = {
 
 const modes = Object.keys(mixModes) as MixerSettings['mixMode'][];
 
+test('equivalent mixes reuse a million-value generation and transfer no waveform buffers', () => {
+  const session = new EngineSession();
+  const input = { ...squarePair(), pointCount: 999999, gainA: 72.4, gainB: 55.5, crossfade: 50 };
+  const format = defaultExportSettings();
+  const first = session.run(input, format, true);
+  const fade = { ...input, mixMode: 'crossfade' as const };
+  assert.equal(session.run(fade, format, true).generation, first.generation);
+  for (const [balance, unused] of [
+    [0, 'gainB'],
+    [100, 'gainA'],
+  ] as const) {
+    const active = { ...fade, crossfade: balance };
+    const prev = session.run(active, format, true);
+    const change = { ...active, [unused]: 30.4 };
+    assert.equal(generationSettingsKey(active), generationSettingsKey(change));
+    const next = session.run(change, format, true);
+    const packet = prepareEngineResponse(2, next, prepareEngineResponse(1, prev).state);
+    assert.equal(next.generation, prev.generation);
+    assert.equal(packet.response.snapshot.generation, null);
+    assert.equal(
+      packet.transfer.reduce((total, x) => total + x.byteLength, 0),
+      0,
+    );
+    const moved = { ...change, crossfade: 45 };
+    const result = session.run(moved, format, true);
+    assert.notEqual(result.generation, next.generation);
+    assert.deepEqual(result.generation, generate(moved));
+    assert.throws(() => session.run({ ...change, [unused]: 101 }, format, true), /percentage/);
+    assert.equal(change[unused], 30.4);
+  }
+});
+
 test('only the two raw mixer sources and their exact signs are retained alongside previews', () => {
   const inputs: MixerInputs = {};
   const settings = { ...squarePair(), pointCount: 999999 };

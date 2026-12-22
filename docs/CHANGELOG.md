@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.35 — December 22, 2026
+
+- Reuse the calculated waveform when switching between Average and 50% Crossfade or changing the unused level at a Crossfade endpoint. The controls keep their values.
+- Check that equivalent settings send no new worker requests and no waveform buffers. Verify that moving the balance away from an endpoint uses the updated levels.
+
 ## 2.0.34 — December 22, 2026
 
 - Fix Minimum and Maximum rounding when only one input qualifies for exact scaling. A quieter sine can no longer change rounding of a louder input in Maximum, or conversely in Minimum.
