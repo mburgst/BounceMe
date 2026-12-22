@@ -1,5 +1,16 @@
 import { preview } from 'vite';
-import { resolve } from 'node:path';
+import { resolve, join } from 'node:path';
+import { readdir, stat } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+
+/** Include workers, shared chunks and any scripts that a particular page state did not load. */
+export async function scriptBytes(directory) {
+  const names = (await readdir(directory, { recursive: true })).filter(name => name.endsWith('.js'));
+  const sizes = await Promise.all(names.map(name => stat(join(directory, name))));
+  const bytes = sizes.reduce((total, file) => total + file.size, 0);
+  assert.ok(bytes > 0, 'Missing JavaScript');
+  return bytes;
+}
 
 export async function withSite(directory, check) {
   const outDir = resolve(directory);
@@ -12,7 +23,7 @@ export async function withSite(directory, check) {
   });
 
   try {
-    return await check('http://127.0.0.1:' + server.httpServer.address().port + '/BounceMe/');
+    return await check('http://127.0.0.1:' + server.httpServer.address().port + '/BounceMe/', outDir);
   } finally {
     await server.close();
   }

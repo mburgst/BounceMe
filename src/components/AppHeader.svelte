@@ -5,14 +5,12 @@
     working,
     canRetry,
     reset,
-    guideOpen = $bindable(),
   }: {
     version: string;
     errorMessage: string;
     working: boolean;
     canRetry: boolean;
     reset: () => void;
-    guideOpen: boolean;
   } = $props();
   const statusLabel = $derived(
     errorMessage ? (canRetry ? 'Calculation failed' : 'Check inputs') : working ? 'Calculating …' : 'Ready',
@@ -67,7 +65,7 @@
     <a
       class="help-button"
       href="#guide"
-      onclick={() => (guideOpen = true)}
+      onclick={() => document.getElementById('guide')?.setAttribute('open', '')}
       aria-label="Calculation and export guide"
     >
       ?

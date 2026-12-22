@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.52 — December 22, 2026
+
+- Ship the guide, skip link and footer as static HTML. The guide remains available even before JavaScript starts.
+- Compare the uncompressed JavaScript size of the whole build with the previous release in the GitHub Actions summary and browser report. Keep the 136 KiB limit.
+
 ## 2.0.51 — December 22, 2026
 
 - Keep completed downloads when editing a silent channel changes its preview but leaves the output unchanged.

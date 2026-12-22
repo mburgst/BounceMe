@@ -66,6 +66,13 @@ jobs:
       - name: Check visual output, full exports, performance, memory and rapid edits
         if: matrix.node == 24
         run: bash .github/scripts/run-browser-tests.sh verification/quality-browser.mjs
+      - name: Compare uncompressed JavaScript with the preceding release
+        if: matrix.node == 24
+        run: |
+          node --input-type=commonjs <<'NODE' >> "$GITHUB_STEP_SUMMARY"
+          const {scripts,reference}=require('./coverage/browser.json');
+          console.log(`JavaScript compared with v${reference.version} changed from ${scripts.previous} to ${scripts.current} bytes (${scripts.change > 0 ? '+' : ''}${scripts.change} bytes).`);
+          NODE
       - name: Save coverage, screenshots and browser measurements
         if: always() && matrix.node == 24 && !cancelled()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

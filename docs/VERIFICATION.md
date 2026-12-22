@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.52 · December 22, 2026
+
+The page mounts the interactive workbench before the native details element. The browser audit opens and closes the guide and compares twelve desktop and mobile captures. The size report includes every JavaScript file from the downloaded reference site and the current build, including the worker and shared code.
+
 ## Version 2.0.51 · December 22, 2026
 
 Request tests distinguish the displayed channels from the effective output. History tests require current generation data, reject stale previews and retain the two-entry and 4 MiB limits. A browser test downloads 999,999 values twice across a muted phase edit and checks byte equality, one preview transfer and no second full export.

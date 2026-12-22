@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
-import { benchmark, preparePage, withSite } from './measure-browser.mjs';
+import { benchmark, preparePage, withSite, scriptBytes } from './measure-browser.mjs';
 import { compareScreens } from './visual-check.mjs';
 import { measureRetained, measureMixerMemory } from './browser-memory.mjs';
 import { benchmarkMixer } from './browser-mixer.mjs';
@@ -173,18 +173,23 @@ async function stressInputs(page) {
   return { bursts, edits: bursts * edits, downloadedValues: 8401 };
 }
 
-async function measure(browser, url, current) {
+async function measure(browser, url, current, directory) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   try {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await preparePage(page, url);
     const stats = {
+      scriptBytes: await scriptBytes(directory),
       timings: await benchmark(page),
       exports: await fullExports(page),
       mixer: await benchmarkMixer(page),
     };
     if (current) {
+      await page.locator('.help-button').click();
+      assert.equal(await page.locator('#guide h3:visible').count(), 4);
+      await page.locator('#guide summary').click();
+      assert.equal(await page.locator('#guide h3:visible').count(), 0);
       checkTimings(stats.timings);
       stats.reuse = await checkReuse(page);
       stats.sharedPreviews = await checkSharedPreviews(page);
@@ -249,20 +254,25 @@ await mkdir('coverage', { recursive: true });
 const browser = await chromium.launch({ channel: process.env.BOUNCEME_BROWSER_CHANNEL, args: ['--disable-gpu'] });
 const report = { browser: browser.version(), version, limits, baseline, reference };
 try {
-  await withSite('dist', async url => {
+  await withSite('dist', async (url, directory) => {
     await withReference(
       baseline,
-      async site => {
+      async (site, folder) => {
         report.matchedScreens = await compareScreens(browser, url, site);
         if (reference.version === baseline.version) {
           assert.equal(reference.digest, baseline.digest);
-          report.previous = await measure(browser, site, false);
+          report.previous = await measure(browser, site, false, folder);
         }
       },
       process.argv[2],
     );
-    report.previous ??= await withReference(reference, site => measure(browser, site, false));
-    Object.assign(report, await measure(browser, url, true));
+    report.previous ??= await withReference(reference, (site, folder) => measure(browser, site, false, folder));
+    Object.assign(report, await measure(browser, url, true, directory));
+    report.scripts = {
+      current: report.scriptBytes,
+      previous: report.previous.scriptBytes,
+      change: report.scriptBytes - report.previous.scriptBytes,
+    };
     report.comparison = comparePerformance(report, report.previous);
     report.recovery = await checkRecovery(browser, url);
   });
