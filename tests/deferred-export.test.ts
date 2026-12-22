@@ -56,7 +56,7 @@ test('large on-demand exports validate the whole output and preview each format 
     const options = { ...defaultExportSettings(), format };
     const preview = session.run(settings, options, true);
     const complete = session.run(settings, options);
-    assert.equal(preview.deferred, format !== 'binary');
+    assert.equal(preview.deferred, true);
     assert.equal(preview.previewText, complete.previewText);
     assert.equal(preview.exported.actualElementType, complete.exported.actualElementType);
     assert.equal(preview.min, complete.min);
@@ -66,19 +66,48 @@ test('large on-demand exports validate the whole output and preview each format 
     const { snapshot } = structuredClone(prepared.response, { transfer: prepared.transfer });
     assert.ok(snapshot.generation);
     const result = restoreEngineSnapshot(snapshot, snapshot.generation);
-    if (format === 'binary') assert.deepEqual(result.exported.bytes, complete.exported.bytes);
-    else {
-      assert.equal(result.exported.bytes.length, 0);
-      assert.equal(result.exported.text, complete.previewText);
-      assert.ok(complete.exported.bytes.length > 0);
-    }
+    assert.equal(result.exported.bytes.length, 0);
+    assert.equal(result.exported.text, complete.previewText);
+    assert.equal(result.fileBytes, format === 'binary' ? complete.exported.bytes.length : 0);
+    assert.ok(complete.exported.bytes.length > 0);
   }
   const ramp = {
     ...settings,
     maximum: 8193,
     pattern1: { ...settings.pattern1, phases: 0, startPercent: 0, endPercent: 100 },
   };
-  assert.throws(() => session.run(ramp, { ...defaultExportSettings(), elementType: 'int8' }, true), /outside/);
+  for (const format of ['csv', 'binary'] as const)
+    assert.throws(
+      () => session.run(ramp, { ...defaultExportSettings(), format, elementType: 'int8' }, true),
+      /outside/,
+    );
+});
+
+test('binary previews stop at 256 bytes and downloads preserve all three widths and delta samples', () => {
+  const session = new EngineSession();
+  for (const [elementType, width] of [
+    ['int8', 1],
+    ['int16', 2],
+    ['int32', 4],
+  ] as const) {
+    const format = { ...defaultExportSettings(), format: 'binary' as const, elementType };
+    for (const pointCount of [256 / width - 1, 256 / width, 256 / width + 1, 999999]) {
+      const input = { ...settings, pointCount, minimum: -61, maximum: 60, delta: true };
+      const preview = session.run(input, format, true);
+      const deferred = pointCount * width > 256;
+      assert.equal(preview.deferred, deferred);
+      assert.equal(preview.fileBytes, pointCount * width);
+      assert.equal(preview.exported.bytes.byteLength, deferred ? 0 : pointCount * width);
+      assert.equal(preview.previewSampleCount, Math.min(pointCount, 256 / width));
+      const full = session.run(input, format);
+      assert.equal(preview.generation, full.generation);
+      assert.equal(preview.previewText, full.previewText);
+      assert.deepEqual(full.exported.bytes, exportData(full.generation.values, format).bytes);
+      const packet = prepareEngineResponse(2, full, prepareEngineResponse(1, preview).state);
+      assert.equal(packet.transfer.length, 1);
+      assert.equal(packet.transfer[0]!.byteLength, pointCount * width);
+    }
+  }
 });
 
 test('export history keeps at most two complete formats of one generation within four MiB', () => {

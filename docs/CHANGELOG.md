@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.40 — December 22, 2026
+
+- Generate only the first 256 bytes for a large binary preview. Build and transfer the complete file on download, while showing the exact file size from the start.
+- Keep full range validation for every sample and verify all binary widths at the preview boundary and at 999,999 values.
+
 ## 2.0.39 — December 22, 2026
 
 - Retain matching mixer sources while moving through either full-level crossfade stop and reuse existing previews when starting a mix.

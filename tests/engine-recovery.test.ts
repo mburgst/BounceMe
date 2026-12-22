@@ -166,7 +166,7 @@ test('the real worker accepts every supported format, full and deferred, with al
       const pending = engine.update(request, { ...options, format }, previewOnly);
       deliver();
       const result = await pending;
-      assert.equal(result.deferred, format !== 'binary' && previewOnly);
+      assert.equal(result.deferred, previewOnly);
     }
   for (const elementType of ['int8', 'int16', 'int32'] as const) {
     const pending = engine.update(request, { ...options, format: 'binary', elementType });

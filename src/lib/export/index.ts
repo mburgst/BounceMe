@@ -282,9 +282,14 @@ export class TableEncoder {
       range: { min, max },
     } = validateExport(values, settings, known);
     this.last = { source: values, min, max };
-    const deferred = settings.format !== 'binary' && previewLimit !== undefined && values.length > previewLimit;
+    const binary = settings.format === 'binary';
+    const deferred =
+      previewLimit !== undefined &&
+      (binary
+        ? values.length * typeInfo[actualElementType].width > BINARY_PREVIEW_BYTES
+        : values.length > previewLimit);
     // The full range selects the type and validates even undisplayed values.
-    const source = deferred ? values.subarray(0, previewLimit) : values;
+    const source = deferred && !binary ? values.subarray(0, previewLimit) : values;
     return { min, max, deferred, exported: encodeExport(source, settings, actualElementType, deferred, true) };
   }
 }
@@ -299,10 +304,10 @@ function encodeExport(
   const info = typeInfo[actualElementType];
   const metadata = { ...exportMetadata(settings.format), actualElementType };
   if (settings.format === 'binary') {
-    const bytes = encodeBinary(values, info.width);
+    const bytes = encodeBinary(values, info.width, previewOnly ? BINARY_PREVIEW_BYTES : undefined);
     return {
       text: binaryPreview(bytes, actualElementType, values.length),
-      bytes,
+      bytes: previewOnly ? new Uint8Array(0) : bytes,
       ...metadata,
     };
   }

@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.40 · December 22, 2026
+
+The worker validates the complete table before choosing the element type. For a binary file larger than 256 bytes it renders the hex prefix and sends no file buffer contents during preview. Tests cover 8-, 16- and 32-bit files below, at and above the cutoff, little-endian output, and a range violation beyond the visible prefix. The browser comparison checks both preview transfers and the full download.
+
 ## Version 2.0.39 · December 22, 2026
 
 After moving away from either full-level crossfade stop, Chromium must receive a single 3,999,996-byte waveform for 999,999 samples with delta off. Warm sources keep their unrounded values, while a cold mix can reuse existing chart arrays. A change to either input invalidates that source independently.

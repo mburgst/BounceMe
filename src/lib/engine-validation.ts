@@ -154,7 +154,7 @@ function validateFile(
   const count = values.length;
   const shown = Math.min(count, meta.isBinary ? BINARY_PREVIEW_BYTES / width : TEXT_PREVIEW_LIMIT);
   const limited = shown < count;
-  const deferred = !meta.isBinary && previewOnly && limited;
+  const deferred = previewOnly && limited;
   const text = snapshot.previewText;
   if (
     snapshot.deferred !== deferred ||
@@ -169,7 +169,7 @@ function validateFile(
   if (
     !(bytes instanceof Uint8Array) ||
     !(bytes.buffer instanceof ArrayBuffer) ||
-    bytes.byteLength !== snapshot.fileBytes ||
+    snapshot.fileBytes !== (meta.isBinary ? count * width : bytes.byteLength) ||
     bytes.byteLength !== bytes.buffer.byteLength ||
     deferred !== (bytes.length === 0)
   )

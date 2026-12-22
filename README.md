@@ -13,7 +13,7 @@ Build sine and pattern tables for demos, games and retro hardware. Choose from 4
 1. Set **Number of values** to 256 and the range to 0–255.
 2. Select **Full sine** in Pattern A. Change **Cycles** to repeat the wave or **Phase shift** to move its starting point. A full cycle spans 180 phase units.
 3. Choose a format, number base and element type. **Automatic** picks a type that fits the entire table.
-4. Use **Copy** for source text or **Download** for a complete file. For tables above 8,192 values, the preview shows the beginning of the table. The full text and its file size are calculated on demand.
+4. Use **Copy** for source text or **Download** for a complete file. Above 8,192 values, full text and its file size are calculated on demand. Binary previews show up to 256 bytes and the exact download size. Larger binary files are encoded on download.
 
 The ten formats cover Kick Assembler, Turbo Assembler, ACME, DASM, TASM/MASM, C/C++, Java, JavaScript, CSV and little-endian binary. The [reference](docs/GENERATOR.md) explains signed values, rounding and delta reconstruction.
 

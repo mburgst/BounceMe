@@ -11,7 +11,7 @@
   const copy = () => calculation.copy();
   const integerFormat = new Intl.NumberFormat('en-US');
   const shortFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
-  const exportSize = $derived(exportResult?.exported.bytes.length ?? 0);
+  const exportSize = $derived(exportResult?.fileBytes ?? 0);
   const exportCount = $derived(exportResult?.generation.values.length ?? 0);
   const actualTypeLabel = $derived(
     exportResult?.exported.actualElementType.replace('uint', 'UInt').replace(/^int/, 'Int') ?? '—',
@@ -102,7 +102,9 @@
       <span>
         <span class="code-dot"></span>{exportSettings.format === 'binary' ? 'HEX PREVIEW' : 'SOURCE CODE'}
       </span><span>
-        {actualTypeLabel}{exportResult ? ` · ${exportResult.deferred ? 'On demand' : bytesLabel(exportSize)}` : ''}
+        {actualTypeLabel}{exportResult
+          ? ` · ${exportResult.deferred && !exportResult.exported.isBinary ? 'On demand' : bytesLabel(exportSize)}`
+          : ''}
       </span>
     </div>
     <textarea

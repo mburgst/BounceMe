@@ -28,7 +28,7 @@ function checkTimings(stats) {
     const limit = small ? limits.smallMedianMs : limits.largeMedianMs;
     assert.ok(row.toReady <= limit, `${name} median ${row.toReady} ms exceeds ${limit} ms`);
     assert.equal(row.arraysBytes, small ? 256 * 4 : name.endsWith('switch') ? 0 : tableBytes, name);
-    if (!small && !name.startsWith('binary')) {
+    if (!small) {
       assert.ok(row.deferred, name);
       assert.equal(row.fileBytes, 0, name);
     }

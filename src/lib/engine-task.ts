@@ -1,5 +1,6 @@
 import type { GeneratorSettings, GenerationResult } from './core/types';
 import { GenerationCache } from './generation-cache';
+import { typeInfo } from './export/settings';
 export { canonicalGenerationSettings, generationSettingsKey } from './generation-identity';
 import {
   TEXT_PREVIEW_LIMIT,
@@ -16,6 +17,7 @@ export interface EngineSnapshot {
   generation: GenerationResult;
   /** A preview has no downloadable bytes until a complete export is requested. */
   deferred: boolean;
+  /** Full binary size even when deferred. A deferred text file has no known size yet. */
   fileBytes: number;
   exported: ExportResult;
   previewText: string;
@@ -72,9 +74,8 @@ export class EngineSession {
       previewOnly ? TEXT_PREVIEW_LIMIT : undefined,
     );
     const count = generation.values.length;
-    const limit = exported.isBinary
-      ? Math.floor(BINARY_PREVIEW_BYTES / (exported.bytes.length / count))
-      : TEXT_PREVIEW_LIMIT;
+    const width = typeInfo[exported.actualElementType].width;
+    const limit = exported.isBinary ? BINARY_PREVIEW_BYTES / width : TEXT_PREVIEW_LIMIT;
     const previewSampleCount = Math.min(count, limit);
     const previewLimited = count > limit;
     let previewText: string;
@@ -94,7 +95,7 @@ export class EngineSession {
       generation,
       exported,
       deferred,
-      fileBytes: exported.bytes.length,
+      fileBytes: exported.isBinary ? count * width : exported.bytes.length,
       previewText,
       previewLimited,
       previewSampleCount,
