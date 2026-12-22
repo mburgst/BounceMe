@@ -1,3 +1,5 @@
+import type { GeneratorSettings } from './types';
+
 export const mixModes = {
   average: 'Average',
   crossfade: 'Crossfade',
@@ -27,6 +29,15 @@ export function mixerSettings({
 
 function usesAverage({ mixMode, crossfade }: MixerSettings) {
   return mixMode === 'average' || (mixMode === 'crossfade' && crossfade === 50);
+}
+
+/** At a full-level stop the selected preview is the absolute result. */
+export function selectedInput(s: GeneratorSettings) {
+  if (!s.mix) return s.activePattern;
+  if (s.mixMode === 'crossfade') {
+    if (s.crossfade === 0 && (s.gainA ?? 100) === 100) return 0;
+    if (s.crossfade === 100 && (s.gainB ?? 100) === 100) return 1;
+  }
 }
 
 /** Work in signed amplitudes around the output midpoint. Apply gain before combining.

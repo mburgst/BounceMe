@@ -1,6 +1,6 @@
 import { validateSettings } from './settings';
 import { getPattern } from './patterns';
-import { createMixer, mixerSettings } from './mixer';
+import { createMixer, mixerSettings, selectedInput } from './mixer';
 import { createPhaseSampler } from './phase';
 import { createExactUnitScale, ExactMix, type ExactRounding } from './exact-scaling';
 import type { GenerationResult, GeneratorSettings, PatternSettings } from './types';
@@ -25,11 +25,12 @@ export function generate(settings: GeneratorSettings): GenerationResult {
 
 interface MixerSource {
   raw: Float64Array;
-  signs?: Int8Array;
+  signs?: Uint8Array;
   preview: Int32Array;
 }
 
 export interface MixerInputs {
+  same?: boolean;
   pattern1?: MixerSource;
   pattern2?: MixerSource;
 }
@@ -49,7 +50,7 @@ function tableSource(
       exact,
       sample(index: number) {
         if (exact) {
-          const sign = cached.signs![index]!;
+          const sign = ((cached.signs![index >> 2]! >> ((index & 3) * 2)) & 3) - 1;
           exact.index = index;
           exact.sign = sign === 2 ? undefined : (sign as -1 | 0 | 1);
         }
@@ -62,7 +63,7 @@ function tableSource(
     inputs &&
     (inputs[key] = {
       raw: new Float64Array(preview.length),
-      signs: exact ? new Int8Array(preview.length) : undefined,
+      signs: exact ? new Uint8Array(Math.ceil(preview.length / 4)) : undefined,
       preview,
     });
   return {
@@ -72,7 +73,8 @@ function tableSource(
       preview[index] = quantize(value, settings.minimum, settings.maximum, exact, band);
       if (saved) {
         saved.raw[index] = value;
-        if (saved.signs) saved.signs[index] = exact!.sign ?? 2;
+        // Each position is written once. Codes 0..2 mean -1, 0, +1 and 3 means unavailable.
+        if (saved.signs) saved.signs[index >> 2]! |= ((exact!.sign ?? 2) + 1) << ((index & 3) * 2);
       }
       return value;
     },
@@ -86,12 +88,15 @@ export function generateTable(
   inputs?: MixerInputs,
 ): GenerationResult {
   const count = settings.pointCount;
+  const selected = selectedInput(settings);
+  if (inputs?.same) inputs.pattern1 ??= inputs.pattern2;
   const pattern1Values = inputs?.pattern1?.preview ?? new Int32Array(count);
   const constant = settings.minimum === settings.maximum;
-  const pattern2Values = share && constant ? pattern1Values : (inputs?.pattern2?.preview ?? new Int32Array(count));
+  const pattern2Values =
+    share && (constant || inputs?.same) ? pattern1Values : (inputs?.pattern2?.preview ?? new Int32Array(count));
   const absoluteValues =
-    share && (!settings.mix || constant)
-      ? settings.activePattern === 0
+    share && (selected !== undefined || constant)
+      ? selected === 0
         ? pattern1Values
         : pattern2Values
       : new Int32Array(count);
@@ -110,7 +115,8 @@ export function generateTable(
   }
 
   const first = tableSource(settings, 'pattern1', pattern1Values, inputs);
-  const second = tableSource(settings, 'pattern2', pattern2Values, inputs);
+  const second = inputs?.same ? first : tableSource(settings, 'pattern2', pattern2Values, inputs);
+  if (inputs?.same) inputs.pattern2 = inputs.pattern1;
   const mixer = mixerSettings(settings);
   const verificationBand = roundingBand(settings);
   const extremum = mixer.mixMode === 'minimum' || mixer.mixMode === 'maximum';
@@ -120,26 +126,23 @@ export function generateTable(
     gain === 100
       ? source.exact
       : new ExactMix(source.exact, undefined, { ...mixer, mixMode: 'add', gainA: gain, gainB: 0 }, settings);
-  const levels = settings.mix && extremum ? [level(first, mixer.gainA), level(second, mixer.gainB)] : undefined;
-  const mix = settings.mix
-    ? createMixer(mixer, settings.minimum, settings.maximum, (value, channel) =>
-        quantize(value, settings.minimum, settings.maximum, levels![channel], verificationBand),
-      )
-    : undefined;
+  const levels =
+    selected === undefined && extremum ? [level(first, mixer.gainA), level(second, mixer.gainB)] : undefined;
+  const mix =
+    selected === undefined
+      ? createMixer(mixer, settings.minimum, settings.maximum, (value, channel) =>
+          quantize(value, settings.minimum, settings.maximum, levels![channel], verificationBand),
+        )
+      : undefined;
   const mixed = mix && !extremum ? new ExactMix(first.exact, second.exact, mixer, settings) : undefined;
-  // At the crossfade stops use the same exact rounding as the selected input.
-  const useA = mixer.mixMode === 'crossfade' && mixer.crossfade === 0 && mixer.gainA === 100;
-  const useB = mixer.mixMode === 'crossfade' && mixer.crossfade === 100 && mixer.gainB === 100;
   for (let i = 0; i < count; i++) {
     const a = first.sample(i);
-    const b = second.sample(i);
+    const b = second === first ? a : second.sample(i);
 
     // Arithmetic uses unrounded samples. Monotonic rounding commutes with min/max.
     if (!mix) {
-      if (!share) absoluteValues[i] = settings.activePattern === 0 ? pattern1Values[i]! : pattern2Values[i]!;
-    } else if (useA) absoluteValues[i] = pattern1Values[i]!;
-    else if (useB) absoluteValues[i] = pattern2Values[i]!;
-    else if (extremum) absoluteValues[i] = mix(a, b);
+      if (!share) absoluteValues[i] = selected === 0 ? pattern1Values[i]! : pattern2Values[i]!;
+    } else if (extremum) absoluteValues[i] = mix(a, b);
     else absoluteValues[i] = quantize(mix(a, b), settings.minimum, settings.maximum, mixed, verificationBand);
   }
 

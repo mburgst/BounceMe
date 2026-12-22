@@ -5,6 +5,8 @@ import { mixModes, mixerSettings, type MixerSettings } from '../src/lib/core/mix
 import { generateTable, type MixerInputs } from '../src/lib/core/generator';
 import { EngineSession, generationSettingsKey } from '../src/lib/engine-task';
 import { prepareEngineResponse } from '../src/lib/engine-transport';
+import { readDelivery, type Delivery } from '../src/lib/engine-validation';
+import { generationIdentity } from '../src/lib/generation-identity';
 import { createForm, parseForm } from '../src/components/form-state';
 import { calculationDelay } from '../src/components/result-state';
 import { defaultExportSettings, exportFormats, exportData } from '../src/lib/export';
@@ -71,13 +73,60 @@ test('only the two raw mixer sources and their exact signs are retained alongsid
   assert.equal(first.pattern2Values, b.preview);
   assert.equal(
     a.raw.byteLength + b.raw.byteLength + a.signs!.byteLength + b.signs!.byteLength,
-    18 * settings.pointCount,
+    16 * settings.pointCount + 2 * Math.ceil(settings.pointCount / 4),
   );
   const next = generateTable({ ...settings, mixMode: 'subtract', gainA: 2.2, gainB: 5.2 }, true, inputs);
   assert.equal(a, inputs.pattern1);
   assert.equal(b, inputs.pattern2);
   assert.notEqual(first.values, next.values);
   assert.deepEqual([...next.values.subarray(0, 3)], [-3, -3, -3]);
+});
+
+test('one cached source serves identical inputs through merges, splits and endpoint switches', () => {
+  const format = defaultExportSettings();
+  for (const noise of [false, true]) {
+    const session = new EngineSession();
+    const setup = { ...squarePair(), pointCount: 127, gainA: 72.4, gainB: 31.5 };
+    const a = { ...setup.pattern1, randomize: noise, randomPercent: 32.7, seed: -18 };
+    const b = { ...a, phaseShift: 45 };
+    const same = { ...setup, pattern1: a, pattern2: { ...a, phases: 128 } };
+    const cache: MixerInputs = { same: true };
+    const direct = generateTable(same, true, cache);
+    assert.equal(cache.pattern1, cache.pattern2);
+    assert.deepEqual(direct, generate(same));
+    let delivery: Delivery | undefined;
+    let state: ReturnType<typeof prepareEngineResponse>['state'] | undefined;
+    let id = 0;
+    function send(settings: GeneratorSettings) {
+      const result = session.run(settings, format);
+      const next = prepareEngineResponse(++id, result, state);
+      const received = readDelivery(
+        next.response,
+        { identity: generationIdentity(settings), settings, format, previewOnly: false },
+        delivery,
+      );
+      state = next.state;
+      delivery = received.delivery;
+      assert.deepEqual(received.snapshot.generation, generate(settings));
+      return { generation: result.generation, waveforms: next.transfer.length - 1 };
+    }
+    for (const key of ['pattern1', 'pattern2'] as const) {
+      const split = send({ ...same, [key]: b });
+      assert.notEqual(split.generation.pattern1Values, split.generation.pattern2Values);
+      for (const mixMode of modes) {
+        const { generation } = send({ ...same, mixMode, crossfade: 33.3 });
+        assert.equal(generation.pattern1Values, generation.pattern2Values);
+      }
+      for (const crossfade of [100, 0, 100]) {
+        const stop = { ...same, mixMode: 'crossfade' as const, gainA: 100, gainB: 100, crossfade };
+        const { generation, waveforms } = send(stop);
+        assert.equal(waveforms, 0);
+        assert.equal(send({ ...stop, mix: false, activePattern: crossfade / 100 }).generation, generation);
+        assert.equal(send({ ...stop, crossfade: 100 - crossfade }).waveforms, 0);
+        assert.notEqual(send({ ...stop, gainA: 99, gainB: 99 }).generation, generation);
+      }
+    }
+  }
 });
 
 test('cached remixes agree with fresh sampling for all patterns, including noise and gain ties', () => {

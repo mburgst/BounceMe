@@ -22,6 +22,7 @@ export class GenerationCache {
     const inputs: MixerInputs | undefined =
       identity.output === 'mix'
         ? {
+            same: identity.keyA === identity.keyB,
             pattern1: changes?.pattern1Values ? undefined : previous?.inputs?.pattern1,
             pattern2: changes?.pattern2Values ? undefined : previous?.inputs?.pattern2,
           }

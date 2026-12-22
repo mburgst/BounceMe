@@ -1,5 +1,11 @@
 # Web application verification
 
+## Version 2.0.36 · December 22, 2026
+
+At 999,999 samples the two unrounded Float64 sources with exact rounding information occupy 16,499,984 bytes, down from 17,999,982 bytes. Each four-sample group takes one byte for the signs. An identical pair shares one source (8,249,992 bytes), including its noise sequence. These figures exclude chart previews, output arrays and runtime overhead.
+
+The tests merge and separate the inputs in either order, including seeded noise and equivalent phase counts. They compare the worker delivery with an independent fresh generation through all seven modes. A full-level crossfade stop selects an existing preview, which requires no waveform transfer when both previews are already available and delta is off.
+
 ## Version 2.0.35 · December 22, 2026
 
 Chromium switches between Average and 50% Crossfade in both directions. It also moves the B level at the A endpoint and the A level at the B endpoint. These four edits must produce zero worker requests. A separate 999,999-sample test checks the transfer list and compares subsequent balance changes with a fresh calculation.

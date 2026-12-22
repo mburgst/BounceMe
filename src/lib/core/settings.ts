@@ -29,9 +29,7 @@ export function validateSettings(settings: GeneratorSettings): void {
   const mixer = mixerSettings(settings);
   if (typeof mixer.mixMode !== 'string' || !Object.hasOwn(mixModes, mixer.mixMode))
     throw new RangeError('Unknown mixer mode.');
-  percentage(mixer.gainA, 'gainA');
-  percentage(mixer.gainB, 'gainB');
-  percentage(mixer.crossfade, 'crossfade');
+  for (const key of ['gainA', 'gainB', 'crossfade'] as const) percentage(mixer[key], key);
   booleanValue(settings.delta, 'delta');
   validatePattern(settings.pattern1, 'pattern1');
   validatePattern(settings.pattern2, 'pattern2');
@@ -47,9 +45,8 @@ function validatePattern(settings: PatternSettings, name: string): void {
   getPattern(settings.patternId);
   integerInRange(settings.phases, limits.minimumPhaseCount, limits.maximumPhaseCount, `${name}.phases`);
   if (!Number.isFinite(settings.phaseShift)) throw new RangeError(`${name}.phaseShift must be a finite number.`);
-  percentage(settings.startPercent, `${name}.startPercent`);
-  percentage(settings.endPercent, `${name}.endPercent`);
-  percentage(settings.randomPercent, `${name}.randomPercent`);
+  for (const key of ['startPercent', 'endPercent', 'randomPercent'] as const)
+    percentage(settings[key], `${name}.${key}`);
   booleanValue(settings.invert, `${name}.invert`);
   booleanValue(settings.randomize, `${name}.randomize`);
   integerInRange(settings.seed, limits.minimumSeed, limits.maximumSeed, `${name}.seed`);

@@ -51,39 +51,11 @@ function R(
   return definition(id, name, minimum, maximum, formula, x => radians((x * Math.PI) / 90, x), invertedByDefault);
 }
 
-function D(
-  id: string,
-  name: string,
-  minimum: number,
-  maximum: number,
-  formula: string,
-  degrees: RawFunction,
-): PatternDefinition {
-  return definition(id, name, minimum, maximum, formula, degrees);
-}
-
-function fullSine(phase: number): number {
-  // The phase is already normalized. Exact quadrant values prevent sin(PI)'s
-  // residual from moving an analytic zero crossing across a ties-to-even boundary.
-  // Nearby phases still use Math.sin without any epsilon-based snapping.
-  switch (phase) {
-    case 0:
-    case 90:
-      return 0;
-    case 45:
-      return 1;
-    case 135:
-      return -1;
-    default:
-      return Math.sin((phase * Math.PI) / 90);
-  }
-}
-
 // IDs retain the original catalog identifiers; display names use English.
 export const patterns: readonly PatternDefinition[] = Object.freeze([
   R('SinusLo', 'Low sine', -1, 1, '1 - 2*sin(t/2)', (t, x) => 1 - 2 * sinHarmonic(x, 0.5, t / 2)),
   R('SinusHi', 'High sine', -1, 1, '-1 + 2*sin(t/2)', (t, x) => -1 + 2 * sinHarmonic(x, 0.5, t / 2)),
-  D('SinusComplete', 'Full sine', -1, 1, 'sin(t)', fullSine),
+  R('SinusComplete', 'Full sine', -1, 1, 'sin(t)', (t, x) => sinHarmonic(x, 1, t)),
   R(
     'RisingWaves',
     'Rising Waves',
@@ -394,12 +366,22 @@ export const patterns: readonly PatternDefinition[] = Object.freeze([
     '-cos(2*t+3.8)*cos(t+1.9) + cos(t+1.9) + cos(2*t+3.8)',
     t => -Math.cos(2 * t + 3.8) * Math.cos(t + 1.9) + Math.cos(t + 1.9) + Math.cos(2 * t + 3.8),
   ),
-  D('Square', 'Square', -1, 1, 'x < 90 ? 1 : -1', x => (x < 90 ? 1 : -1)),
-  D('Triangle', 'Triangle', -1, 1, 'x<90 ? (x<45 ? x/45 : 2-x/45) : -(x<135 ? (x-90)/45 : 2-(x-90)/45)', x =>
-    x < 90 ? (x < 45 ? x / 45 : 2 - x / 45) : -(x < 135 ? (x - 90) / 45 : 2 - (x - 90) / 45),
+  definition('Square', 'Square', -1, 1, 'x < 90 ? 1 : -1', x => (x < 90 ? 1 : -1)),
+  definition(
+    'Triangle',
+    'Triangle',
+    -1,
+    1,
+    'x<90 ? (x<45 ? x/45 : 2-x/45) : -(x<135 ? (x-90)/45 : 2-(x-90)/45)',
+    x => (x < 90 ? (x < 45 ? x / 45 : 2 - x / 45) : -(x < 135 ? (x - 90) / 45 : 2 - (x - 90) / 45)),
   ),
-  D('Sawtooth', 'Sawtooth', -1, 1, 'x<90 ? (x<45 ? x/45 : x/45-2) : (x<135 ? (x-90)/45 : (x-90)/45-2)', x =>
-    x < 90 ? (x < 45 ? x / 45 : x / 45 - 2) : x < 135 ? (x - 90) / 45 : (x - 90) / 45 - 2,
+  definition(
+    'Sawtooth',
+    'Sawtooth',
+    -1,
+    1,
+    'x<90 ? (x<45 ? x/45 : x/45-2) : (x<135 ? (x-90)/45 : (x-90)/45-2)',
+    x => (x < 90 ? (x < 45 ? x / 45 : x / 45 - 2) : x < 135 ? (x - 90) / 45 : (x - 90) / 45 - 2),
   ),
 ]);
 

@@ -45,7 +45,13 @@ function readGeneration(
     const { absoluteFrom, valuesFromAbsolute } = patch;
     if (absoluteFrom !== undefined) {
       const expected = identity.output === 'a' ? 'pattern1Values' : 'pattern2Values';
-      if (identity.output === 'mix' || absoluteFrom !== expected || Object.hasOwn(changes, 'absoluteValues'))
+      // Transport names A first when both previews use the very same array.
+      const shared = absoluteFrom === 'pattern1Values' && identity.keyA === identity.keyB;
+      if (
+        identity.output === 'mix' ||
+        (absoluteFrom !== expected && !shared) ||
+        Object.hasOwn(changes, 'absoluteValues')
+      )
         throw new Error('Invalid pattern reference.');
       changes.absoluteValues = changes[absoluteFrom] ?? received.generation[absoluteFrom];
     }

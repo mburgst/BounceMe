@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.36 — December 22, 2026
+
+- Pack exact rounding information into two bits per sample and share a single source when both mixer inputs are identical.
+- Reuse the selected preview at full-level crossfade stops. Keep the two input controls and their stored values independent.
+- Exercise cached remixes, channel switches, seeded noise and the worker transfer protocol against fresh calculations.
+- Reuse the harmonic sine evaluator for the full sine, consolidate percentage validation and omit the optional Svelte version marker from the browser bundle.
+
 ## 2.0.35 — December 22, 2026
 
 - Reuse the calculated waveform when switching between Average and 50% Crossfade or changing the unused level at a Crossfade endpoint. The controls keep their values.

@@ -1,6 +1,6 @@
 import { defaultSettings, type GeneratorSettings, type PatternSettings } from './core/types';
 import { phaseRemainder } from './core/phase';
-import { mixerSettings } from './core/mixer';
+import { mixerSettings, selectedInput } from './core/mixer';
 
 /** Canonicalize only settings that cannot affect either generated pattern. */
 export function canonicalGenerationSettings(settings: GeneratorSettings): GeneratorSettings {
@@ -26,7 +26,8 @@ export function canonicalGenerationSettings(settings: GeneratorSettings): Genera
       seed: noise && !muted ? value.seed : 1,
     };
   };
-  const mixer = mixerSettings(settings.mix ? settings : undefined);
+  const selected = selectedInput(settings);
+  const mixer = mixerSettings(selected === undefined ? settings : undefined);
   // Only the calculation snapshot is normalized. The UI keeps both original levels.
   if (mixer.mixMode === 'crossfade') {
     if (mixer.crossfade === 50) mixer.mixMode = 'average';
@@ -39,9 +40,9 @@ export function canonicalGenerationSettings(settings: GeneratorSettings): Genera
     maximum,
     pattern1: pattern(settings.pattern1),
     pattern2: pattern(settings.pattern2),
-    mix: settings.mix,
+    mix: selected === undefined,
     ...mixer,
-    activePattern: settings.mix ? 0 : settings.activePattern,
+    activePattern: selected ?? 0,
     delta,
   };
 }
@@ -80,11 +81,11 @@ export function generationChanges(
 ) {
   const pattern1Values = before.keyA !== after.keyA;
   const pattern2Values = before.keyB !== after.keyB;
+  // When two previews coincide a change of selected channel can reuse the same array.
   const absoluteValues =
-    before.output !== after.output ||
-    before.mixerKey !== after.mixerKey ||
-    (after.output !== 'b' && pattern1Values) ||
-    (after.output !== 'a' && pattern2Values);
+    before.output === 'mix' || after.output === 'mix'
+      ? before.output !== after.output || before.mixerKey !== after.mixerKey || pattern1Values || pattern2Values
+      : (before.output === 'a' ? before.keyA : before.keyB) !== (after.output === 'a' ? after.keyA : after.keyB);
   return {
     pattern1Values,
     pattern2Values,
