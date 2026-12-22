@@ -93,11 +93,32 @@ export function describeRequest(input: GeneratorSettings) {
 
   return { ...identity, settings };
 }
+// A silent input can still change its own preview. The absolute output depends
+// on the effective (canonical) gains, plus the bounds even when both are zero.
+function absoluteKey(settings: GeneratorSettings, keyA: string, keyB: string) {
+  if (!settings.mix) return settings.activePattern === 0 ? keyA : keyB;
+  const mixer = mixerSettings(settings);
+  return JSON.stringify([
+    settings.pointCount,
+    settings.minimum,
+    settings.maximum,
+    mixer,
+    mixer.gainA ? keyA : null,
+    mixer.gainB ? keyB : null,
+  ]);
+}
+
 export function generationIdentity(settings: GeneratorSettings) {
   const { settings: canonical, generationKey, keyA, keyB } = describeGeneration(settings);
   const output = canonical.mix ? 'mix' : canonical.activePattern === 0 ? 'a' : 'b';
-  const mixerKey = canonical.mix ? JSON.stringify(mixerSettings(canonical)) : '';
-  return { generationKey, keyA, keyB, output, mixerKey, delta: canonical.delta } as const;
+  return {
+    generationKey,
+    keyA,
+    keyB,
+    output,
+    absoluteKey: absoluteKey(canonical, keyA, keyB),
+    delta: canonical.delta,
+  } as const;
 }
 
 export type GenerationIdentity = ReturnType<typeof generationIdentity>;
@@ -107,21 +128,11 @@ export function previewChanges(before: PreviewKeys, after: PreviewKeys) {
   return { pattern1Values: before.keyA !== after.keyA, pattern2Values: before.keyB !== after.keyB };
 }
 
-function selectedKey(identity: GenerationIdentity) {
-  return identity.output === 'a' ? identity.keyA : identity.keyB;
-}
-
 /** Independent checks on each side of the worker boundary. */
 export function generationChanges(before: GenerationIdentity, after: GenerationIdentity) {
-  const { pattern1Values, pattern2Values } = previewChanges(before, after);
-  // When two previews coincide a change of selected channel can reuse the same array.
-  const absoluteValues =
-    before.output === 'mix' || after.output === 'mix'
-      ? before.output !== after.output || before.mixerKey !== after.mixerKey || pattern1Values || pattern2Values
-      : selectedKey(before) !== selectedKey(after);
+  const absoluteValues = before.absoluteKey !== after.absoluteKey;
   return {
-    pattern1Values,
-    pattern2Values,
+    ...previewChanges(before, after),
     absoluteValues,
     values: absoluteValues || before.delta !== after.delta,
   };

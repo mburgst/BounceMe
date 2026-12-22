@@ -93,7 +93,15 @@ async function checkReuse(page) {
   await unchanged(() => mode.selectOption('crossfade'), 'zero-level mode change');
   await unchanged(() => page.locator('#mix-crossfade').press('Home'), 'zero-level balance');
   assert.equal(await b.inputValue(), '0');
-  return { phaseChanges: 4, equivalentMixerEdits: 8, extraRequests };
+  await page.getByRole('checkbox', { name: /Delta values/ }).check();
+  await ready(page);
+  const prior = await count();
+  await phase.fill('45');
+  await ready(page);
+  assert.equal(await count(), prior + 1);
+  const mutedEditBytes = await page.evaluate(() => window.samples.at(-1).transferred);
+  assert.equal(mutedEditBytes, tableBytes, 'Only the changed silent channel should cross the worker boundary');
+  return { phaseChanges: 4, equivalentMixerEdits: 8, extraRequests, mutedEditBytes };
 }
 
 async function ready(page) {

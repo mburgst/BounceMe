@@ -120,6 +120,14 @@ function validateSamples(
       if (selected[i] !== absoluteValues[i]) throw new Error('Inconsistent generation values.');
     }
   }
+  if (
+    received &&
+    values === received.generation.values &&
+    absoluteValues === received.generation.absoluteValues &&
+    identity.delta === received.identity.delta
+  ) {
+    return { min: received.min, max: received.max, ranges };
+  }
   let { min, max } = ranges.get(absoluteValues)!;
   if (values !== absoluteValues || identity.delta) {
     min = max = values[0]!;

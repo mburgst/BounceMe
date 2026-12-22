@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.45 · December 22, 2026
+
+The browser changes the phase of a muted channel with delta enabled. Only its 3,999,996-byte preview may cross the worker boundary. Structured-clone tests verify restored levels against fresh samples. A new range, length or audible channel still invalidates the output.
+
 ## Version 2.0.44 · December 22, 2026
 
 Exercise the 8,192-value boundary, 999,999-value CSV files, decimal and hexadecimal exports, altered previews and damaged rows. The receiver checks the exact contents using the full table’s selected width. Long Java programs and other previews have their own closing syntax.

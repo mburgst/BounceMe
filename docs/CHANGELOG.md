@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.45 — December 22, 2026
+
+- Keep absolute and delta output when a silent channel changes. Refresh its preview and use the latest samples when the level returns.
+- Check all seven mixer modes, both channels, reduced crossfade endpoints and the exact transfer size for 999,999 values.
+
 ## 2.0.44 — December 22, 2026
 
 - Validate complete text downloads against the calculated samples, including values beyond the 8,192-sample preview. Check standalone previews separately for each format and number base.
