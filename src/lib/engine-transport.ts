@@ -7,6 +7,36 @@ export interface GenerationTransferState {
   generationId: number;
 }
 
+function reuseBuffer(
+  key: keyof GenerationResult,
+  patch: GenerationPatch,
+  next: GenerationResult,
+  previous?: GenerationResult,
+) {
+  if (key === 'pattern1Values' || key === 'pattern2Values') {
+    const other = key === 'pattern1Values' ? 'pattern2Values' : 'pattern1Values';
+    if (next[key] === next[other] && next[key] === previous?.[other]) {
+      patch.sharedPreview = other;
+      return true;
+    }
+  }
+  if (key === 'absoluteValues') {
+    if (next[key] === next.pattern1Values) {
+      patch.absoluteFrom = 'pattern1Values';
+      return true;
+    }
+    if (next[key] === next.pattern2Values) {
+      patch.absoluteFrom = 'pattern2Values';
+      return true;
+    }
+  }
+  if (key === 'values' && next[key] === next.absoluteValues) {
+    patch.valuesFromAbsolute = true;
+    return true;
+  }
+  return false;
+}
+
 /**
  * Prepare a worker reply without detaching its cached generation. Commit the
  * returned state only after postMessage succeeds. Export-only replies contain
@@ -22,7 +52,7 @@ export function prepareEngineResponse(
   state: GenerationTransferState;
 } {
   const changed = !previous || previous.generation !== snapshot.generation;
-  const generationId = changed ? (previous?.generationId ?? 0) + 1 : previous.generationId;
+  const generationId = (previous?.generationId ?? 0) + Number(changed);
   const transfer: ArrayBuffer[] = [];
   let generation: GenerationResult | null = null;
   let patch: GenerationPatch | undefined;
@@ -39,27 +69,7 @@ export function prepareEngineResponse(
     }
     for (const key of fields) {
       if (next[key] === previous?.generation[key]) continue;
-      if (patch && (key === 'pattern1Values' || key === 'pattern2Values')) {
-        const other = key === 'pattern1Values' ? 'pattern2Values' : 'pattern1Values';
-        if (next[key] === next[other] && next[key] === previous?.generation[other]) {
-          patch.sharedPreview = other;
-          continue;
-        }
-      }
-      if (patch && key === 'absoluteValues') {
-        if (next[key] === next.pattern1Values) {
-          patch.absoluteFrom = 'pattern1Values';
-          continue;
-        }
-        if (next[key] === next.pattern2Values) {
-          patch.absoluteFrom = 'pattern2Values';
-          continue;
-        }
-      }
-      if (patch && key === 'values' && next[key] === next.absoluteValues) {
-        patch.valuesFromAbsolute = true;
-        continue;
-      }
+      if (patch && reuseBuffer(key, patch, next, previous?.generation)) continue;
       let copy = copies.get(next[key]);
       if (!copy) {
         copy = next[key].slice();

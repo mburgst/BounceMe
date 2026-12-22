@@ -6,8 +6,7 @@ import {
   type GenerationIdentity,
   type GenerationChanges,
 } from './generation-identity';
-import { generateTable, outputValues } from './core/generator';
-import { samplePattern } from './core/pattern-sampler';
+import { generateTable, outputValues, channels } from './core/generator';
 import type { MixerInputs } from './core/mixer-sources';
 
 type CachedGeneration = {
@@ -38,30 +37,23 @@ function refresh(
   previous?: GenerationResult,
   changes?: GenerationChanges,
 ): GenerationResult {
-  const a = changes?.pattern1Values ? undefined : previous?.pattern1Values;
-  const b = changes?.pattern2Values ? undefined : previous?.pattern2Values;
-  const same = identity.keyA === identity.keyB;
-  if (!changes || !previous || (changes.absoluteValues && (identity.output === 'mix' || (!a && !b)))) {
-    return generateTable(settings, true, identity.output === 'mix' ? inputs : undefined, {
-      pattern1Values: a,
-      pattern2Values: b,
-      same,
-    });
+  const available = {
+    pattern1Values: changes?.pattern1Values ? undefined : previous?.pattern1Values,
+    pattern2Values: changes?.pattern2Values ? undefined : previous?.pattern2Values,
+    same: identity.keyA === identity.keyB,
+  };
+  if (!changes || !previous || changes.absoluteValues) {
+    return generateTable(settings, true, identity.output === 'mix' ? inputs : undefined, available);
   }
   // Delta-only edits and changes to inaudible channels need no new mix.
-  const pattern1Values = a ?? (same ? b : undefined) ?? samplePattern(settings.pattern1, settings);
-  const pattern2Values = same ? pattern1Values : (b ?? samplePattern(settings.pattern2, settings));
-  const absoluteValues = changes.absoluteValues
-    ? identity.output === 'a'
-      ? pattern1Values
-      : pattern2Values
-    : previous.absoluteValues;
+  const pair = channels(settings, available);
+  const { absoluteValues, startValue } = previous;
   const values = changes.values
     ? identity.delta
       ? outputValues(absoluteValues, true)
       : absoluteValues
     : previous.values;
-  return { pattern1Values, pattern2Values, absoluteValues, startValue: absoluteValues[0]!, values };
+  return { ...pair, absoluteValues, startValue, values };
 }
 
 /** Commit one complete, validated generation. Never mutate a published buffer. */

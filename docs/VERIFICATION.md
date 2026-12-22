@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.47 · December 22, 2026
+
+Check selected channels, constant tables, zero levels, independent rounding and all seven mixing modes against the existing reference vectors. Rerun the worker delivery sequences with shared and distinct channel buffers. The pure generator continues to return independent arrays.
+
 ## Version 2.0.46 · December 22, 2026
 
 At 999,999 values, identical unblended channels without delta transfer a single 3,999,996-byte table. Tests merge and split seeded previews in both directions, reject stale references, verify independent public arrays and exercise the binary history just above its 256-byte preview limit.

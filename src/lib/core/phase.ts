@@ -73,6 +73,14 @@ function circularSide(value: number, axis: number): number {
   return Math.sign(difference);
 }
 
+function besideAxis(axisIndex: number, side: -1 | 1) {
+  return axisIndex === 0 || axisIndex === axisCount
+    ? side < 0
+      ? belowPeriod
+      : Number.MIN_VALUE
+    : adjacent(axisIndex * axisStep, side);
+}
+
 /**
  * Preserve phase/axis provenance after adding an exact integer cycle fraction.
  * Inputs come from validated generator settings; cycleNumerator is in [0, N).
@@ -118,14 +126,7 @@ export function createPhaseSampler(phaseShift: number, pointCount: number): (cyc
       if (result >= period) result = 0;
       // Some exact positions cannot be represented without landing on an axis.
       // Keep their proven side; exact axes themselves were handled above.
-      if (circularSide(result, axis) !== side) {
-        result =
-          axisIndex === 0 || axisIndex === axisCount
-            ? side < 0
-              ? belowPeriod
-              : Number.MIN_VALUE
-            : adjacent(axis, side);
-      }
+      if (circularSide(result, axis) !== side) result = besideAxis(axisIndex, side);
     }
     // N <= 999999 makes distinct cycle residues at least 180/999999 apart.
     // That is far wider than the verification band, so at most one residue

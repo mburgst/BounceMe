@@ -122,12 +122,24 @@ class ExactLine {
         tie: remainder === 0n,
       };
     }
-    const crossing = this.crossing!;
-    const position = index < crossing.index ? -1 : index > crossing.index ? 1 : crossing.tie ? 0 : -1;
-    const comparison = position * crossing.direction;
-    const rounded = comparison < 0 ? lower : comparison > 0 ? lower + 1 : evenTie(lower);
-    return rounded === 0 ? 0 : rounded;
+    return roundCrossing(index, this.crossing!);
   }
+}
+
+function roundCrossing(index: number, crossing: Crossing) {
+  const { lower } = crossing;
+  const position = index < crossing.index ? -1 : index > crossing.index ? 1 : crossing.tie ? 0 : -1;
+  const comparison = position * crossing.direction;
+  const rounded = comparison < 0 ? lower : comparison > 0 ? lower + 1 : evenTie(lower);
+  return rounded === 0 ? 0 : rounded;
+}
+
+function isExactPhase(scope: Scope, phase: number) {
+  return (
+    scope === 'square' ||
+    (scope === 'half-period' && (phase === 0 || phase === 90)) ||
+    (scope === 'quadrants' && (phase === 0 || phase === 45 || phase === 90 || phase === 135))
+  );
 }
 
 /** Prepared, bounded state; no per-sample fraction objects or unbounded cache. */
@@ -170,12 +182,10 @@ export class ExactUnitScale implements ExactRounding {
       this.sign = 0;
       return;
     }
-    const exactPhase =
-      this.scope === 'square' ||
-      (this.scope === 'half-period' && (phase === 0 || phase === 90)) ||
-      (this.scope === 'quadrants' && (phase === 0 || phase === 45 || phase === 90 || phase === 135));
     this.sign =
-      exactPhase && (raw === -1 || raw === 0 || raw === 1) ? ((this.inverted ? -raw : raw) as RawSign) : undefined;
+      isExactPhase(this.scope, phase) && (raw === -1 || raw === 0 || raw === 1)
+        ? ((this.inverted ? -raw : raw) as RawSign)
+        : undefined;
   }
 
   line(): ExactLine {

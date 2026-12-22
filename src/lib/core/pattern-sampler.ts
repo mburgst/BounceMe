@@ -8,16 +8,12 @@ import type { GeneratorSettings, PatternSettings } from './types';
 export function samplePattern(pattern: PatternSettings, settings: GeneratorSettings): Int32Array {
   const values = new Int32Array(settings.pointCount);
   if (settings.minimum === settings.maximum) return values.fill(settings.minimum);
-  fillPreview(values, pattern, settings);
-  return values;
-}
-
-export function fillPreview(values: Int32Array, pattern: PatternSettings, settings: GeneratorSettings) {
   const sampler = createPatternSampler(pattern, settings);
   const band = roundingBand(settings);
   for (let i = 0; i < values.length; i++) {
     values[i] = quantize(sampler.sample(i), settings.minimum, settings.maximum, sampler.exact, band);
   }
+  return values;
 }
 
 /** Prepare coefficients and independent noise state once, without waveform temporaries. */

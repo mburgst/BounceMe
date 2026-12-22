@@ -31,6 +31,12 @@ function aborted(message: string): Error {
   return error;
 }
 
+function workerFailure(data: Extract<EngineResponse, { ok: false }>) {
+  if (typeof data.error !== 'string' || !data.error.trim() || (data.kind !== undefined && data.kind !== 'export'))
+    throw new Error('Invalid worker error response.');
+  return data.kind === 'export' ? new ExportRangeError(data.error) : new Error(data.error);
+}
+
 /** Terminating obsolete work keeps large tables from blocking newer edits. */
 export function createEngine(
   factory: () => WorkerPort = () => new Worker(workerUrl, { type: 'module' }),
@@ -84,15 +90,9 @@ export function createEngine(
         if (!data || data.id !== current.id || typeof data.ok !== 'boolean')
           throw new Error('Invalid worker response.');
         if (!data.ok) {
-          if (
-            typeof data.error !== 'string' ||
-            !data.error.trim() ||
-            (data.kind !== undefined && data.kind !== 'export')
-          )
-            throw new Error('Invalid worker error response.');
           // A reported calculation/export rejection leaves the last delivered
           // generation paired with the worker's transfer cache.
-          current.reject(data.kind === 'export' ? new ExportRangeError(data.error) : new Error(data.error));
+          current.reject(workerFailure(data));
           return;
         }
         const next = readDelivery(data, current, received);

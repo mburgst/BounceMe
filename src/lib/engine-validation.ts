@@ -1,6 +1,6 @@
 import { generationChanges, type GenerationIdentity as Identity } from './generation-identity';
 import type { GenerationResult, GeneratorSettings } from './core';
-import type { EngineResponse, EngineTransportSnapshot } from './engine-task';
+import type { EngineResponse, EngineTransportSnapshot, GenerationPatch } from './engine-task';
 import {
   TEXT_PREVIEW_LIMIT,
   BINARY_PREVIEW_BYTES,
@@ -45,6 +45,32 @@ function sharedPreview(source: string, before: Delivery, identity: Identity, cha
   changes[a ? 'pattern2Values' : 'pattern1Values'] = before.generation[a ? 'pattern1Values' : 'pattern2Values'];
 }
 
+function resolveOutput(
+  patch: GenerationPatch,
+  identity: Identity,
+  received: Delivery,
+  changes: Partial<GenerationResult>,
+) {
+  const { absoluteFrom, valuesFromAbsolute } = patch;
+  if (absoluteFrom !== undefined) {
+    const expected = identity.output === 'a' ? 'pattern1Values' : 'pattern2Values';
+    // Transport names A first when both previews use the very same array.
+    const shared = absoluteFrom === 'pattern1Values' && identity.keyA === identity.keyB;
+    if (
+      identity.output === 'mix' ||
+      (absoluteFrom !== expected && !shared) ||
+      Object.hasOwn(changes, 'absoluteValues')
+    )
+      throw new Error('Invalid pattern reference.');
+    changes.absoluteValues = changes[absoluteFrom] ?? received.generation[absoluteFrom];
+  }
+  if (valuesFromAbsolute !== undefined) {
+    if (valuesFromAbsolute !== true || identity.delta || Object.hasOwn(changes, 'values'))
+      throw new Error('Invalid output reference.');
+    changes.values = changes.absoluteValues ?? received.generation.absoluteValues;
+  }
+}
+
 /** Expand references only after checking the base generation and required fields. */
 function resolveGeneration(data: WorkerSuccess, identity: Identity, received?: Delivery) {
   let generation = data.snapshot.generation;
@@ -55,24 +81,7 @@ function resolveGeneration(data: WorkerSuccess, identity: Identity, received?: D
     }
     const changes = { ...patch.changes };
     if (patch.sharedPreview !== undefined) sharedPreview(patch.sharedPreview, received, identity, changes);
-    const { absoluteFrom, valuesFromAbsolute } = patch;
-    if (absoluteFrom !== undefined) {
-      const expected = identity.output === 'a' ? 'pattern1Values' : 'pattern2Values';
-      // Transport names A first when both previews use the very same array.
-      const shared = absoluteFrom === 'pattern1Values' && identity.keyA === identity.keyB;
-      if (
-        identity.output === 'mix' ||
-        (absoluteFrom !== expected && !shared) ||
-        Object.hasOwn(changes, 'absoluteValues')
-      )
-        throw new Error('Invalid pattern reference.');
-      changes.absoluteValues = changes[absoluteFrom] ?? received.generation[absoluteFrom];
-    }
-    if (valuesFromAbsolute !== undefined) {
-      if (valuesFromAbsolute !== true || identity.delta || Object.hasOwn(changes, 'values'))
-        throw new Error('Invalid output reference.');
-      changes.values = changes.absoluteValues ?? received.generation.absoluteValues;
-    }
+    resolveOutput(patch, identity, received, changes);
     const required = generationChanges(received.identity, identity);
     for (const field of fields) {
       if (required[field] && !Object.hasOwn(changes, field))
@@ -115,13 +124,25 @@ function readGeneration(data: WorkerSuccess, current: Expectation, received?: De
   return { identity, generation, generationId: data.generationId, min, max, ranges };
 }
 
+function validateSelection(
+  identity: Identity,
+  { pattern1Values: a, pattern2Values: b, absoluteValues }: GenerationResult,
+) {
+  const selected = identity.output === 'mix' ? null : identity.output === 'a' ? a : b;
+  if (selected && selected !== absoluteValues) {
+    for (let i = 0; i < absoluteValues.length; i++) {
+      if (selected[i] !== absoluteValues[i]) throw new Error('Inconsistent generation values.');
+    }
+  }
+}
+
 function validateSamples(
   generation: GenerationResult,
-  { identity, settings: { pointCount, minimum, maximum } }: Expectation,
+  { identity, settings: { minimum, maximum } }: Expectation,
   received?: Delivery,
 ) {
   const { values, absoluteValues, pattern1Values: a, pattern2Values: b } = generation;
-  const selected = identity.output === 'mix' ? null : identity.output === 'a' ? a : b;
+  validateSelection(identity, generation);
   // Only immutable arrays from the immediately preceding delivery can be reused.
   // A new buffer is always scanned even if all of its settings look familiar.
   const ranges: Delivery['ranges'] = new Map();
@@ -129,11 +150,6 @@ function validateSamples(
     const range = received?.ranges.get(samples) ?? valueRange(samples);
     if (range.min < minimum || range.max > maximum) throw new Error('Inconsistent generation values.');
     ranges.set(samples, range);
-  }
-  if (selected && selected !== absoluteValues) {
-    for (let i = 0; i < pointCount; i++) {
-      if (selected[i] !== absoluteValues[i]) throw new Error('Inconsistent generation values.');
-    }
   }
   if (
     received &&
@@ -143,19 +159,20 @@ function validateSamples(
   ) {
     return { min: received.min, max: received.max, ranges };
   }
-  let { min, max } = ranges.get(absoluteValues)!;
-  if (values !== absoluteValues || identity.delta) {
-    min = max = values[0]!;
-    for (let i = 1; i < pointCount; i++) {
-      const v = values[i]!;
-      if (v !== absoluteValues[i]! - (identity.delta ? absoluteValues[i - 1]! : 0))
-        throw new Error('Inconsistent generation values.');
-      if (v < min) min = v;
-      if (v > max) max = v;
-    }
-  }
+  if (values === absoluteValues && !identity.delta) return { ...ranges.get(absoluteValues)!, ranges };
+  return { ...validateDifferences(values, absoluteValues, identity.delta), ranges };
+}
 
-  return { min, max, ranges };
+function validateDifferences(values: Int32Array, absolute: Int32Array, delta: boolean) {
+  let min = values[0]!,
+    max = min;
+  for (let i = 1; i < values.length; i++) {
+    const v = values[i]!;
+    if (v !== absolute[i]! - (delta ? absolute[i - 1]! : 0)) throw new Error('Inconsistent generation values.');
+    if (v < min) min = v;
+    if (v > max) max = v;
+  }
+  return { min, max };
 }
 
 function validateBinary(bytes: Uint8Array, values: Int32Array, width: number) {
@@ -175,16 +192,11 @@ function validateBinary(bytes: Uint8Array, values: Int32Array, width: number) {
   }
 }
 
-function validateFile(
+function validateMetadata(
   snapshot: EngineTransportSnapshot,
-  delivery: Delivery,
-  { format, previewOnly }: Expectation,
+  { generation: { values }, min, max }: Delivery,
+  format: ExportSettings,
 ) {
-  const {
-    generation: { values },
-    min,
-    max,
-  } = delivery;
   if (
     min !== snapshot.min ||
     max !== snapshot.max ||
@@ -203,13 +215,20 @@ function validateFile(
     file.isBinary !== meta.isBinary
   )
     throw new Error('Unexpected export type.');
-  const { bytes } = file;
-  const { width } = typeInfo[actualElementType];
-  const count = values.length;
-  const shown = Math.min(count, meta.isBinary ? BINARY_PREVIEW_BYTES / width : TEXT_PREVIEW_LIMIT);
-  const limited = shown < count;
-  const deferred = previewOnly && limited;
-  const text = snapshot.previewText;
+  return { actualElementType, meta };
+}
+
+function validatePreview(
+  snapshot: EngineTransportSnapshot,
+  shown: number,
+  limited: boolean,
+  deferred: boolean,
+  fileBytes: number,
+) {
+  const {
+    previewText: text,
+    exported: { bytes },
+  } = snapshot;
   if (
     snapshot.deferred !== deferred ||
     snapshot.previewSampleCount !== shown ||
@@ -223,11 +242,28 @@ function validateFile(
   if (
     !(bytes instanceof Uint8Array) ||
     !(bytes.buffer instanceof ArrayBuffer) ||
-    snapshot.fileBytes !== (meta.isBinary ? count * width : bytes.byteLength) ||
+    snapshot.fileBytes !== fileBytes ||
     bytes.byteLength !== bytes.buffer.byteLength ||
     deferred !== (bytes.length === 0)
   )
     throw new Error('Invalid export payload.');
+}
+
+function validateFile(
+  snapshot: EngineTransportSnapshot,
+  delivery: Delivery,
+  { format, previewOnly }: Expectation,
+) {
+  const { values } = delivery.generation;
+  const { actualElementType, meta } = validateMetadata(snapshot, delivery, format);
+  const { bytes } = snapshot.exported;
+  const { width } = typeInfo[actualElementType];
+  const count = values.length;
+  const shown = Math.min(count, meta.isBinary ? BINARY_PREVIEW_BYTES / width : TEXT_PREVIEW_LIMIT);
+  const limited = shown < count;
+  const deferred = previewOnly && limited;
+  const text = snapshot.previewText;
+  validatePreview(snapshot, shown, limited, deferred, meta.isBinary ? count * width : bytes.byteLength);
   if (meta.isBinary) {
     if (!deferred) validateBinary(bytes, values, width);
     return;

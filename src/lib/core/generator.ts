@@ -1,109 +1,94 @@
 import { validateSettings } from './settings';
-import { createMixer, isZeroMix, mixerSettings, selectedInput } from './mixer';
-import { ExactMix } from './exact-scaling';
+import { isZeroMix, mixerSettings, selectedInput } from './mixer';
 import type { GenerationResult, GeneratorSettings } from './types';
-import { quantize, roundingBand, roundToEven } from './quantization';
-import { fillPreview } from './pattern-sampler';
-import { tableSource, type MixerInputs } from './mixer-sources';
+import { roundToEven } from './quantization';
+import { samplePattern } from './pattern-sampler';
+import type { MixerInputs } from './mixer-sources';
+import { renderMix } from './render-mix';
 
-/**
- * Pure, synchronous calculation with no DOM, server or platform dependency.
- * Run this function in a worker when generating large tables in the UI.
- */
+type Previews = Pick<GenerationResult, 'pattern1Values' | 'pattern2Values'>;
+type Available = Partial<Previews> & { same?: boolean };
+
+/** Public callers always receive independent arrays. Only the engine shares immutable buffers. */
 export function generate(settings: GeneratorSettings): GenerationResult {
   validateSettings(settings);
   return generateTable(settings, false);
 }
 
-/** The engine owns its immutable samples. Public generate() callers receive independent arrays. */
+function availablePreviews(share: boolean, inputs?: MixerInputs, previews?: Available) {
+  const same = share && (inputs?.same ?? previews?.same);
+  const a = inputs?.pattern1?.preview ?? previews?.pattern1Values;
+  const b = inputs?.pattern2?.preview ?? previews?.pattern2Values;
+  return { same, pattern1Values: a ?? (same ? b : undefined), pattern2Values: b };
+}
+
+/** Selected or silent output only needs the rounded previews. */
+export function channels(settings: GeneratorSettings, available: Available): Previews {
+  const pattern1Values =
+    available.pattern1Values ??
+    (available.same ? available.pattern2Values : undefined) ??
+    samplePattern(settings.pattern1, settings);
+  const pattern2Values = available.same
+    ? pattern1Values
+    : (available.pattern2Values ?? samplePattern(settings.pattern2, settings));
+  return { pattern1Values, pattern2Values };
+}
+
+function assemble(
+  previews: Previews,
+  absoluteValues: Int32Array,
+  delta: boolean,
+  share: boolean,
+  constant = false,
+): GenerationResult {
+  const values = share && !delta ? absoluteValues : outputValues(absoluteValues, delta, constant);
+  return { ...previews, absoluteValues, startValue: absoluteValues[0]!, values };
+}
+
+function constantTable(settings: GeneratorSettings, share: boolean): GenerationResult {
+  const absolute = new Int32Array(settings.pointCount).fill(settings.minimum);
+  const previews = {
+    pattern1Values: share ? absolute : absolute.slice(),
+    pattern2Values: share ? absolute : absolute.slice(),
+  };
+  return assemble(previews, absolute, settings.delta, share, true);
+}
+
 export function generateTable(
   settings: GeneratorSettings,
   share: boolean,
   inputs?: MixerInputs,
-  previews?: Partial<Pick<GenerationResult, 'pattern1Values' | 'pattern2Values'>> & { same?: boolean },
+  previews?: Available,
 ): GenerationResult {
-  const count = settings.pointCount;
+  const { minimum, maximum, pointCount, delta } = settings;
+  if (minimum === maximum) return constantTable(settings, share);
+  const available = availablePreviews(share, inputs, previews);
   const selected = selectedInput(settings);
-  const same = share && (inputs?.same ?? previews?.same);
-  if (inputs?.same) inputs.pattern1 ??= inputs.pattern2;
-  // A cold mixer may already have the rounded, immutable channel previews.
-  const previewA = previews?.pattern1Values ?? (same ? previews?.pattern2Values : undefined);
-  const pattern1Values = inputs?.pattern1?.preview ?? previewA ?? new Int32Array(count);
-  const constant = settings.minimum === settings.maximum;
-  const pattern2Values =
-    share && (constant || same)
-      ? pattern1Values
-      : (inputs?.pattern2?.preview ?? previews?.pattern2Values ?? new Int32Array(count));
-  const absoluteValues =
-    share && (selected !== undefined || constant)
-      ? selected === 0
-        ? pattern1Values
-        : pattern2Values
-      : new Int32Array(count);
-
+  if (selected !== undefined) {
+    const pair = channels(settings, available);
+    const active = selected === 0 ? pair.pattern1Values : pair.pattern2Values;
+    return assemble(pair, share ? active : active.slice(), delta, share);
+  }
   const mixer = mixerSettings(settings);
-  const silent = selected === undefined && isZeroMix(mixer);
-  if (constant || silent) {
-    // Valid equal bounds determine every sample independently of the patterns.
-    const midpoint = roundToEven((settings.minimum + settings.maximum) / 2);
-    if (constant) {
-      pattern1Values.fill(midpoint);
-      if (!share) pattern2Values.fill(midpoint);
-    } else {
-      // Only missing previews need sampling. Keep any warm unrounded sources.
-      if (!inputs?.pattern1 && !previewA) fillPreview(pattern1Values, settings.pattern1, settings);
-      if (pattern2Values !== pattern1Values && !inputs?.pattern2 && !previews?.pattern2Values)
-        fillPreview(pattern2Values, settings.pattern2, settings);
-    }
-    if (!constant || !share) absoluteValues.fill(midpoint);
-    const values = share && !settings.delta ? absoluteValues : new Int32Array(count);
-    if (settings.delta) values[0] = midpoint;
-    else if (!share) values.fill(midpoint);
-    return { values, absoluteValues, pattern1Values, pattern2Values, startValue: absoluteValues[0]! };
+  if (isZeroMix(mixer)) {
+    const absolute = new Int32Array(pointCount).fill(roundToEven((minimum + maximum) / 2));
+    return assemble(channels(settings, available), absolute, delta, share, true);
   }
-
-  const first = tableSource(settings, 'pattern1', pattern1Values, inputs, !!previewA);
-  const second = same
-    ? first
-    : tableSource(settings, 'pattern2', pattern2Values, inputs, !!previews?.pattern2Values);
-  if (inputs?.same) inputs.pattern2 = inputs.pattern1;
-  const verificationBand = roundingBand(settings);
-  const extremum = mixer.mixMode === 'minimum' || mixer.mixMode === 'maximum';
-  // A single channel is the linear sum of its scaled amplitude and zero.
-  // Its exact rounding must be independent of the other channel's phase.
-  const level = (source: typeof first, gain: number) =>
-    gain === 100
-      ? source.exact
-      : new ExactMix(source.exact, undefined, { ...mixer, mixMode: 'add', gainA: gain, gainB: 0 }, settings);
-  const levels =
-    selected === undefined && extremum ? [level(first, mixer.gainA), level(second, mixer.gainB)] : undefined;
-  const mix =
-    selected === undefined
-      ? createMixer(mixer, settings.minimum, settings.maximum, (value, channel) =>
-          quantize(value, settings.minimum, settings.maximum, levels![channel], verificationBand),
-        )
-      : undefined;
-  const mixed = mix && !extremum ? new ExactMix(first.exact, second.exact, mixer, settings) : undefined;
-  for (let i = 0; i < count; i++) {
-    const a = first.sample(i);
-    const b = second === first ? a : second.sample(i);
-
-    // Arithmetic uses unrounded samples. Monotonic rounding commutes with min/max.
-    if (!mix) {
-      if (!share) absoluteValues[i] = selected === 0 ? pattern1Values[i]! : pattern2Values[i]!;
-    } else if (extremum) absoluteValues[i] = mix(a, b);
-    else absoluteValues[i] = quantize(mix(a, b), settings.minimum, settings.maximum, mixed, verificationBand);
-  }
-
-  const values = share && !settings.delta ? absoluteValues : outputValues(absoluteValues, settings.delta);
-  return { values, absoluteValues, pattern1Values, pattern2Values, startValue: absoluteValues[0]! };
+  const pattern1Values = available.pattern1Values ?? new Int32Array(pointCount);
+  const pattern2Values = available.same
+    ? pattern1Values
+    : (available.pattern2Values ?? new Int32Array(pointCount));
+  const pair = { pattern1Values, pattern2Values };
+  const absolute = renderMix(settings, mixer, inputs, pair, available);
+  return assemble(pair, absolute, delta, share);
 }
 
 /** Keep the first absolute sample as the anchor of a signed delta stream. */
-export function outputValues(absolute: Int32Array, delta: boolean): Int32Array {
+export function outputValues(absolute: Int32Array, delta: boolean, constant = false): Int32Array {
   if (!delta) return absolute.slice();
   const values = new Int32Array(absolute.length);
   values[0] = absolute[0]!;
+  if (constant) return values;
   for (let i = 1; i < absolute.length; i++) {
     values[i] = absolute[i]! - absolute[i - 1]!;
   }

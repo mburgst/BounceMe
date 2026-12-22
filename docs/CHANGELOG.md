@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.47 — December 22, 2026
+
+- Separate buffer selection, constant tables, silent mixes, selected channels, active mixing and delta encoding. Prepare exact rounding outside the sample loop.
+- Simplify cache refresh and separate worker reference checks, sample validation, metadata, preview and file checks.
+
 ## 2.0.46 — December 22, 2026
 
 - Sample equal channels once even with mixing disabled. Reuse an existing preview across both channels when their settings converge.
