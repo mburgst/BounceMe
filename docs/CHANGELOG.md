@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.44 — December 22, 2026
+
+- Validate complete text downloads against the calculated samples, including values beyond the 8,192-sample preview. Check standalone previews separately for each format and number base.
+- Reject missing, substituted and extra data even if the file ends in a newline and its reported size matches. Compare bounded rows without constructing a second full source string.
+
 ## 2.0.43 — December 22, 2026
 
 - Check historical releases with their original bundle layout, JavaScript budget and available browser features. Keep the current checks for new builds.

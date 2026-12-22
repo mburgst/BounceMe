@@ -250,6 +250,34 @@ function formattedRows(values: ArrayLike<number>, settings: ExportSettings, info
   return { parts, separator: '\n' };
 }
 
+/** Source formats use ASCII literals. Check one bounded row at a time, including
+ * delimiters and the final newline, without decoding or copying the whole file. */
+export function matchesSource(
+  values: Int32Array,
+  settings: ExportSettings,
+  type: ActualElementType,
+  source: string | Uint8Array,
+) {
+  const { parts, separator } = formattedRows(values, settings, typeInfo[type]);
+  let offset = 0;
+  function consume(row: string) {
+    if (typeof source === 'string') {
+      if (!source.startsWith(row, offset)) return false;
+      offset += row.length;
+    } else {
+      for (let i = 0; i < row.length; i++) {
+        if (source[offset++] !== row.charCodeAt(i)) return false;
+      }
+    }
+    return true;
+  }
+  for (const row of parts) {
+    if (offset && !consume(separator)) return false;
+    if (!consume(row)) return false;
+  }
+  return consume('\n') && offset === source.length;
+}
+
 function textSource(values: ArrayLike<number>, settings: ExportSettings, info: TypeInfo): TextSource {
   const { parts, separator } = formattedRows(values, settings, info);
   return { parts: [...parts], separator };

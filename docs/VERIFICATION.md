@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.44 · December 22, 2026
+
+Exercise the 8,192-value boundary, 999,999-value CSV files, decimal and hexadecimal exports, altered previews and damaged rows. The receiver checks the exact contents using the full table’s selected width. Long Java programs and other previews have their own closing syntax.
+
 ## Version 2.0.43 · December 22, 2026
 
 The browser jobs run on Ubuntu 24.04 with a 20-minute limit. Setup first checks the Playwright package version, pulls the matching image pinned by digest and launches each browser once. If setup is unavailable, the job uses the native installation from 2.0.38. The browser test commands run once, and assertion failures fail the workflow.

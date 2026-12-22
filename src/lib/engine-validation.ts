@@ -11,6 +11,7 @@ import {
   valueRange,
 } from './export/settings';
 import { restoreEngineSnapshot } from './engine-transport';
+import { matchesSource } from './export';
 
 type WorkerSuccess = Extract<EngineResponse, { ok: true }>;
 export interface Delivery {
@@ -204,15 +205,19 @@ function validateFile(
     deferred !== (bytes.length === 0)
   )
     throw new Error('Invalid export payload.');
-  if (deferred) return;
   if (meta.isBinary) {
-    validateBinary(bytes, values, width);
-  } else {
-    if (bytes.length < count * 2 || bytes.length > count * 32 + 4096 || bytes.at(-1) !== 10)
-      throw new Error('Invalid text file size or ending.');
-    if (shown === count && new TextDecoder().decode(bytes) !== text)
-      throw new Error('Source preview and download differ.');
+    if (!deferred) validateBinary(bytes, values, width);
+    return;
   }
+  // A limited source is a standalone program. Its closing syntax and even
+  // its Java array length can differ from the beginning of the full file.
+  if (!matchesSource(values.subarray(0, shown), format, actualElementType, text))
+    throw new Error('Source preview does not match the waveform.');
+  if (deferred) return;
+  const valid = limited
+    ? matchesSource(values, format, actualElementType, bytes)
+    : bytes.length === text.length && new TextDecoder().decode(bytes) === text;
+  if (!valid) throw new Error('Source download does not match the waveform.');
 }
 
 /** Commit the next generation only after both waveform and export have passed validation. */
