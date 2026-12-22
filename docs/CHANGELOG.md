@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.54 — December 22, 2026
+
+- Copy large source tables directly from UTF-8 export bytes, including previously completed files. Keep the text fallback for browsers without clipboard items.
+- Avoid preparing a full export when clipboard access is unavailable.
+
 ## 2.0.53 — December 22, 2026
 
 - Extend release benchmarks to all nine decimal and hexadecimal source formats plus binary at 999,999 values, including the longest uninterrupted validation step.

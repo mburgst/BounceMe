@@ -178,6 +178,63 @@ for (const failure of ['create', 'append', 'click', 'remove'] as const) {
   });
 }
 
+test('a clipboard item starts during the click and consumes only the exact byte view', async () => {
+  let release!: () => void;
+  const ready = new Promise<void>(resolve => {
+    release = resolve;
+  });
+  const bytes = new TextEncoder().encode('!A∿\n!');
+  let writing = false;
+  class Item {
+    constructor(readonly data: Record<string, Promise<Blob>>) {}
+  }
+  const clipboard = {
+    async write(items: Item[]) {
+      writing = true;
+      const blob = await items[0]!.data['text/plain']!;
+      assert.equal(blob.type, 'text/plain');
+      assert.equal(await blob.text(), 'A∿\n');
+    },
+  };
+  await withGlobals({ isSecureContext: true, ClipboardItem: Item, navigator: { clipboard } }, async () => {
+    const operation = copyText(async () => {
+      await ready;
+      return {
+        bytes: bytes.subarray(1, -1),
+        get text(): string {
+          throw new Error('Unnecessary decoding');
+        },
+      };
+    });
+    assert.ok(writing);
+    release();
+    await operation;
+  });
+});
+
+test('a text-only clipboard decodes the completed file once and unsupported contexts skip preparation', async () => {
+  let calls = 0;
+  const load = async () => {
+    calls++;
+    return { bytes: new Uint8Array(), text: 'All rows\n' };
+  };
+  const writes: string[] = [];
+  const clipboard = {
+    async writeText(text: string) {
+      writes.push(text);
+    },
+  };
+  await withGlobals({ isSecureContext: false, navigator: { clipboard } }, async () => {
+    await assert.rejects(copyText(load), explainedClipboardFailure);
+    assert.equal(calls, 0);
+  });
+  await withGlobals({ isSecureContext: true, navigator: { clipboard } }, async () => {
+    await copyText(load);
+    assert.deepEqual(writes, ['All rows\n']);
+    assert.equal(calls, 1);
+  });
+});
+
 test('clipboard receives exact text and its promise is awaited', async () => {
   const text = '; Hello ∿\n!byte $00,$FF\n';
   const writes: string[] = [];

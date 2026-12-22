@@ -36,7 +36,12 @@ export function createExportActions(
     feedback.copying = true;
     try {
       const outcome = await observeCurrentAction(
-        () => copyText(snapshot.deferred ? materialize(current).then(file => file.text) : snapshot.exported.text),
+        () =>
+          copyText(
+            snapshot.previewLimited
+              ? () => (snapshot.deferred ? materialize(current) : Promise.resolve(snapshot.exported))
+              : snapshot.exported.text,
+          ),
         current,
       );
       if (outcome?.ok) {

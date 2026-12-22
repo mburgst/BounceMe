@@ -60,7 +60,7 @@ Graphs and export previews track their settings separately. A numerical change c
 
 For large decimal CSV and Kick Assembler lists the worker writes the digits directly into an exact-size byte buffer. For the other text exports it formats one row at a time and writes groups of at most 65,536 characters into a growing UTF-8 buffer. It releases each group after encoding, trims the buffer to the exact file length and reuses the most recent matching preview. Small exports keep their eager path. The standalone `exportData` API retains immutable formatted rows until the first text read or assignment, so returned text stays independent of later sample or byte mutation.
 
-Worker replies for long text previews initially contain only the bounded preview. Copy and Download request the complete bytes on demand. Copy decodes the full string only when needed. Small text exports and binary hex previews reuse their existing preview text. Downloads use the export bytes directly.
+Worker replies for long text previews initially contain only the bounded preview. Copy and Download request the complete bytes on demand. For large tables, Copy supplies the UTF-8 bytes directly to a clipboard item. Browsers that require `writeText` receive decoded source. Small text exports and binary hex previews reuse their existing preview text. Downloads use the export bytes directly.
 
 The browser checks the full source against the calculated values. During long comparisons it yields at row boundaries after about 5 ms so a new edit can cancel obsolete work. For a deferred binary export, it reconstructs the first 256 bytes from the waveform to verify the displayed bytes, offsets and size. Once the full file arrives it checks every byte.
 

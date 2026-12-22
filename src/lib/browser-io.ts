@@ -1,12 +1,18 @@
-/** Trigger a user-requested download using Blob's immutable byte snapshot. */
-export function saveDownload(bytes: Uint8Array, fileName: string, mimeType: string): void {
+import type { ExportResult } from './export';
+
+function byteBlob(bytes: Uint8Array, mimeType: string) {
   // A local ArrayBuffer view needs no preliminary byte copy: Blob snapshots the
   // exact subrange. Retain a defensive copy for shared or foreign backing stores.
   const part =
     bytes.buffer instanceof ArrayBuffer
       ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)
       : new Uint8Array(bytes);
-  const blob = new Blob([part], { type: mimeType });
+  return new Blob([part], { type: mimeType });
+}
+
+/** Trigger a user-requested download using Blob's immutable byte snapshot. */
+export function saveDownload(bytes: Uint8Array, fileName: string, mimeType: string): void {
+  const blob = byteBlob(bytes, mimeType);
   const url = URL.createObjectURL(blob);
   let link: HTMLAnchorElement | undefined;
   try {
@@ -27,27 +33,28 @@ export function saveDownload(bytes: Uint8Array, fileName: string, mimeType: stri
 }
 
 /** The UI can show the original browser rejection, including permission errors. */
-export async function copyText(text: string | Promise<string>): Promise<void> {
+export async function copyText(
+  source: string | (() => Promise<Pick<ExportResult, 'bytes' | 'text'>>),
+): Promise<void> {
   const clipboard = globalThis.navigator?.clipboard;
-  if (typeof text !== 'string') {
+  if (globalThis.isSecureContext && clipboard) {
     // WebKit requires starting the write in the original click handler.
     if (
-      globalThis.isSecureContext &&
-      typeof clipboard?.write === 'function' &&
+      typeof source !== 'string' &&
+      typeof clipboard.write === 'function' &&
       typeof ClipboardItem === 'function'
     ) {
-      const contents = text.then(value => new Blob([value], { type: 'text/plain' }));
+      const contents = source().then(file => byteBlob(file.bytes, 'text/plain'));
       // If the browser rejects access first, still observe a later cancellation.
       void contents.catch(() => undefined);
       return clipboard.write([new ClipboardItem({ 'text/plain': contents })]);
     }
-    text = await text;
+    if (typeof clipboard.writeText === 'function') {
+      return clipboard.writeText(typeof source === 'string' ? source : (await source()).text);
+    }
   }
-  if (!globalThis.isSecureContext || typeof clipboard?.writeText !== 'function') {
-    throw new Error(
-      'Copying requires HTTPS or localhost and an available Clipboard API. ' +
-        'You can also save the generated text as a file.',
-    );
-  }
-  await clipboard.writeText(text);
+  throw new Error(
+    'Copying requires HTTPS or localhost and an available Clipboard API. ' +
+      'You can also save the generated text as a file.',
+  );
 }

@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.54 · December 22, 2026
+
+Clipboard mocks verify that the browser receives the write during the original click, consumes only the requested byte range and never reads the lazy text getter on the byte path. A separate test checks the text fallback and unavailable clipboard handling.
+
 ## Version 2.0.53 · December 22, 2026
 
 The Chromium audit compares three complete downloads per format and base with the previous release, checks SHA-256 equality, and gates the median longest validation task at 50 ms. Five alternating cycles of uncached C hex and cached binary downloads must yield nine cache hits and stay within the existing 8 MiB retained-growth limit per thread after garbage collection. Thirty bursts of 100 rapid inputs check preview contents, invalidation and recovery.
