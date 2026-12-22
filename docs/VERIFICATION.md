@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.46 · December 22, 2026
+
+At 999,999 values, identical unblended channels without delta transfer a single 3,999,996-byte table. Tests merge and split seeded previews in both directions, reject stale references, verify independent public arrays and exercise the binary history just above its 256-byte preview limit.
+
 ## Version 2.0.45 · December 22, 2026
 
 The browser changes the phase of a muted channel with delta enabled. Only its 3,999,996-byte preview may cross the worker boundary. Structured-clone tests verify restored levels against fresh samples. A new range, length or audible channel still invalidates the output.

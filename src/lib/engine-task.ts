@@ -54,6 +54,7 @@ export type EngineResponse =
 export interface GenerationPatch {
   baseId: number;
   changes: Partial<GenerationResult>;
+  sharedPreview?: 'pattern1Values' | 'pattern2Values';
   absoluteFrom?: 'pattern1Values' | 'pattern2Values';
   valuesFromAbsolute?: true;
 }

@@ -20,17 +20,18 @@ export function generateTable(
   settings: GeneratorSettings,
   share: boolean,
   inputs?: MixerInputs,
-  previews?: Partial<Pick<GenerationResult, 'pattern1Values' | 'pattern2Values'>>,
+  previews?: Partial<Pick<GenerationResult, 'pattern1Values' | 'pattern2Values'>> & { same?: boolean },
 ): GenerationResult {
   const count = settings.pointCount;
   const selected = selectedInput(settings);
+  const same = share && (inputs?.same ?? previews?.same);
   if (inputs?.same) inputs.pattern1 ??= inputs.pattern2;
   // A cold mixer may already have the rounded, immutable channel previews.
-  const previewA = previews?.pattern1Values ?? (inputs?.same ? previews?.pattern2Values : undefined);
+  const previewA = previews?.pattern1Values ?? (same ? previews?.pattern2Values : undefined);
   const pattern1Values = inputs?.pattern1?.preview ?? previewA ?? new Int32Array(count);
   const constant = settings.minimum === settings.maximum;
   const pattern2Values =
-    share && (constant || inputs?.same)
+    share && (constant || same)
       ? pattern1Values
       : (inputs?.pattern2?.preview ?? previews?.pattern2Values ?? new Int32Array(count));
   const absoluteValues =
@@ -62,7 +63,7 @@ export function generateTable(
   }
 
   const first = tableSource(settings, 'pattern1', pattern1Values, inputs, !!previewA);
-  const second = inputs?.same
+  const second = same
     ? first
     : tableSource(settings, 'pattern2', pattern2Values, inputs, !!previews?.pattern2Values);
   if (inputs?.same) inputs.pattern2 = inputs.pattern1;

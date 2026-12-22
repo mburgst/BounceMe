@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.46 — December 22, 2026
+
+- Sample equal channels once even with mixing disabled. Reuse an existing preview across both channels when their settings converge.
+- Reuse complete binary exports across text number bases. Keep separate entries for different widths, and retain the selected text base for the next source export.
+
 ## 2.0.45 — December 22, 2026
 
 - Keep absolute and delta output when a silent channel changes. Refresh its preview and use the latest samples when the level returns.

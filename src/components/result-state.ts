@@ -46,7 +46,9 @@ export function createRequest(input: GeneratorSettings, options: ExportSettings)
   return Object.freeze({
     ...identity,
     format,
-    requestKey: identity.generationKey + JSON.stringify(format),
+    requestKey:
+      identity.generationKey +
+      JSON.stringify([format.format, format.elementType, format.format === 'binary' ? null : format.numberBase]),
   });
 }
 export type CalculationRequest = ReturnType<typeof createRequest>;

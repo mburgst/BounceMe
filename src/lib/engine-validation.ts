@@ -31,6 +31,20 @@ export interface Expectation {
 
 const fields = ['pattern1Values', 'pattern2Values', 'absoluteValues', 'values'] as const;
 
+function sharedPreview(source: string, before: Delivery, identity: Identity, changes: Partial<GenerationResult>) {
+  const a = source === 'pattern1Values';
+  if (
+    (!a && source !== 'pattern2Values') ||
+    identity.keyA !== identity.keyB ||
+    identity.keyA !== (a ? before.identity.keyA : before.identity.keyB) ||
+    Object.hasOwn(changes, 'pattern1Values') ||
+    Object.hasOwn(changes, 'pattern2Values')
+  ) {
+    throw new Error('Invalid shared preview.');
+  }
+  changes[a ? 'pattern2Values' : 'pattern1Values'] = before.generation[a ? 'pattern1Values' : 'pattern2Values'];
+}
+
 /** Expand references only after checking the base generation and required fields. */
 function resolveGeneration(data: WorkerSuccess, identity: Identity, received?: Delivery) {
   let generation = data.snapshot.generation;
@@ -40,6 +54,7 @@ function resolveGeneration(data: WorkerSuccess, identity: Identity, received?: D
       throw new Error('The worker update references a stale generation.');
     }
     const changes = { ...patch.changes };
+    if (patch.sharedPreview !== undefined) sharedPreview(patch.sharedPreview, received, identity, changes);
     const { absoluteFrom, valuesFromAbsolute } = patch;
     if (absoluteFrom !== undefined) {
       const expected = identity.output === 'a' ? 'pattern1Values' : 'pattern2Values';

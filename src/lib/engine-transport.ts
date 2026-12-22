@@ -39,6 +39,13 @@ export function prepareEngineResponse(
     }
     for (const key of fields) {
       if (next[key] === previous?.generation[key]) continue;
+      if (patch && (key === 'pattern1Values' || key === 'pattern2Values')) {
+        const other = key === 'pattern1Values' ? 'pattern2Values' : 'pattern1Values';
+        if (next[key] === next[other] && next[key] === previous?.generation[other]) {
+          patch.sharedPreview = other;
+          continue;
+        }
+      }
       if (patch && key === 'absoluteValues') {
         if (next[key] === next.pattern1Values) {
           patch.absoluteFrom = 'pattern1Values';

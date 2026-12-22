@@ -40,15 +40,17 @@ function refresh(
 ): GenerationResult {
   const a = changes?.pattern1Values ? undefined : previous?.pattern1Values;
   const b = changes?.pattern2Values ? undefined : previous?.pattern2Values;
+  const same = identity.keyA === identity.keyB;
   if (!changes || !previous || (changes.absoluteValues && (identity.output === 'mix' || (!a && !b)))) {
     return generateTable(settings, true, identity.output === 'mix' ? inputs : undefined, {
       pattern1Values: a,
       pattern2Values: b,
+      same,
     });
   }
   // Delta-only edits and changes to inaudible channels need no new mix.
-  const pattern1Values = a ?? samplePattern(settings.pattern1, settings);
-  const pattern2Values = b ?? samplePattern(settings.pattern2, settings);
+  const pattern1Values = a ?? (same ? b : undefined) ?? samplePattern(settings.pattern1, settings);
+  const pattern2Values = same ? pattern1Values : (b ?? samplePattern(settings.pattern2, settings));
   const absoluteValues = changes.absoluteValues
     ? identity.output === 'a'
       ? pattern1Values
