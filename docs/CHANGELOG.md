@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.63 — December 22, 2026
+
+- Enforce performance budgets for validation, queued UI work and frame timing on 999,999-value previews and downloads at normal and fourfold CPU throttling.
+- Expand visual regression checks from 12 to 20 desktop and mobile comparisons, including a high-density resize and mixed delta output.
+
 ## 2.0.62 — December 22, 2026
 
 - Separate waveform data, coordinate mapping and canvas rendering from the Svelte component.

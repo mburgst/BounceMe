@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.63 · December 22, 2026
+
+Gate the median of three trials per scenario. The longest active step including UI work must stay below 50 ms. From reply receipt through two animation frames, the limits are 200 ms at normal speed and 400 ms at fourfold throttling. Test the boundaries and incomplete measurements. Compare the new single-point, flat negative, maximum-size mix and resized square-wave delta states against the same fixed v2.0.27 reference and check canvas dimensions.
+
 ## Version 2.0.62 · December 22, 2026
 
 Test coordinates without a browser for compact and main plots, the full signed delta span, collapsed bounds, empty data, single points and constant signals. Replay the drawing-command tests with and without forced bitmap resets and compare the application with the fixed visual reference.

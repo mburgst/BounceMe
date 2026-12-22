@@ -10,13 +10,24 @@ function median(values) {
   return Math.round([...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] * 10) / 10;
 }
 
-function validationStats(rows, label) {
+export function updateStats(rows, label, rate) {
+  const frameLimitMs = rate === 1 ? 200 : 400;
+  assert.equal(rows.length, 3);
+  for (const row of rows) {
+    assert.ok(
+      row.validationMs >= 0 && row.longestMs >= row.validationMs && row.frameMs >= row.longestMs,
+      `${label} incomplete timing sample`,
+    );
+  }
   const longestMs = median(rows.map(row => row.validationMs));
   const includingUiMs = median(rows.map(row => row.longestMs));
+  const frameMs = median(rows.map(row => row.frameMs));
   const slices = median(rows.map(row => row.slices));
   assert.ok(longestMs < limitMs, `${label} validation ran for ${longestMs} ms (median longest task)`);
+  assert.ok(includingUiMs < limitMs, `${label} including UI work ran for ${includingUiMs} ms`);
+  assert.ok(frameMs < frameLimitMs, `${label} took ${frameMs} ms to reach the next frame pair`);
   assert.ok(slices >= 1);
-  return { runs: rows.length, longestMs, includingUiMs, slices };
+  return { runs: rows.length, longestMs, includingUiMs, frameMs, frameLimitMs, slices };
 }
 
 /** Force a fresh four-array response before each download. Time only the work
@@ -29,15 +40,23 @@ async function binaryTrials(page, ready, rate) {
   for (let i = 0; i < 3; i++) {
     await input.fill('128');
     await ready.waitFor();
-    const before = await page.evaluate(() => window.samples.length);
+    const before = await page.evaluate(() => {
+      window.measureFrames = true;
+      return window.samples.length;
+    });
     await input.fill(String(count));
     await ready.waitFor();
+    await page.waitForFunction(i => window.samples[i]?.frameMs > 0, before);
     const bytes = await download(page, `Int32 mix, CPU rate ${rate}`);
+    await page.waitForFunction(i => window.samples[i]?.frameMs > 0, before + 1);
     assert.equal(bytes.length, count * 4);
     const hash = digest(bytes);
     sha256 ??= hash;
     assert.equal(hash, sha256);
-    const replies = await page.evaluate(i => window.samples.slice(i), before);
+    const replies = await page.evaluate(i => {
+      window.measureFrames = false;
+      return window.samples.slice(i);
+    }, before);
     assert.equal(replies.length, 2);
     const [preview, file] = replies;
     assert.ok(preview.deferred && preview.fileBytes === 0);
@@ -50,8 +69,8 @@ async function binaryTrials(page, ready, rate) {
   return {
     rate,
     sha256,
-    preview: validationStats(previews, 'Int32 preview'),
-    binary: validationStats(files, 'Int32 file'),
+    preview: updateStats(previews, 'Int32 preview', rate),
+    binary: updateStats(files, 'Int32 file', rate),
   };
 }
 

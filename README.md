@@ -60,7 +60,11 @@ For all browser checks, run `npx playwright install chromium firefox webkit --on
 
 The build and published ZIP checks report how many bytes remain within the 136 KiB JavaScript limit. The limit includes the page, shared modules and worker before compression. GitHub Actions also compares the total with the preceding release. The quality report measures how many bytes the worker transfers when a silent channel changes or two previews become identical. It checks all nine text formats in decimal and hexadecimal plus the binary file, each with 999,999 values.
 
-In `coverage/browser.json`, `largeTables` reports validation times for a mixed Int32 delta table at normal speed and with fourfold CPU throttling. The clipboard test passes a real `ClipboardItem` to an in-memory destination. It compares all bytes with the downloaded file and leaves the system clipboard untouched. Browser permission prompts require separate manual testing.
+In `coverage/browser.json`, `largeTables` reports the median of three mixed Int32 delta previews and downloads at normal speed and with fourfold CPU throttling. Both validation and the longest step including queued UI updates must stay below 50 ms. From worker reply to the second animation frame after the update, the limits are 200 ms and 400 ms respectively. This second measurement includes scheduler waits and a paint opportunity. It excludes worker computation and does not measure physical display latency.
+
+The visual check compares 20 full-page screenshots against the fixed v2.0.27 reference at desktop and mobile widths. It includes a single point, a flat negative signal, 999,999 mixed delta values and a high-density square-wave delta plot after resizing.
+
+The clipboard test passes a real `ClipboardItem` to an in-memory destination. It compares all bytes with the downloaded file and leaves the system clipboard untouched. Browser permission prompts require separate manual testing.
 
 To self-host, serve the contents of `dist/` over HTTP(S). Relative paths work in subdirectories. Clipboard access requires HTTPS or localhost. See [hosting instructions](docs/WEB_HOSTING.md).
 

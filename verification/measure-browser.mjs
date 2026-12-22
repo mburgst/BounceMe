@@ -85,6 +85,15 @@ export async function preparePage(page, url) {
             return Promise.resolve(task).finally(() => {
               // Also record the final continuation including queued UI updates.
               sample.longestMs = Math.max(sample.longestMs, performance.now() - timer.start);
+              if (window.measureFrames) {
+                // Include all slices and scheduler waits from receipt through a paint
+                // opportunity. The second frame is a proxy for display, not GPU timing.
+                requestAnimationFrame(() =>
+                  requestAnimationFrame(() => {
+                    sample.frameMs = performance.now() - start;
+                  }),
+                );
+              }
             });
           });
       }
