@@ -1,4 +1,5 @@
 import { previewPlan } from './export/preview';
+import { binaryPreview, encodeBinary } from './export/binary';
 import { generationChanges, type GenerationIdentity as Identity } from './generation-identity';
 import type { GenerationResult, GeneratorSettings } from './core';
 import type { EngineResponse, EngineTransportSnapshot, GenerationPatch } from './engine-task';
@@ -256,6 +257,10 @@ function* validateFile(
   validatePreview(snapshot, shown, limited, deferred, meta.isBinary ? binaryBytes : bytes.byteLength);
   if (meta.isBinary) {
     if (!deferred) validateBinary(bytes, values, width);
+    // Complete bytes have already been checked. A deferred preview has no payload.
+    const prefix = deferred ? encodeBinary(values, width, shown * width) : bytes;
+    if (text !== binaryPreview(prefix, actualElementType, values.length))
+      throw new Error('Invalid binary preview.');
     return;
   }
   // A limited source is a standalone program. Its closing syntax and even

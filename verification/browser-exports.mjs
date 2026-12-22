@@ -76,35 +76,52 @@ export async function fullExports(page) {
 }
 
 export async function checkRecovery(browser, url) {
+  return { payload: await recoverBinary(browser, url, false), preview: await recoverBinary(browser, url, true) };
+}
+
+async function recoverBinary(browser, url, alterPreview) {
   const page = await browser.newPage();
   try {
-    await page.addInitScript(() => {
+    await page.addInitScript(alterPreview => {
       let damaged = false;
+      window.workerCount = 0;
       window.Worker = class extends window.Worker {
         constructor(...args) {
           super(...args);
+          window.workerCount++;
           this.addEventListener('message', ({ data }) => {
             const file = data.snapshot?.exported;
             if (file?.isBinary && !damaged) {
-              file.bytes = file.bytes.slice(1);
+              if (alterPreview) data.snapshot.previewText = data.snapshot.previewText.replace('  FF', '  00');
+              else file.bytes = file.bytes.slice(1);
               damaged = true;
             }
           });
         }
       };
-    });
+    }, alterPreview);
     await page.goto(url);
     const ready = page.locator('.live-status', { hasText: 'Ready' });
     await ready.waitFor();
+    const count = alterPreview ? 257 : 256;
+    if (alterPreview) {
+      await page.locator('#point-count').fill(String(count));
+      await ready.waitFor();
+    }
+    const workers = await page.evaluate(() => window.workerCount);
     await page.locator('#export-format').selectOption('binary');
     await page.getByRole('alert').getByText('Calculation interrupted').waitFor();
     assert.ok(await page.getByRole('button', { name: 'Download', exact: true }).isDisabled());
     await page.getByRole('button', { name: 'Retry calculation' }).click();
     await ready.waitFor();
+    assert.equal(await page.evaluate(() => window.workerCount), workers + 1);
     const bytes = await download(page, 'binary recovery');
-    assert.equal(bytes.length, 256);
+    assert.equal(bytes.length, count);
     assert.equal(bytes[0], 255);
-    return { rejected: 'truncated binary', recoveredBytes: bytes.length };
+    return {
+      rejected: alterPreview ? 'altered binary preview' : 'truncated binary',
+      recoveredBytes: bytes.length,
+    };
   } finally {
     await page.close();
   }

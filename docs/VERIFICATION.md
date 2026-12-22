@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.50 · December 22, 2026
+
+The transfer tests exercise 8-, 16- and 32-bit files at the 256-byte boundary, one element beyond it and up to 999,999 values. They alter the first and last displayed bytes and metadata without changing string length. Browser recovery covers a truncated file and a corrupted deferred preview, followed by a fresh worker and successful download.
+
 ## Version 2.0.49 · December 22, 2026
 
 A controlled worker test supersedes a paused validation and sends a duplicate reply. The existing corruption cases exercise the same validation iterator to completion. The browser audit measures synchronous receipt separately from end-to-end downloads and requires the median initial task to stay below 50 ms for each large source format.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.50 — December 22, 2026
+
+- Check the binary hex preview against the waveform, including byte order, offsets, totals and the truncation message.
+- Reject damaged previews before enabling export and support retry with a fresh worker.
+
 ## 2.0.49 — December 22, 2026
 
 - Validate large source downloads in short, cancellable steps so the browser can paint and process edits before validation finishes.
