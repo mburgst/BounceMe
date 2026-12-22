@@ -60,13 +60,23 @@
     }
   }
 
+  function sliderDirection(key: string) {
+    switch (key) {
+      case 'ArrowRight':
+      case 'ArrowUp':
+      case 'PageUp':
+        return 1;
+      case 'ArrowLeft':
+      case 'ArrowDown':
+      case 'PageDown':
+        return -1;
+      default:
+        return 0;
+    }
+  }
+
   function stepSlider(event: KeyboardEvent) {
-    const direction =
-      event.key === 'ArrowRight' || event.key === 'ArrowUp' || event.key === 'PageUp'
-        ? 1
-        : event.key === 'ArrowLeft' || event.key === 'ArrowDown' || event.key === 'PageDown'
-          ? -1
-          : 0;
+    const direction = sliderDirection(event.key);
     let next: string | undefined;
     if (event.key === 'Home') next = String(sliderMin);
     else if (event.key === 'End') next = String(sliderMax);

@@ -1,4 +1,4 @@
-import { readFile, readdir, stat } from 'node:fs/promises';
+import { appendFile, readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { parseSync } from 'vite';
@@ -99,6 +99,13 @@ for (const name of entries) {
 }
 // Budget the uncompressed files so the result is independent of the ZIP implementation.
 const limits = { bytes: 320 * 1024, scriptBytes: profile.scriptKiB * 1024 };
+const remainingScriptBytes = limits.scriptBytes - scriptBytes;
+if (process.env.GITHUB_STEP_SUMMARY) {
+  await appendFile(
+    process.env.GITHUB_STEP_SUMMARY,
+    `### JavaScript size\n\n${scriptBytes} of ${limits.scriptBytes} bytes before compression, including the worker. Remaining budget in bytes is ${remainingScriptBytes}.\n\n`,
+  );
+}
 assert.ok(bytes <= limits.bytes, `Site exceeds 320 KiB (${bytes} bytes)`);
 assert.ok(scriptBytes <= limits.scriptBytes, `JavaScript exceeds ${profile.scriptKiB} KiB (${scriptBytes} bytes)`);
 console.log(
@@ -111,6 +118,7 @@ console.log(
       checkedReferences,
       bytes,
       scriptBytes,
+      remainingScriptBytes,
       limits,
       externalRuntimeDependencies: 0,
       dotnetOrWasmFiles: 0,

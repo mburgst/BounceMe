@@ -18,6 +18,7 @@ export default [
     files: ['**/*.svelte', '**/*.svelte.ts'],
     languageOptions: { parserOptions: { ...parserOptions, parser: babel } },
   },
+  { files: ['src/**/*.{ts,svelte}'], rules: { complexity: ['error', 15] } },
   // TypeScript checks references and unused symbols, including types and template bindings.
   {
     files: ['**/*.{ts,svelte}'],

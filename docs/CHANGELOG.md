@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.48 — December 22, 2026
+
+- Separate binary, assembly, language, literal, preview and table encoding logic. Use the same preview limits and file sizes in the worker and receiver.
+- Enforce a maximum cyclomatic complexity of 15 per function in the application. Split chart drawing, keyboard input and export validation into smaller steps.
+- Report the remaining JavaScript budget in GitHub Actions and check worker transfers for shared previews and silent mixer edits.
+
 ## 2.0.47 — December 22, 2026
 
 - Separate buffer selection, constant tables, silent mixes, selected channels, active mixing and delta encoding. Prepare exact rounding outside the sample loop.

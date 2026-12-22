@@ -80,8 +80,7 @@ interface ValueRange {
   max: number;
 }
 
-/** Validate every value before any bitwise conversion can truncate it. */
-export function valueRange(values: ArrayLike<number>): ValueRange {
+function validateCount(values: ArrayLike<number>) {
   if (values == null || (typeof values !== 'object' && typeof values !== 'function')) {
     throw new TypeError('Export values must be an array-like object containing Int32 integers.');
   }
@@ -89,7 +88,11 @@ export function valueRange(values: ArrayLike<number>): ValueRange {
     throw new RangeError('The value count must be a nonnegative Int32 integer.');
   }
   if (values.length === 0) throw new RangeError('There are no values to export.');
+}
 
+/** Validate every value before any bitwise conversion can truncate it. */
+export function valueRange(values: ArrayLike<number>): ValueRange {
+  validateCount(values);
   let minimum = INT32_MAX;
   let maximum = INT32_MIN;
   // The generator already stores signed 32-bit integers. Other inputs,

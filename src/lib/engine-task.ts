@@ -1,15 +1,7 @@
 import type { GeneratorSettings, GenerationResult } from './core/types';
 import { GenerationCache } from './generation-cache';
-import { typeInfo } from './export/settings';
 export { canonicalGenerationSettings, generationSettingsKey } from './generation-identity';
-import {
-  TEXT_PREVIEW_LIMIT,
-  BINARY_PREVIEW_BYTES,
-  TableEncoder,
-  exportText,
-  type ExportSettings,
-  type ExportResult,
-} from './export';
+import { TEXT_PREVIEW_LIMIT, TableEncoder, exportText, type ExportSettings, type ExportResult } from './export';
 
 export { TEXT_PREVIEW_LIMIT };
 
@@ -69,16 +61,12 @@ export class EngineSession {
     const started = performance.now();
     const generation = this.generations.calculate(settings);
     if (this.lastPreview?.source !== generation.values) this.lastPreview = undefined;
-    const { exported, min, max, deferred } = this.encoder.encode(
+    const { exported, min, max, deferred, plan } = this.encoder.encode(
       generation.values,
       exportSettings,
       previewOnly ? TEXT_PREVIEW_LIMIT : undefined,
     );
-    const count = generation.values.length;
-    const width = typeInfo[exported.actualElementType].width;
-    const limit = exported.isBinary ? BINARY_PREVIEW_BYTES / width : TEXT_PREVIEW_LIMIT;
-    const previewSampleCount = Math.min(count, limit);
-    const previewLimited = count > limit;
+    const { shown: previewSampleCount, limited: previewLimited } = plan;
     let previewText: string;
     if (previewLimited && !exported.isBinary) {
       const key = [exportSettings.format, exportSettings.numberBase, exported.actualElementType].join('/');
@@ -86,7 +74,7 @@ export class EngineSession {
         ? exported.text
         : this.lastPreview?.key === key
           ? this.lastPreview.text
-          : exportText(generation.values.subarray(0, TEXT_PREVIEW_LIMIT), {
+          : exportText(generation.values.subarray(0, previewSampleCount), {
               ...exportSettings,
               elementType: exported.actualElementType,
             });
@@ -96,7 +84,7 @@ export class EngineSession {
       generation,
       exported,
       deferred,
-      fileBytes: exported.isBinary ? count * width : exported.bytes.length,
+      fileBytes: exported.isBinary ? plan.binaryBytes : exported.bytes.length,
       previewText,
       previewLimited,
       previewSampleCount,

@@ -104,6 +104,26 @@ async function checkReuse(page) {
   return { phaseChanges: 4, equivalentMixerEdits: 8, extraRequests, mutedEditBytes };
 }
 
+async function checkSharedPreviews(page) {
+  await page.getByRole('button', { name: 'Reset', exact: true }).click();
+  await ready(page);
+  const first = await page.locator('#pattern1-pattern').inputValue();
+  await page.locator('#pattern-tab-1').click();
+  await ready(page);
+  const before = await page.evaluate(() => window.samples.length);
+  await page.locator('#pattern2-pattern').selectOption(first);
+  await ready(page);
+  const merged = await page.evaluate(() => window.samples.length);
+  assert.equal(merged, before + 1);
+  const mergeBytes = await page.evaluate(() => window.samples.at(-1).transferred);
+  assert.equal(mergeBytes, 0, 'Joining the existing channel must reuse its preview');
+  await page.locator('#point-count').fill('999999');
+  await ready(page);
+  const identicalBytes = await page.evaluate(() => window.samples.at(-1).transferred);
+  assert.equal(identicalBytes, tableBytes, 'Identical channels must share a single waveform');
+  return { mergeBytes, identicalBytes };
+}
+
 async function ready(page) {
   await page.locator('.live-status', { hasText: 'Ready' }).waitFor();
 }
@@ -162,6 +182,7 @@ async function measure(browser, url, current) {
     if (current) {
       checkTimings(stats.timings);
       stats.reuse = await checkReuse(page);
+      stats.sharedPreviews = await checkSharedPreviews(page);
       // Start from a fresh page so that full-file downloads do not bias the first heap sample.
       await page.reload();
       await ready(page);

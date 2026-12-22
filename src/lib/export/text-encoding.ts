@@ -90,6 +90,26 @@ function digitCount(n: number) {
   return n < 10000000 ? 7 : n < 100000000 ? 8 : n < 1000000000 ? 9 : 10;
 }
 
+function writeDecimal(bytes: Uint8Array, offset: number, magnitude: number) {
+  if (magnitude < 0) {
+    bytes[offset++] = 45;
+    magnitude = -magnitude;
+  }
+  if (magnitude < 1000) {
+    if (magnitude >= 100) bytes[offset++] = 48 + Math.floor(magnitude / 100);
+    if (magnitude >= 10) bytes[offset++] = 48 + (Math.floor(magnitude / 10) % 10);
+    bytes[offset++] = 48 + (magnitude % 10);
+  } else {
+    offset += digitCount(magnitude);
+    let cursor = offset;
+    do {
+      bytes[--cursor] = 48 + (magnitude % 10);
+      magnitude = Math.trunc(magnitude / 10);
+    } while (magnitude);
+  }
+  return offset;
+}
+
 /** Decimal CSV and Kick lists need only ASCII digits, minus signs and fixed punctuation.
  * Size the result exactly, then write each magnitude backwards into its own digit span. */
 export function decimalList(values: Int32Array, kick: boolean, columns: number) {
@@ -110,23 +130,7 @@ export function decimalList(values: Int32Array, kick: boolean, columns: number) 
       bytes.set(opening, offset);
       offset += opening.length;
     }
-    let magnitude = values[i]!;
-    if (magnitude < 0) {
-      bytes[offset++] = 45;
-      magnitude = -magnitude;
-    }
-    if (magnitude < 1000) {
-      if (magnitude >= 100) bytes[offset++] = 48 + Math.floor(magnitude / 100);
-      if (magnitude >= 10) bytes[offset++] = 48 + (Math.floor(magnitude / 10) % 10);
-      bytes[offset++] = 48 + (magnitude % 10);
-    } else {
-      offset += digitCount(magnitude);
-      let cursor = offset;
-      do {
-        bytes[--cursor] = 48 + (magnitude % 10);
-        magnitude = Math.trunc(magnitude / 10);
-      } while (magnitude);
-    }
+    offset = writeDecimal(bytes, offset, values[i]!);
     const last = i + 1 === values.length;
     if (kick) {
       const end = last || (i + 1) % columns === 0;

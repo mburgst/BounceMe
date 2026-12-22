@@ -7,6 +7,30 @@ import { prepareEngineResponse, restoreEngineSnapshot } from '../src/lib/engine-
 import { ExportHistory } from '../src/components/export-history';
 
 const settings = { ...defaultSettings(), pointCount: TEXT_PREVIEW_LIMIT + 1 };
+
+test('a later sample can widen the whole binary preview while text still shows 8192 values', () => {
+  const session = new EngineSession();
+  for (const [maximum, width] of [
+    [255, 1],
+    [256, 2],
+    [65536, 4],
+  ] as const) {
+    const request = { ...settings, maximum };
+    request.pattern1 = { ...settings.pattern1, patternId: 'Square', phases: 0, startPercent: 0 };
+    // Both widening thresholds are crossed after the 256-byte preview.
+    const options = defaultExportSettings();
+    const preview = session.run(request, { ...options, format: 'binary' }, true);
+    assert.equal(preview.generation.values.at(-1), maximum);
+    assert.equal(preview.previewSampleCount, 256 / width);
+    assert.equal(preview.fileBytes, settings.pointCount * width);
+    assert.equal(preview.exported.bytes.length, 0);
+    const source = session.run(request, { ...options, format: 'csv' }, true);
+    assert.equal(source.exported.actualElementType, preview.exported.actualElementType);
+    assert.equal(source.previewSampleCount, 8192);
+    assert.equal(source.fileBytes, 0);
+  }
+});
+
 test('decimal worker output matches the reference at every Int32 digit transition and row ending', () => {
   const edges = [0, 2147483647, -2147483648];
   for (let n = 1; n <= 1e9; n *= 10) edges.push(n - 1, n, n + 1, 1 - n, -n, -n - 1);

@@ -40,7 +40,7 @@ Open the local address printed by Vite. Add `-- --host 0.0.0.0` to the developme
 
 | Command | What it does |
 | --- | --- |
-| `npm run lint` | Check JavaScript, TypeScript and Svelte with ESLint and find unused files, exports and dependencies with Knip |
+| `npm run lint` | Run ESLint and Knip. Application functions in `src/` have a cyclomatic complexity limit of 15 |
 | `npm run format` | Format source files, scripts and tests with Prettier |
 | `npm run verify` | Run lint and formatting checks, check Svelte and TypeScript, run Node tests and mathematical boundary cases, build and inspect the static site |
 | `npm run build` | Generate the website in `dist/` |
@@ -57,6 +57,8 @@ For all browser checks, run `npx playwright install chromium firefox webkit --on
 ## Hosting and updates
 
 [GitHub Actions](https://github.com/mburgst/BounceMe/actions/workflows/verify.yml) checks pull requests and pushes to `main` on Node.js 22, 24 and 26. The Node.js 24 job also runs the coverage, browser and compiler checks. Download **BounceMe-Quality** for reports and screenshots or **BounceMe-Web-Static** for the ready-to-host site. Only verified builds from `main` deploy to GitHub Pages.
+
+The build and published ZIP checks report how many bytes remain within the 136 KiB JavaScript limit. The limit includes the page, shared modules and worker before compression. The quality report also measures how many bytes the worker transfers when a silent channel changes or two previews become identical.
 
 To self-host, serve the contents of `dist/` over HTTP(S). Relative paths work in subdirectories. Clipboard access requires HTTPS or localhost. See [hosting instructions](docs/WEB_HOSTING.md).
 

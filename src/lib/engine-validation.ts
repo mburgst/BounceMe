@@ -1,15 +1,8 @@
+import { previewPlan } from './export/preview';
 import { generationChanges, type GenerationIdentity as Identity } from './generation-identity';
 import type { GenerationResult, GeneratorSettings } from './core';
 import type { EngineResponse, EngineTransportSnapshot, GenerationPatch } from './engine-task';
-import {
-  TEXT_PREVIEW_LIMIT,
-  BINARY_PREVIEW_BYTES,
-  type ExportSettings,
-  typeInfo,
-  validateExport,
-  exportMetadata,
-  valueRange,
-} from './export/settings';
+import { type ExportSettings, validateExport, exportMetadata, valueRange } from './export/settings';
 import { restoreEngineSnapshot } from './engine-transport';
 import { matchesSource } from './export';
 
@@ -257,13 +250,10 @@ function validateFile(
   const { values } = delivery.generation;
   const { actualElementType, meta } = validateMetadata(snapshot, delivery, format);
   const { bytes } = snapshot.exported;
-  const { width } = typeInfo[actualElementType];
-  const count = values.length;
-  const shown = Math.min(count, meta.isBinary ? BINARY_PREVIEW_BYTES / width : TEXT_PREVIEW_LIMIT);
-  const limited = shown < count;
+  const { width, shown, limited, binaryBytes } = previewPlan(values.length, actualElementType, meta.isBinary);
   const deferred = previewOnly && limited;
   const text = snapshot.previewText;
-  validatePreview(snapshot, shown, limited, deferred, meta.isBinary ? count * width : bytes.byteLength);
+  validatePreview(snapshot, shown, limited, deferred, meta.isBinary ? binaryBytes : bytes.byteLength);
   if (meta.isBinary) {
     if (!deferred) validateBinary(bytes, values, width);
     return;
