@@ -283,16 +283,15 @@ export class ExactMix implements ExactRounding {
       ay = a.slope * b.denominator;
     const bx = b.base * a.denominator,
       by = b.slope * a.denominator;
-    if (mode === 'minimum' || mode === 'maximum' || mode === 'multiply') {
-      const d = mode === 'multiply' ? BigInt(maximum - minimum) * common : 1n;
+    if (mode === 'multiply') {
+      const denominator = BigInt(maximum - minimum) * common * common;
       let fixed: number | undefined;
       return (index: number, approximation: number) => {
         if (fixed !== undefined) return fixed;
         const x = ax + ay * BigInt(index),
           y = bx + by * BigInt(index);
-        const value = mode === 'multiply' ? x * y : (mode === 'minimum' ? x < y : x > y) ? x : y;
         const lower = Math.floor(approximation);
-        const diff = value + (sum - BigInt(2 * lower + 1)) * common * d;
+        const diff = x * y + (sum - BigInt(2 * lower + 1)) * denominator;
         const rounded = diff === 0n ? evenTie(lower) : diff < 0n ? lower : lower + 1;
         if (!ay && !by) fixed = rounded;
         return rounded;

@@ -6,6 +6,41 @@ import { EngineSession } from '../src/lib/engine-task';
 import { defaultExportSettings } from '../src/lib/export';
 
 type Mode = MixerSettings['mixMode'];
+
+for (const mixMode of ['minimum', 'maximum'] as const) {
+  test(`${mixMode} rounds each scaled sine independently of the other phase`, () => {
+    const sign = mixMode === 'minimum' ? -1 : 1;
+    for (const swap of [false, true]) {
+      const settings = { ...defaultSettings(), mix: true, mixMode, pointCount: 4, minimum: -100, maximum: 100 };
+      const [winner, other] = swap
+        ? ([settings.pattern2, settings.pattern1] as const)
+        : ([settings.pattern1, settings.pattern2] as const);
+      Object.assign(winner, { patternId: 'SinusComplete', phaseShift: 45, invert: sign < 0 });
+      other.patternId = 'SinusComplete';
+      const session = new EngineSession();
+      for (const [amplitude, gain, rounded] of [
+        [9, 50, 4],
+        [15, 10, 2],
+        [1.5, 100, 2],
+        [9.1, 50, 5],
+        [8.9, 50, 4],
+      ] as const) {
+        winner.startPercent = winner.endPercent = amplitude;
+        settings.gainA = swap ? 90 : gain;
+        settings.gainB = swap ? gain : 90;
+        for (const offset of [0, 10, 5]) {
+          other.phaseShift = (sign < 0 ? 45 : 135) - offset;
+          for (const delta of [false, true]) {
+            const input = { ...settings, delta };
+            const result = session.run(input, defaultExportSettings());
+            assert.equal(result.generation.values[0], sign * rounded);
+            assert.deepEqual(result.generation, generate(input));
+          }
+        }
+      }
+    }
+  });
+}
 // Integer reference for two square waves with a radius of 100 and nine samples.
 // Envelope endpoints and levels arrive in tenths of a percent. Interpolation
 // across eight steps gives both signed amplitudes a denominator of 80,000.

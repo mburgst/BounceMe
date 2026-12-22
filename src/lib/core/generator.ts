@@ -112,13 +112,24 @@ export function generateTable(
   const first = tableSource(settings, 'pattern1', pattern1Values, inputs);
   const second = tableSource(settings, 'pattern2', pattern2Values, inputs);
   const mixer = mixerSettings(settings);
-  const mix = settings.mix ? createMixer(mixer, settings.minimum, settings.maximum) : undefined;
-  const fullGain = mixer.gainA === 100 && mixer.gainB === 100;
-  const mixed = mix ? new ExactMix(first.exact, second.exact, mixer, settings) : undefined;
+  const verificationBand = roundingBand(settings);
+  const extremum = mixer.mixMode === 'minimum' || mixer.mixMode === 'maximum';
+  // A single channel is the linear sum of its scaled amplitude and zero.
+  // Its exact rounding must be independent of the other channel's phase.
+  const level = (source: typeof first, gain: number) =>
+    gain === 100
+      ? source.exact
+      : new ExactMix(source.exact, undefined, { ...mixer, mixMode: 'add', gainA: gain, gainB: 0 }, settings);
+  const levels = settings.mix && extremum ? [level(first, mixer.gainA), level(second, mixer.gainB)] : undefined;
+  const mix = settings.mix
+    ? createMixer(mixer, settings.minimum, settings.maximum, (value, channel) =>
+        quantize(value, settings.minimum, settings.maximum, levels![channel], verificationBand),
+      )
+    : undefined;
+  const mixed = mix && !extremum ? new ExactMix(first.exact, second.exact, mixer, settings) : undefined;
   // At the crossfade stops use the same exact rounding as the selected input.
   const useA = mixer.mixMode === 'crossfade' && mixer.crossfade === 0 && mixer.gainA === 100;
   const useB = mixer.mixMode === 'crossfade' && mixer.crossfade === 100 && mixer.gainB === 100;
-  const verificationBand = roundingBand(settings);
   for (let i = 0; i < count; i++) {
     const a = first.sample(i);
     const b = second.sample(i);
@@ -128,10 +139,7 @@ export function generateTable(
       if (!share) absoluteValues[i] = settings.activePattern === 0 ? pattern1Values[i]! : pattern2Values[i]!;
     } else if (useA) absoluteValues[i] = pattern1Values[i]!;
     else if (useB) absoluteValues[i] = pattern2Values[i]!;
-    else if (fullGain && mixer.mixMode === 'minimum')
-      absoluteValues[i] = Math.min(pattern1Values[i]!, pattern2Values[i]!);
-    else if (fullGain && mixer.mixMode === 'maximum')
-      absoluteValues[i] = Math.max(pattern1Values[i]!, pattern2Values[i]!);
+    else if (extremum) absoluteValues[i] = mix(a, b);
     else absoluteValues[i] = quantize(mix(a, b), settings.minimum, settings.maximum, mixed, verificationBand);
   }
 

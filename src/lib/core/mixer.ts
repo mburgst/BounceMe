@@ -31,7 +31,12 @@ function usesAverage({ mixMode, crossfade }: MixerSettings) {
 
 /** Work in signed amplitudes around the output midpoint. Apply gain before combining.
  * Keep percentages in the numerator until the final division. Equal bounds bypass the mixer. */
-export function createMixer(settings: MixerSettings, minimum: number, maximum: number) {
+export function createMixer(
+  settings: MixerSettings,
+  minimum: number,
+  maximum: number,
+  roundLevel: (value: number, channel: 0 | 1) => number,
+) {
   const { mixMode, crossfade, gainA, gainB } = settings;
   const center = (minimum + maximum) / 2;
   const radius = (maximum - minimum) / 2;
@@ -54,9 +59,12 @@ export function createMixer(settings: MixerSettings, minimum: number, maximum: n
       case 'multiply':
         return center + (x * y) / (radius * 10_000);
       case 'minimum':
-        return center + Math.min(x, y) / 100;
-      case 'maximum':
-        return center + Math.max(x, y) / 100;
+      case 'maximum': {
+        // Rounding is monotone. Compare the individually scaled and rounded channels.
+        const left = roundLevel(gainA === 100 ? a : center + x / 100, 0);
+        const right = roundLevel(gainB === 100 ? b : center + y / 100, 1);
+        return mode === 'minimum' ? Math.min(left, right) : Math.max(left, right);
+      }
     }
   };
 }

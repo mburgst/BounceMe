@@ -189,6 +189,30 @@ async function testBrowser(engine) {
       assert.equal(await data.inputValue(), '-2,-2,2,2\n');
       assert.equal((await save('.csv')).toString(), '-2,-2,2,2\n');
     }
+    // The losing sine moves away from an axis while the winning input stays at +/-4.5.
+    await page.locator('#pattern2-pattern').selectOption('SinusComplete');
+    await tabA.click();
+    await page.locator('#pattern1-pattern').selectOption('SinusComplete');
+    await page.locator('#pattern1-phase-shift').fill('45');
+    await page.locator('#pattern1-start').fill('9');
+    await page.locator('#pattern1-end').fill('9');
+    await setLevel('gainA', 50);
+    await setLevel('gainB', 100);
+    for (const [id, shift, expected] of [
+      ['maximum', '125', '4,0,94,34\n'],
+      ['minimum', '35', '-4,0,-94,-34\n'],
+    ]) {
+      if (id === 'minimum') {
+        await tabA.click();
+        await page.getByRole('checkbox', { name: 'Invert', exact: true }).check();
+      }
+      await mode.selectOption(id);
+      await tabB.click();
+      await page.locator('#pattern2-phase-shift').fill(shift);
+      await ready();
+      assert.equal(await data.inputValue(), expected);
+      assert.equal((await save('.csv')).toString(), expected);
+    }
     await page.getByRole('button', { name: 'Reset', exact: true }).click();
     await ready();
     assert.ok(!(await mixSwitch.isChecked()));

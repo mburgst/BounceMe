@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.34 — December 22, 2026
+
+- Fix Minimum and Maximum rounding when only one input qualifies for exact scaling. A quieter sine can no longer change rounding of a louder input in Maximum, or conversely in Minimum.
+- Check both channel orders, fractional levels, negative values and delta output. Verify the two-sine regressions in the preview and downloaded CSV in all three browser engines.
+
 ## 2.0.33 — December 22, 2026
 
 - Benchmark all seven mixer modes with 999,999 values and compare full waveform hashes, worker times and time to Ready with the preceding stable release.
