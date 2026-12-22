@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.61 · December 22, 2026
+
+Simulate twenty overlapping window and observer notifications, unchanged sizes, hidden source replacements and unmounting before paint. Require one final resize and no orphaned callbacks. Exercise eviction and reuse across mounted plots, including views with identical contents.
+
 ## Version 2.0.60 · December 22, 2026
 
 Interrupt validation mid-scan and reject a malformed preview after scanning. Neither may publish partial indexes. Check every indexed block against its original samples, reject corruption on both sides of 128- and 16,384-value boundaries and reuse all three plotted indexes on a full download.

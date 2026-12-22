@@ -30,20 +30,34 @@
   let cached: PlotData | undefined;
 
   onMount(() => {
-    const resize = () => {
+    let frame: number | undefined;
+    const measure = () => {
+      frame = undefined;
       width = host.clientWidth;
       height = host.clientHeight;
       ratio = Math.min(window.devicePixelRatio || 1, 3);
     };
+    // Window and observer events can describe the same resize. Read layout once.
+    const resize = () => {
+      frame ??= window.requestAnimationFrame(measure);
+    };
     const observer = new ResizeObserver(resize);
     observer.observe(host);
     window.addEventListener('resize', resize);
-    resize();
+    measure();
     return () => {
+      if (frame !== undefined) window.cancelAnimationFrame(frame);
       observer.disconnect();
       window.removeEventListener('resize', resize);
     };
   });
+
+  function sizeBitmap() {
+    const bitmapWidth = Math.round(width * ratio);
+    const bitmapHeight = Math.round(height * ratio);
+    if (canvas.width !== bitmapWidth) canvas.width = bitmapWidth;
+    if (canvas.height !== bitmapHeight) canvas.height = bitmapHeight;
+  }
 
   function verticalRange(data: PlotData | undefined) {
     let yMin = data?.min ?? 0;
@@ -63,15 +77,12 @@
 
   $effect(() => {
     const hasData = !!values?.length;
-    // Release old arrays when cleared, even while hidden or before canvas sizing.
-    if (!hasData) cached = undefined;
+    // Release obsolete arrays even if a hidden chart cannot draw the new data.
+    if (cached?.source !== values) cached = undefined;
     if (!canvas || width <= 0 || height <= 0) return;
     const context = canvas.getContext('2d');
     if (!context) return;
-    const bitmapWidth = Math.round(width * ratio);
-    const bitmapHeight = Math.round(height * ratio);
-    if (canvas.width !== bitmapWidth) canvas.width = bitmapWidth;
-    if (canvas.height !== bitmapHeight) canvas.height = bitmapHeight;
+    sizeBitmap();
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
     context.clearRect(0, 0, width, height);
 

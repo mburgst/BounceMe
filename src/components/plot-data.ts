@@ -19,10 +19,26 @@ export interface PlotData {
 const summaries = new WeakMap<Int32Array, PlotData[]>();
 
 export function summarize(source: Int32Array, bucketCount: number, cached?: PlotData): PlotData {
-  if (cached?.source === source && cached.bucketCount === bucketCount) return cached;
   const recent = summaries.get(source) ?? [];
-  const match = recent.find(row => row.bucketCount === bucketCount);
-  if (match) return match;
+  const index = recent.findIndex(row => row.bucketCount === bucketCount);
+  if (index >= 0) {
+    const match = recent[index]!;
+    if (index !== recent.length - 1) {
+      recent.splice(index, 1);
+      recent.push(match);
+    }
+    return match;
+  }
+  // A mounted chart can still hold a width that another plot evicted.
+  const result =
+    cached?.source === source && cached.bucketCount === bucketCount ? cached : buildSummary(source, bucketCount);
+  recent.push(result);
+  if (recent.length > 3) recent.shift();
+  summaries.set(source, recent);
+  return result;
+}
+
+function buildSummary(source: Int32Array, bucketCount: number) {
   const buckets: Bucket[] = [];
   const blocks = plotIndex(source, bucketCount);
   let minimum = Infinity;
@@ -35,9 +51,5 @@ export function summarize(source: Int32Array, bucketCount: number, cached?: Plot
     if (max > maximum) maximum = max;
     buckets.push({ first: source[start]!, last: source[end - 1]!, min, max });
   }
-  const result = { source, bucketCount, min: minimum, max: maximum, buckets };
-  recent.push(result);
-  if (recent.length > 3) recent.shift();
-  summaries.set(source, recent);
-  return result;
+  return { source, bucketCount, min: minimum, max: maximum, buckets };
 }

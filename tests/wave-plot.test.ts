@@ -23,6 +23,21 @@ test('immutable charts share exact summaries by buffer and retain only three wid
   assert.deepEqual(resized, initial);
 });
 
+test('active resolutions survive cache churn and mounted plots can restore an evicted width', () => {
+  const values = new Int32Array(16_384);
+  const active = summarize(values, 40);
+  const old = summarize(values, 50);
+  summarize(values, 60);
+  assert.equal(summarize(values, 40), active);
+  summarize(values, 70);
+  assert.equal(summarize(values, 40, active), active);
+  assert.notEqual(summarize(values, 50), old);
+  for (const width of [80, 90, 100]) summarize(values, width);
+  assert.equal(summarize(values, 40, active), active);
+  assert.equal(summarize(values, 40), active);
+  assert.notEqual(summarize(values.slice(), 40, active), active);
+});
+
 interface PlotScript {
   testAttach(host: unknown, canvas: unknown): void;
   testValues(values: Int32Array | null): void;
@@ -182,8 +197,23 @@ function harness(context: TestContext, width = 800, height = 223, ratio = 3) {
   const previousObserver = Object.getOwnPropertyDescriptor(globalThis, 'ResizeObserver');
   const listeners = new Set<() => void>();
   const observers: Observer[] = [];
+  const frames = new Map<number, () => void>();
+  let nextFrame = 0;
+  function paint() {
+    const pending = [...frames.values()];
+    frames.clear();
+    pending.forEach(callback => callback());
+    flush();
+  }
   const browser = {
     devicePixelRatio: ratio,
+    requestAnimationFrame(callback: () => void) {
+      frames.set(nextFrame, callback);
+      return nextFrame++;
+    },
+    cancelAnimationFrame(id: number) {
+      frames.delete(id);
+    },
     addEventListener(_type: string, callback: () => void) {
       listeners.add(callback);
     },
@@ -236,6 +266,8 @@ function harness(context: TestContext, width = 800, height = 223, ratio = 3) {
     reference: plots[1]!,
     listeners,
     observers,
+    frames,
+    paint,
     unmount,
     values(values: Int32Array | null) {
       plots.forEach(plot => plot.script.testValues(values));
@@ -253,7 +285,7 @@ function harness(context: TestContext, width = 800, height = 223, ratio = 3) {
       plots.forEach(plot => Object.assign(plot.host, { clientWidth: nextWidth, clientHeight: nextHeight }));
       browser.devicePixelRatio = nextRatio;
       observers.forEach(observer => observer.deliver());
-      flush();
+      paint();
     },
     equivalent() {
       assert.deepEqual(
@@ -267,6 +299,34 @@ function harness(context: TestContext, width = 800, height = 223, ratio = 3) {
     },
   };
 }
+
+test('observer and window bursts use the final layout once and cancel outstanding frames on removal', context => {
+  const view = harness(context, 400, 200, 1);
+  const { host, canvas } = view.actual;
+  for (let width = 410; width <= 600; width += 10) {
+    host.clientWidth = width;
+    view.listeners.forEach(callback => callback());
+    view.observers.forEach(observer => observer.deliver());
+  }
+  assert.equal(view.frames.size, 2, 'one scheduled measurement per mounted plot');
+  assert.equal(canvas.context.frames.length, 1);
+  view.paint();
+  assert.equal(canvas.bitmapWidth, 600);
+  assert.equal(canvas.context.frames.length, 2);
+  view.listeners.forEach(callback => callback());
+  view.paint();
+  assert.equal(canvas.context.frames.length, 2, 'unchanged layout retained');
+  view.resize(0, 0);
+  const next = new Int32Array([1, 2]);
+  view.values(next);
+  assert.equal(view.actual.script.testCachedSource(), undefined);
+  view.resize(500, 200);
+  assert.equal(view.actual.script.testCachedSource(), next);
+  view.observers.forEach(observer => observer.deliver());
+  assert.equal(view.frames.size, 2);
+  view.unmount();
+  assert.equal(view.frames.size, 0);
+});
 
 test('data-only plot redraws preserve drawing commands while avoiding redundant bitmap resets', context => {
   const view = harness(context);

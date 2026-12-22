@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.61 — December 22, 2026
+
+- Combine window and observer resize bursts into one measurement per plot per animation frame.
+- Keep the three most recently used plot resolutions per waveform and release obsolete samples while a plot is hidden.
+
 ## 2.0.60 — December 22, 2026
 
 - Build plot indexes while checking large waveform ranges and deltas in interruptible slices.
