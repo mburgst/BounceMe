@@ -1,6 +1,6 @@
 import type { GeneratorSettings, PatternSettings } from '../lib/core';
 import type { ExportSettings } from '../lib/export';
-import { describeGeneration } from '../lib/generation-identity';
+import { describeRequest, previewChanges } from '../lib/generation-identity';
 import type { EngineSnapshot } from '../lib/engine-task';
 
 /** Keep the settings identities beside the snapshot they actually produced. */
@@ -41,22 +41,10 @@ export function selectCurrentResults(
 
 /** A request owns the frozen values it will send. Keys are for comparison only. */
 export function createRequest(input: GeneratorSettings, options: ExportSettings) {
-  const identity = describeGeneration(input);
-  // A full-level stop has the same output key as an unmixed channel. Preserve
-  // the active crossfader so the worker can retain its two unrounded sources.
-  const settings =
-    input.mix && !identity.settings.mix && input.minimum !== input.maximum
-      ? Object.freeze({
-          ...identity.settings,
-          mix: true,
-          mixMode: 'crossfade' as const,
-          crossfade: input.crossfade,
-        })
-      : identity.settings;
+  const identity = describeRequest(input);
   const format = Object.freeze({ ...options });
   return Object.freeze({
     ...identity,
-    settings,
     format,
     requestKey: identity.generationKey + JSON.stringify(format),
   });
@@ -71,10 +59,10 @@ export function currentPreviews(
   if (!completed || !next) return {};
   const { generation } = completed.snapshot;
   if (completed.generationKey === next.generationKey) return generation;
-  const previous = completed.request;
+  const changes = previewChanges(completed.request, next);
   return {
-    pattern1Values: previous.keyA === next.keyA ? generation.pattern1Values : undefined,
-    pattern2Values: previous.keyB === next.keyB ? generation.pattern2Values : undefined,
+    pattern1Values: !changes.pattern1Values ? generation.pattern1Values : undefined,
+    pattern2Values: !changes.pattern2Values ? generation.pattern2Values : undefined,
   };
 }
 

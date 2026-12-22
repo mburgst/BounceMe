@@ -2,6 +2,22 @@ import { defaultSettings, type GeneratorSettings, type PatternSettings } from '.
 import { phaseRemainder } from './core/phase';
 import { isZeroMix, mixerSettings, selectedInput } from './core/mixer';
 
+function canonicalMixer(input?: GeneratorSettings) {
+  const mixer = mixerSettings(input);
+  // Only the calculation snapshot is normalized. The UI keeps both original levels.
+  if (isZeroMix(mixer)) {
+    mixer.mixMode = 'average';
+    mixer.gainA = mixer.gainB = 0;
+    mixer.crossfade = 50;
+  } else if (mixer.mixMode === 'crossfade') {
+    if (mixer.crossfade === 50) mixer.mixMode = 'average';
+    if (mixer.crossfade === 0) mixer.gainB = 0;
+    if (mixer.crossfade === 100) mixer.gainA = 0;
+  } else mixer.crossfade = 50;
+
+  return mixer;
+}
+
 /** Canonicalize only settings that cannot affect either generated pattern. */
 export function canonicalGenerationSettings(settings: GeneratorSettings): GeneratorSettings {
   const { minimum, maximum, pointCount, delta } = settings;
@@ -27,17 +43,7 @@ export function canonicalGenerationSettings(settings: GeneratorSettings): Genera
     };
   };
   const selected = selectedInput(settings);
-  const mixer = mixerSettings(selected === undefined ? settings : undefined);
-  // Only the calculation snapshot is normalized. The UI keeps both original levels.
-  if (isZeroMix(mixer)) {
-    mixer.mixMode = 'average';
-    mixer.gainA = mixer.gainB = 0;
-    mixer.crossfade = 50;
-  } else if (mixer.mixMode === 'crossfade') {
-    if (mixer.crossfade === 50) mixer.mixMode = 'average';
-    if (mixer.crossfade === 0) mixer.gainB = 0;
-    if (mixer.crossfade === 100) mixer.gainA = 0;
-  } else mixer.crossfade = 50;
+  const mixer = canonicalMixer(selected === undefined ? settings : undefined);
   return {
     pointCount,
     minimum,
@@ -63,7 +69,7 @@ function patternKeys(settings: GeneratorSettings) {
   return { keyA: JSON.stringify([bounds, pattern1]), keyB: JSON.stringify([bounds, pattern2]) };
 }
 
-export function describeGeneration(input: GeneratorSettings) {
+function describeGeneration(input: GeneratorSettings) {
   const settings = canonicalGenerationSettings(input);
   Object.freeze(settings.pattern1);
   Object.freeze(settings.pattern2);
@@ -71,6 +77,22 @@ export function describeGeneration(input: GeneratorSettings) {
   return { settings, generationKey: JSON.stringify(settings), ...patternKeys(settings) };
 }
 
+export function describeRequest(input: GeneratorSettings) {
+  const identity = describeGeneration(input);
+  // A full-level stop has the same output key as an unmixed channel. Preserve
+  // the active crossfader so the worker can retain its two unrounded sources.
+  const settings =
+    input.mix && !identity.settings.mix && input.minimum !== input.maximum
+      ? Object.freeze({
+          ...identity.settings,
+          mix: true,
+          mixMode: 'crossfade' as const,
+          crossfade: input.crossfade,
+        })
+      : identity.settings;
+
+  return { ...identity, settings };
+}
 export function generationIdentity(settings: GeneratorSettings) {
   const { settings: canonical, generationKey, keyA, keyB } = describeGeneration(settings);
   const output = canonical.mix ? 'mix' : canonical.activePattern === 0 ? 'a' : 'b';
@@ -78,18 +100,25 @@ export function generationIdentity(settings: GeneratorSettings) {
   return { generationKey, keyA, keyB, output, mixerKey, delta: canonical.delta } as const;
 }
 
+export type GenerationIdentity = ReturnType<typeof generationIdentity>;
+export type GenerationChanges = ReturnType<typeof generationChanges>;
+type PreviewKeys = Pick<GenerationIdentity, 'keyA' | 'keyB'>;
+export function previewChanges(before: PreviewKeys, after: PreviewKeys) {
+  return { pattern1Values: before.keyA !== after.keyA, pattern2Values: before.keyB !== after.keyB };
+}
+
+function selectedKey(identity: GenerationIdentity) {
+  return identity.output === 'a' ? identity.keyA : identity.keyB;
+}
+
 /** Independent checks on each side of the worker boundary. */
-export function generationChanges(
-  before: ReturnType<typeof generationIdentity>,
-  after: ReturnType<typeof generationIdentity>,
-) {
-  const pattern1Values = before.keyA !== after.keyA;
-  const pattern2Values = before.keyB !== after.keyB;
+export function generationChanges(before: GenerationIdentity, after: GenerationIdentity) {
+  const { pattern1Values, pattern2Values } = previewChanges(before, after);
   // When two previews coincide a change of selected channel can reuse the same array.
   const absoluteValues =
     before.output === 'mix' || after.output === 'mix'
       ? before.output !== after.output || before.mixerKey !== after.mixerKey || pattern1Values || pattern2Values
-      : (before.output === 'a' ? before.keyA : before.keyB) !== (after.output === 'a' ? after.keyA : after.keyB);
+      : selectedKey(before) !== selectedKey(after);
   return {
     pattern1Values,
     pattern2Values,

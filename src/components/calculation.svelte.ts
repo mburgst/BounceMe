@@ -56,6 +56,44 @@ export function createCalculation(readForm: () => FormValidation, readFormat: ()
     completed = { generationKey: task.generationKey, requestKey: task.requestKey, request: task, snapshot };
   }
 
+  async function recoverChart(instance: Engine, task: CalculationRequest, started: number) {
+    const generation = task.generationKey;
+    if (completed?.generationKey === generation) return;
+    // The failed export has already generated valid arrays. Recover only the chart.
+    const snapshot = await instance.update(
+      task.settings,
+      { format: 'csv', numberBase: 'decimal', elementType: 'auto' },
+      true,
+    );
+    if (started === version) completed = { generationKey: generation, requestKey: '', request: task, snapshot };
+  }
+
+  async function runPreview(instance: Engine, task: CalculationRequest, started: number) {
+    try {
+      const next = await instance.update(task.settings, task.format, true);
+      if (started === version) accept(task, next);
+    } catch (reason) {
+      if (started !== version) return;
+      if (reason instanceof ExportRangeError) {
+        try {
+          await recoverChart(instance, task, started);
+          if (started === version) error = reason;
+          return;
+        } catch (failure) {
+          handleFailure(failure, task, started);
+        }
+      } else handleFailure(reason, task, started);
+    } finally {
+      if (started === version) pending = false;
+    }
+  }
+
+  function handleFailure(reason: unknown, task: CalculationRequest, started: number) {
+    if (started !== version || (reason instanceof Error && reason.name === 'AbortError')) return;
+    if (completed?.generationKey !== task.generationKey) completed = null;
+    error = reason instanceof Error ? reason : new Error(String(reason));
+  }
+
   $effect(() => {
     const instance = engine;
     // Depend on scalar identities only. Equivalent drafts keep the current result.
@@ -85,35 +123,7 @@ export function createCalculation(readForm: () => FormValidation, readFormat: ()
     }
     const delay = calculationDelay(prior?.settings, task.settings, sameGeneration && untrack(() => pending));
     pending = true;
-    const timer = setTimeout(async () => {
-      try {
-        try {
-          const next = await instance.update(task.settings, task.format, true);
-          if (started === version) accept(task, next);
-        } catch (reason) {
-          if (!(reason instanceof ExportRangeError)) throw reason;
-          if (started !== version) return;
-          if (completed?.generationKey !== generation) {
-            // The worker has already calculated the table. Request a bounded, universally valid
-            // preview to recover its arrays. Never expose or cache this as the selected export.
-            const snapshot = await instance.update(
-              task.settings,
-              { format: 'csv', numberBase: 'decimal', elementType: 'auto' },
-              true,
-            );
-            if (started !== version) return;
-            completed = { generationKey: generation, requestKey: '', request: task, snapshot };
-          }
-          error = reason;
-        }
-      } catch (reason) {
-        if (started !== version || (reason instanceof Error && reason.name === 'AbortError')) return;
-        if (completed?.generationKey !== generation) completed = null;
-        error = reason instanceof Error ? reason : new Error(String(reason));
-      } finally {
-        if (started === version) pending = false;
-      }
-    }, delay);
+    const timer = setTimeout(() => void runPreview(instance, task, started), delay);
     return () => clearTimeout(timer);
   });
 

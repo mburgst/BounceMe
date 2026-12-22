@@ -1,4 +1,4 @@
-import { generationChanges, type generationIdentity } from './generation-identity';
+import { generationChanges, type GenerationIdentity as Identity } from './generation-identity';
 import type { GenerationResult, GeneratorSettings } from './core';
 import type { EngineResponse, EngineTransportSnapshot } from './engine-task';
 import {
@@ -12,7 +12,7 @@ import {
 } from './export/settings';
 import { restoreEngineSnapshot } from './engine-transport';
 
-type Identity = ReturnType<typeof generationIdentity>;
+type WorkerSuccess = Extract<EngineResponse, { ok: true }>;
 export interface Delivery {
   identity: Identity;
   generation: GenerationResult;
@@ -30,18 +30,8 @@ export interface Expectation {
 
 const fields = ['pattern1Values', 'pattern2Values', 'absoluteValues', 'values'] as const;
 
-function readGeneration(
-  data: Extract<EngineResponse, { ok: true }>,
-  current: Expectation,
-  received?: Delivery,
-): Delivery {
-  const {
-    identity,
-    settings: { pointCount, minimum, maximum },
-  } = current;
-  if (!Number.isSafeInteger(data.generationId) || data.generationId < 1 || !data.snapshot) {
-    throw new Error('Invalid worker generation identifier.');
-  }
+/** Expand references only after checking the base generation and required fields. */
+function resolveGeneration(data: WorkerSuccess, identity: Identity, received?: Delivery) {
   let generation = data.snapshot.generation;
   if (data.patch !== undefined) {
     const patch = data.patch;
@@ -75,6 +65,19 @@ function readGeneration(
     if (!Object.hasOwn(changes, 'startValue')) throw new Error('Missing generation anchor.');
     generation = { ...received.generation, ...changes };
   }
+
+  return generation;
+}
+
+function readGeneration(data: WorkerSuccess, current: Expectation, received?: Delivery): Delivery {
+  const {
+    identity,
+    settings: { pointCount },
+  } = current;
+  if (!Number.isSafeInteger(data.generationId) || data.generationId < 1 || !data.snapshot) {
+    throw new Error('Invalid worker generation identifier.');
+  }
+  const generation = resolveGeneration(data, identity, received);
   if (generation === null) {
     if (
       !received ||
@@ -92,6 +95,15 @@ function readGeneration(
     generation.startValue !== generation.values[0]
   )
     throw new Error('The worker returned invalid generation data.');
+  const { min, max, ranges } = validateSamples(generation, current, received);
+  return { identity, generation, generationId: data.generationId, min, max, ranges };
+}
+
+function validateSamples(
+  generation: GenerationResult,
+  { identity, settings: { pointCount, minimum, maximum } }: Expectation,
+  received?: Delivery,
+) {
   const { values, absoluteValues, pattern1Values: a, pattern2Values: b } = generation;
   const selected = identity.output === 'mix' ? null : identity.output === 'a' ? a : b;
   // Only immutable arrays from the immediately preceding delivery can be reused.
@@ -118,7 +130,25 @@ function readGeneration(
       if (v > max) max = v;
     }
   }
-  return { identity, generation, generationId: data.generationId, min, max, ranges };
+
+  return { min, max, ranges };
+}
+
+function validateBinary(bytes: Uint8Array, values: Int32Array, width: number) {
+  const count = values.length;
+  if (bytes.length !== count * width) throw new Error('Invalid binary size.');
+  const data = new DataView(bytes.buffer);
+  for (let i = 0; i < count; i++) {
+    const n = values[i]!;
+    if (
+      width === 1
+        ? bytes[i] !== (n & 255)
+        : width === 2
+          ? data.getUint16(i * 2, true) !== (n & 65535)
+          : data.getInt32(i * 4, true) !== n
+    )
+      throw new Error('Binary data does not match the waveform.');
+  }
 }
 
 function validateFile(
@@ -176,19 +206,7 @@ function validateFile(
     throw new Error('Invalid export payload.');
   if (deferred) return;
   if (meta.isBinary) {
-    if (bytes.length !== count * width) throw new Error('Invalid binary size.');
-    const data = new DataView(bytes.buffer);
-    for (let i = 0; i < count; i++) {
-      const n = values[i]!;
-      if (
-        width === 1
-          ? bytes[i] !== (n & 255)
-          : width === 2
-            ? data.getUint16(i * 2, true) !== (n & 65535)
-            : data.getInt32(i * 4, true) !== n
-      )
-        throw new Error('Binary data does not match the waveform.');
-    }
+    validateBinary(bytes, values, width);
   } else {
     if (bytes.length < count * 2 || bytes.length > count * 32 + 4096 || bytes.at(-1) !== 10)
       throw new Error('Invalid text file size or ending.');
@@ -198,11 +216,7 @@ function validateFile(
 }
 
 /** Commit the next generation only after both waveform and export have passed validation. */
-export function readDelivery(
-  data: Extract<EngineResponse, { ok: true }>,
-  current: Expectation,
-  previous?: Delivery,
-) {
+export function readDelivery(data: WorkerSuccess, current: Expectation, previous?: Delivery) {
   const delivery = readGeneration(data, current, previous);
   validateFile(data.snapshot, delivery, current);
   return { delivery, snapshot: restoreEngineSnapshot(data.snapshot, delivery.generation) };

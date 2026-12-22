@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.42 — December 22, 2026
+
+- Separate waveform sampling, mixer sources and rounding from table assembly. Consolidate generation comparisons and make cache invalidation explicit.
+- Separate worker patch checks from sample and file validation. Isolate chart recovery and cancellation handling from the UI scheduler.
+- Compare 2,048 successive edits and 4,096 worker deliveries against freshly generated waveforms and exports.
+
 ## 2.0.41 — December 22, 2026
 
 - Reuse the midpoint output when either multiplier is zero or both effective mixer levels are zero. Changing an irrelevant level or balance sends no worker request.

@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.42 · December 22, 2026
+
+A single session switches repeatedly between mixer modes, endpoints, muted levels, identical and separate channels, delta, seeded noise, phase aliases, formats and table lengths. Each edit passes a preview and a complete result through structured cloning with transferable buffers. The receiving side validates every delivery against a fresh table and the corresponding export.
+
 ## Version 2.0.41 · December 22, 2026
 
 The browser exercises a zero multiplier, both gains at zero and changes to the mode and crossfade position with zero levels. The worker request count must remain unchanged. Unit tests cover signed output ranges, ties to even, independent preview changes, delta anchors and restoring a nonzero mix.

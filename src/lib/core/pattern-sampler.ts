@@ -1,0 +1,116 @@
+import { getPattern } from './patterns';
+import { createPhaseSampler } from './phase';
+import { createExactUnitScale } from './exact-scaling';
+import { guardRange, quantize, roundingBand } from './quantization';
+import type { GeneratorSettings, PatternSettings } from './types';
+
+/** Refresh a single preview after validation. Mixing still needs both unrounded samplers. */
+export function samplePattern(pattern: PatternSettings, settings: GeneratorSettings): Int32Array {
+  const values = new Int32Array(settings.pointCount);
+  if (settings.minimum === settings.maximum) return values.fill(settings.minimum);
+  fillPreview(values, pattern, settings);
+  return values;
+}
+
+export function fillPreview(values: Int32Array, pattern: PatternSettings, settings: GeneratorSettings) {
+  const sampler = createPatternSampler(pattern, settings);
+  const band = roundingBand(settings);
+  for (let i = 0; i < values.length; i++) {
+    values[i] = quantize(sampler.sample(i), settings.minimum, settings.maximum, sampler.exact, band);
+  }
+}
+
+/** Prepare coefficients and independent noise state once, without waveform temporaries. */
+export function createPatternSampler(settings: PatternSettings, output: GeneratorSettings) {
+  const definition = getPattern(settings.patternId);
+  const count = output.pointCount;
+  const rawSpan = definition.rawMaximum - definition.rawMinimum;
+  const noiseSpan = settings.randomize ? rawSpan * (settings.randomPercent / 100) : 0;
+  // Ivory's reversed legacy bounds also reversed its raw perturbation. Preserve
+  // that sign before applying the explicit default inversion below.
+  const noiseDirection = definition.invertedByDefault ? -1 : 1;
+  const effectiveMinimum = definition.rawMinimum - noiseSpan / 2;
+  const effectiveMaximum = definition.rawMaximum + noiseSpan / 2;
+  const effectiveSpan = effectiveMaximum - effectiveMinimum;
+  const outputSpan = output.maximum - output.minimum;
+  const inverted = settings.invert !== definition.invertedByDefault;
+  const exact = createExactUnitScale(settings, output, inverted, definition.rawMinimum === -definition.rawMaximum);
+  const scaledSource = `Scaled pattern '${definition.id}'`;
+
+  if (settings.startPercent === 0 && (count === 1 || settings.endPercent === 0)) {
+    // Every active amplitude is zero. Preserve the existing natural-zero
+    // mapping (including asymmetric/noisy bounds), without evaluating phases,
+    // raw formulas or a private noise sequence that cannot affect any sample.
+    let fraction = (0 - effectiveMinimum) / effectiveSpan;
+    if (inverted) fraction = 1 - fraction;
+    const value = guardRange(output.minimum + outputSpan * fraction, output.minimum, output.maximum, scaledSource);
+    return {
+      sample: (index: number): number => {
+        exact?.select(index, 0, 0);
+        return value;
+      },
+      exact,
+    };
+  }
+
+  const phaseAt = createPhaseSampler(settings.phaseShift, count);
+  const shift = phaseAt(0);
+  const random = new StableRandom(settings.seed);
+  const patternSource = `Pattern '${definition.id}'`;
+  const envelopeSource = `Envelope for '${definition.id}'`;
+  // Integer cycle counts that are multiples of the sample count return to the
+  // same phase at every sample. Noise and the envelope still advance below.
+  const constantRaw =
+    settings.phases % count === 0
+      ? guardRange(definition.evaluate(shift), definition.rawMinimum, definition.rawMaximum, patternSource)
+      : undefined;
+
+  const sample = (i: number): number => {
+    let phase = shift;
+    let raw: number;
+    if (constantRaw !== undefined) raw = constantRaw;
+    else {
+      // The maximum integer product is below 10^12, well below Number's exact
+      // integer limit 2^53. Do not use bitwise coercion or Math.imul here.
+      const cycleNumerator = (settings.phases * i) % count;
+      phase = phaseAt(cycleNumerator);
+      raw = guardRange(definition.evaluate(phase), definition.rawMinimum, definition.rawMaximum, patternSource);
+    }
+    exact?.select(i, phase, raw);
+    if (noiseSpan > 0) raw += noiseDirection * (random.nextDouble() - 0.5) * noiseSpan;
+
+    // STYLE scales the raw waveform around its natural zero, which need not be
+    // the center of an asymmetric range. EndPercent includes the final sample.
+    const percent =
+      count === 1 || i === 0
+        ? settings.startPercent
+        : i === count - 1
+          ? settings.endPercent
+          : settings.startPercent + ((settings.endPercent - settings.startPercent) * i) / (count - 1);
+    raw *= percent / 100;
+    raw = guardRange(raw, effectiveMinimum, effectiveMaximum, envelopeSource);
+
+    let fraction = (raw - effectiveMinimum) / effectiveSpan;
+    if (inverted) fraction = 1 - fraction;
+    return guardRange(output.minimum + outputSpan * fraction, output.minimum, output.maximum, scaledSource);
+  };
+  return { sample, exact };
+}
+
+/** Version-stable uint32 Weyl sequence plus the MurmurHash3 finalizer. */
+class StableRandom {
+  private state: number;
+
+  constructor(seed: number) {
+    this.state = seed >>> 0;
+  }
+
+  nextDouble(): number {
+    this.state = (this.state + 0x9e3779b9) >>> 0;
+    let value = this.state;
+    value = Math.imul(value ^ (value >>> 16), 0x85ebca6b);
+    value = Math.imul(value ^ (value >>> 13), 0xc2b2ae35);
+    value = (value ^ (value >>> 16)) >>> 0;
+    return value / 4294967296;
+  }
+}
