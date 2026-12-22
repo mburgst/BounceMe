@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.56 · December 22, 2026
+
+The export action tests exercise real engine results with in-memory browser APIs. They check exact source, filenames, cleanup, failure messages and successful retry, including out-of-order permission decisions and late worker failures. The tests never access the system clipboard.
+
 ## Version 2.0.55 · December 22, 2026
 
 The receiver checks its existing 5 ms time budget between blocks of 16,384 samples. Tests cover mutations on both sides of a block boundary, the final partial block, cached waveforms, all three binary widths and cancellation during preview validation.

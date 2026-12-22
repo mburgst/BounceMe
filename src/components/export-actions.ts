@@ -16,7 +16,8 @@ export function createExportActions(
 ) {
   const tracker = createActionTracker();
 
-  function begin(deferred: boolean) {
+  function begin(deferred: boolean, copying = false) {
+    feedback.copying = copying;
     feedback.preparing = deferred;
     feedback.message = deferred ? 'Preparing full export ...' : '';
     feedback.failed = false;
@@ -25,6 +26,7 @@ export function createExportActions(
 
   function invalidate() {
     tracker.invalidate();
+    feedback.copying = false;
     feedback.preparing = false;
     feedback.message = '';
     feedback.failed = false;
@@ -32,8 +34,7 @@ export function createExportActions(
 
   async function copy(snapshot: EngineSnapshot) {
     if (snapshot.exported.isBinary || feedback.copying) return;
-    const current = begin(!!snapshot.deferred);
-    feedback.copying = true;
+    const current = begin(snapshot.deferred, true);
     try {
       const outcome = await observeCurrentAction(
         () =>
@@ -54,13 +55,15 @@ export function createExportActions(
           'Copy failed: ' + (outcome.error instanceof Error ? outcome.error.message : String(outcome.error));
       }
     } finally {
-      if (current()) feedback.preparing = false;
-      feedback.copying = false;
+      if (current()) {
+        feedback.preparing = false;
+        feedback.copying = false;
+      }
     }
   }
 
   async function download(snapshot: EngineSnapshot, name: string, delta: boolean) {
-    const current = begin(!!snapshot.deferred);
+    const current = begin(snapshot.deferred);
     const slug = name
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')

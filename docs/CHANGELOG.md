@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.56 — December 22, 2026
+
+- Clear obsolete copy progress after a table change and keep the status of a newer action when an older clipboard request finishes.
+- Expand tests for complete and cached copies, aborted downloads, browser failures, permission denial and retry.
+
 ## 2.0.55 — December 22, 2026
 
 - Keep the editor responsive while checking large waveform ranges, selected channels, delta values and binary files.
