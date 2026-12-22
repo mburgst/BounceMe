@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Reserve time for the actual tests if an Ubuntu mirror or browser download stalls.
+# The privileged package manager may outlive a timed-out npx process. Give it
+# its own budget and never start a second apt transaction on the same runner.
+timeout --kill-after=15s 360s npx playwright install-deps chromium firefox webkit
+
 install_browsers() {
-  timeout --kill-after=15s 180s npx playwright install --with-deps chromium firefox webkit --only-shell
+  timeout --kill-after=15s 180s npx playwright install chromium firefox webkit --only-shell
 }
 
 if ! install_browsers; then

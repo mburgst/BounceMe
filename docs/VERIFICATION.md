@@ -1,5 +1,13 @@
 # Web application verification
 
+## Version 2.0.38 · December 22, 2026
+
+The GitHub jobs allow six minutes for the Ubuntu dependencies and run that installation only once. The browser downloads have two attempts of up to three minutes each. This prevents a second package manager from contending with the first on slow mirrors. Both jobs have a 15-minute limit. A failed browser assertion still fails the job.
+
+`tests/mixer-catalog.test.ts` covers all 2,025 ordered input pairs, including each pattern paired with itself. For every pair it checks seven modes at 32 points, giving 14,175 cases and 453,600 sample positions. It uses the archived raw samples in `tests/reference/pattern-reference.json` and the independently calculated bounds in `extrema-reference.json`. The oracle computes normalized amplitudes, inversion, gain, mixing and clipping separately from the generator.
+
+The test uses different phase sequences, fractional envelopes and gains, 37.1% crossfade and an output interval of −743 to 1,267. Every case checks fresh and cached results, the first absolute value, signed deltas and their little-endian 32-bit binary encoding. The floating reference fails if a case is too close to a rounding boundary. The separate integer tests cover exact halfway values. The matrix covers the catalog for this deterministic configuration. Other tests cover noise, control extremes and larger tables.
+
 ## Version 2.0.37 · December 22, 2026
 
 The page and its module worker now import a shared file from the same directory. The generator and file encoders stay in the worker bundle. The local production build contains 135,071 bytes of JavaScript across three files, down from 147,376 bytes across two files in 2.0.36. The comparison uses uncompressed sizes. Each JavaScript context still evaluates its own imports.
@@ -28,7 +36,7 @@ An independent integer reference checks 64 combinations per mode, each with nine
 
 In a separate memory exercise, the page enables the mixer, switches mode, moves the crossfade control, edits one phase and restores the original settings. Chromium samples the renderer and the worker during the exercise, pausing 25 ms between consecutive reads. The peak is the highest observed V8 heap plus backing storage in each target. Shorter spikes and memory outside those targets may be missed. The budget is 256 MiB per target, 32 MiB of additional worker memory while mixing and 8 MiB of growth per target after switching back. Only retained-memory measurements force collection. See `mixer`, `comparison` and `mixerMemory` in `coverage/browser.json`.
 
-Both workflows limit Playwright setup to two attempts of three minutes each. The browser tests themselves run once. A failed assertion still fails the workflow.
+This version limited Playwright setup to two attempts of three minutes each. Version 2.0.38 separates the system dependencies from that retry.
 
 ## Version 2.0.32 · December 22, 2026
 

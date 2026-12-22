@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.38 — December 22, 2026
+
+- Check all 14,175 ordered combinations of 45 waveforms and seven mix modes against the archived SineToy samples and independent extrema.
+- Compare 453,600 sample positions across fresh calculation, worker cache, delta output and little-endian binary export on each supported Node.js version.
+- Install Ubuntu dependencies separately from the browser downloads so that a retry cannot compete for the same package manager lock.
+
 ## 2.0.37 — December 22, 2026
 
 - Build the page and calculation worker together, allowing both to load a single copy of their common modules. Keep all URLs relative for installation in a subdirectory.
