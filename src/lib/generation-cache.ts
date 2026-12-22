@@ -16,11 +16,14 @@ export class GenerationCache {
     validateSettings(settings);
     const identity = generationIdentity(settings);
     const previous = this.cached;
-    if (previous?.generationKey === identity.generationKey) return previous.generation;
+    if (previous?.generationKey === identity.generationKey) {
+      if (!settings.mix) previous.inputs = undefined;
+      return previous.generation;
+    }
     const changes = previous && generationChanges(previous, identity);
     // At most one pair. Reuse only sources whose waveform and shared bounds still match.
     const inputs: MixerInputs | undefined =
-      identity.output === 'mix'
+      identity.output === 'mix' || (settings.mix && previous?.inputs)
         ? {
             same: identity.keyA === identity.keyB,
             pattern1: changes?.pattern1Values ? undefined : previous?.inputs?.pattern1,
@@ -34,7 +37,10 @@ export class GenerationCache {
       (changes.pattern1Values && changes.pattern2Values) ||
       (identity.output === 'mix' && changes.absoluteValues)
     ) {
-      generation = generateTable(settings, true, inputs);
+      generation = generateTable(settings, true, identity.output === 'mix' ? inputs : undefined, {
+        pattern1Values: changes?.pattern1Values ? undefined : previous?.generation.pattern1Values,
+        pattern2Values: changes?.pattern2Values ? undefined : previous?.generation.pattern2Values,
+      });
     } else {
       const current = previous.generation;
       const pattern1Values = changes.pattern1Values

@@ -42,8 +42,24 @@ export function selectCurrentResults(
 /** A request owns the frozen values it will send. Keys are for comparison only. */
 export function createRequest(input: GeneratorSettings, options: ExportSettings) {
   const identity = describeGeneration(input);
+  // A full-level stop has the same output key as an unmixed channel. Preserve
+  // the active crossfader so the worker can retain its two unrounded sources.
+  const settings =
+    input.mix && !identity.settings.mix && input.minimum !== input.maximum
+      ? Object.freeze({
+          ...identity.settings,
+          mix: true,
+          mixMode: 'crossfade' as const,
+          crossfade: input.crossfade,
+        })
+      : identity.settings;
   const format = Object.freeze({ ...options });
-  return Object.freeze({ ...identity, format, requestKey: identity.generationKey + JSON.stringify(format) });
+  return Object.freeze({
+    ...identity,
+    settings,
+    format,
+    requestKey: identity.generationKey + JSON.stringify(format),
+  });
 }
 export type CalculationRequest = ReturnType<typeof createRequest>;
 

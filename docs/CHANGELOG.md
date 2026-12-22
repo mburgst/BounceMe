@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.39 — December 22, 2026
+
+- Retain matching mixer sources while moving through either full-level crossfade stop and reuse existing previews when starting a mix.
+- Check the waveform transfer size in the browser at 999,999 samples and compare delta, noise and absolute output with fresh calculations.
+
 ## 2.0.38 — December 22, 2026
 
 - Check all 14,175 ordered combinations of 45 waveforms and seven mix modes against the archived SineToy samples and independent extrema.

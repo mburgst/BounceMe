@@ -8,7 +8,7 @@ import { prepareEngineResponse } from '../src/lib/engine-transport';
 import { readDelivery, type Delivery } from '../src/lib/engine-validation';
 import { generationIdentity } from '../src/lib/generation-identity';
 import { createForm, parseForm } from '../src/components/form-state';
-import { calculationDelay } from '../src/components/result-state';
+import { calculationDelay, createRequest } from '../src/components/result-state';
 import { defaultExportSettings, exportFormats, exportData } from '../src/lib/export';
 
 function squarePair() {
@@ -30,6 +30,32 @@ const expected: Record<MixerSettings['mixMode'], number[]> = {
 };
 
 const modes = Object.keys(mixModes) as MixerSettings['mixMode'][];
+
+test('returning from either crossfade stop transfers only the output and preserves exact samples', () => {
+  const format = defaultExportSettings();
+  for (const delta of [false, true]) {
+    const session = new EngineSession();
+    const source = { ...defaultSettings(), mix: true, mixMode: 'crossfade' as const, pointCount: 127, delta };
+    Object.assign(source.pattern2, { randomize: true, randomPercent: 35, seed: 77 });
+    let state: ReturnType<typeof prepareEngineResponse>['state'] | undefined;
+    let id = 0;
+    for (const crossfade of [0, 20, 100, 65.3, 0, 50, 100, 99.9]) {
+      const input = { ...source, crossfade };
+      const task = createRequest(input, format);
+      assert.equal(task.settings.mix, true);
+      const result = session.run(task.settings, format);
+      const packet = prepareEngineResponse(++id, result, state);
+      assert.deepEqual(result.generation, generate(input));
+      if (state) {
+        const stop = crossfade === 0 || crossfade === 100;
+        assert.equal(result.generation.pattern1Values, state.generation.pattern1Values);
+        assert.equal(result.generation.pattern2Values, state.generation.pattern2Values);
+        assert.equal(packet.transfer.length - 1, Number(!stop) + Number(delta));
+      }
+      state = packet.state;
+    }
+  }
+});
 
 test('equivalent mixes reuse a million-value generation and transfer no waveform buffers', () => {
   const session = new EngineSession();

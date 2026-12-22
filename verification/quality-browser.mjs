@@ -73,6 +73,14 @@ async function checkReuse(page) {
     const control = page.locator('#mix-' + slider);
     await unchanged(() => control.press('ArrowLeft'), stop + ' unused gain');
     assert.equal(await control.inputValue(), '99.9');
+    await control.press('ArrowRight');
+    await page.locator('#mix-crossfade').press(stop === 'Home' ? 'ArrowRight' : 'ArrowLeft');
+    await ready(page);
+    assert.equal(
+      await page.evaluate(() => window.samples.at(-1).transferred),
+      tableBytes,
+      stop + ' return transfer',
+    );
   }
   return { phaseChanges: 4, equivalentMixerEdits: 4, extraRequests };
 }

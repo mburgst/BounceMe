@@ -42,6 +42,7 @@ function tableSource(
   key: 'pattern1' | 'pattern2',
   preview: Int32Array,
   inputs?: MixerInputs,
+  reusePreview = false,
 ) {
   const { sample, exact } = createPatternSampler(settings[key], settings);
   const cached = inputs?.[key];
@@ -70,7 +71,7 @@ function tableSource(
     exact,
     sample(index: number) {
       const value = sample(index);
-      preview[index] = quantize(value, settings.minimum, settings.maximum, exact, band);
+      if (!reusePreview) preview[index] = quantize(value, settings.minimum, settings.maximum, exact, band);
       if (saved) {
         saved.raw[index] = value;
         // Each position is written once. Codes 0..2 mean -1, 0, +1 and 3 means unavailable.
@@ -86,14 +87,19 @@ export function generateTable(
   settings: GeneratorSettings,
   share: boolean,
   inputs?: MixerInputs,
+  previews?: Partial<Pick<GenerationResult, 'pattern1Values' | 'pattern2Values'>>,
 ): GenerationResult {
   const count = settings.pointCount;
   const selected = selectedInput(settings);
   if (inputs?.same) inputs.pattern1 ??= inputs.pattern2;
-  const pattern1Values = inputs?.pattern1?.preview ?? new Int32Array(count);
+  // A cold mixer may already have the rounded, immutable channel previews.
+  const previewA = previews?.pattern1Values ?? (inputs?.same ? previews?.pattern2Values : undefined);
+  const pattern1Values = inputs?.pattern1?.preview ?? previewA ?? new Int32Array(count);
   const constant = settings.minimum === settings.maximum;
   const pattern2Values =
-    share && (constant || inputs?.same) ? pattern1Values : (inputs?.pattern2?.preview ?? new Int32Array(count));
+    share && (constant || inputs?.same)
+      ? pattern1Values
+      : (inputs?.pattern2?.preview ?? previews?.pattern2Values ?? new Int32Array(count));
   const absoluteValues =
     share && (selected !== undefined || constant)
       ? selected === 0
@@ -114,8 +120,10 @@ export function generateTable(
     return { values, absoluteValues, pattern1Values, pattern2Values, startValue: absoluteValues[0]! };
   }
 
-  const first = tableSource(settings, 'pattern1', pattern1Values, inputs);
-  const second = inputs?.same ? first : tableSource(settings, 'pattern2', pattern2Values, inputs);
+  const first = tableSource(settings, 'pattern1', pattern1Values, inputs, !!previewA);
+  const second = inputs?.same
+    ? first
+    : tableSource(settings, 'pattern2', pattern2Values, inputs, !!previews?.pattern2Values);
   if (inputs?.same) inputs.pattern2 = inputs.pattern1;
   const mixer = mixerSettings(settings);
   const verificationBand = roundingBand(settings);

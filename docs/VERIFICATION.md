@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.39 · December 22, 2026
+
+After moving away from either full-level crossfade stop, Chromium must receive a single 3,999,996-byte waveform for 999,999 samples with delta off. Warm sources keep their unrounded values, while a cold mix can reuse existing chart arrays. A change to either input invalidates that source independently.
+
 ## Version 2.0.38 · December 22, 2026
 
 The GitHub jobs allow six minutes for the Ubuntu dependencies and run that installation only once. The browser downloads have two attempts of up to three minutes each. This prevents a second package manager from contending with the first on slow mirrors. Both jobs have a 15-minute limit. A failed browser assertion still fails the job.

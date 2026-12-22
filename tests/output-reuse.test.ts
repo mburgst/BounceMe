@@ -52,7 +52,6 @@ test('delta, tab and mix transitions agree with fresh calculations and preserve 
       [false, 0, true],
     ] as const) {
       const original = structuredClone(previous.generation);
-      const enteringMix = mix && !settings.mix;
       Object.assign(settings, { mix, activePattern, delta });
       const next = session.run(settings, binary);
       const expected = generate(settings);
@@ -63,7 +62,7 @@ test('delta, tab and mix transitions agree with fresh calculations and preserve 
       assert.deepEqual(previous.generation, original);
       assert.notEqual(previous.generation.values, next.generation.values);
       for (const key of ['pattern1Values', 'pattern2Values'] as const) {
-        assert.equal(previous.generation[key] === next.generation[key], !enteringMix);
+        assert.equal(previous.generation[key], next.generation[key]);
       }
       const id = transfer.response.id + 1;
       transfer = prepareEngineResponse(id, next, transfer.state);
