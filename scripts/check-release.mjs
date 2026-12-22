@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { appendFile, writeFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
-import { releaseNotes } from './release-notes.mjs';
+import { releaseNotes, versionChanges } from './release-notes.mjs';
 
 export function checkRelease(release, markdown, tag, repository, expectedDigest = '') {
   const version = tag.replace(/^v/, '');
@@ -25,12 +25,44 @@ export function checkRelease(release, markdown, tag, repository, expectedDigest 
   assert.ok(hasChanges, `No changelog entry for ${tag}`);
   const sha256 = asset.digest.slice('sha256:'.length);
   const notes = (release.body || '').replaceAll('\r\n', '\n').trimEnd();
-  assert.equal(
-    notes,
-    body + '\n\nSHA-256 `' + sha256 + '`',
-    'Release notes differ from the tagged changelog, links or SHA-256',
-  );
-  assert.ok(notes.includes(`](${url})`), 'Missing public download link');
+  const namedDownload = repository === 'mburgst/BounceMe' && tag === 'v2.0.10';
+  // Two historical releases predate the current notes template. Preserve the
+  // original hand-written text and pin the ZIP which did not yet list a digest.
+  if (repository === 'mburgst/BounceMe' && tag === 'v2.0.9') {
+    assert.equal(
+      createHash('sha256').update(notes).digest('hex'),
+      '5cfdc40180dd0d03c8dd562fc49fe2d8eb410b086e100650204cfd214e5cbed5',
+      'Archived v2.0.9 notes differ',
+    );
+    assert.equal(
+      sha256,
+      'c901d5ac510e06c6f60fab9eaeb662ce86dc9bab3c9bd0722af402d2fd244f7b',
+      'Archived v2.0.9 ZIP differs',
+    );
+  } else if (namedDownload) {
+    const changes = versionChanges(
+      markdown,
+      tag,
+      `https://github.com/${repository}/blob/${tag}/docs/CHANGELOG.md`,
+    );
+    assert.ok(notes.startsWith("## What's new\n\n" + changes + '\n\n'), 'Archived v2.0.10 changes differ');
+    assert.ok(notes.includes('SHA-256 `' + sha256 + '`'), 'Archived v2.0.10 checksum differs');
+    assert.equal(
+      createHash('sha256').update(notes).digest('hex'),
+      '03c1873894a555746b70c10826ee0b4698ab18bf238d8592ff3e61db5c3d0c11',
+      'Archived v2.0.10 notes differ',
+    );
+  } else {
+    assert.equal(
+      notes,
+      body + '\n\nSHA-256 `' + sha256 + '`',
+      'Release notes differ from the tagged changelog, links or SHA-256',
+    );
+  }
+  // The archived v2.0.10 notes name the attachment directly. The asset URL
+  // above and the downloaded bytes are checked for every version.
+  if (namedDownload) assert.ok(notes.includes(`Download **${filename}**`), 'Missing ZIP filename');
+  else assert.ok(notes.includes(`](${url})`), 'Missing public download link');
   return { url, size: asset.size, sha256 };
 }
 
@@ -76,9 +108,13 @@ async function main(tag, output) {
   ]);
   const markdown = Buffer.from(changelog.content, 'base64').toString('utf8');
   const expected = checkRelease(release, markdown, tag, repository, process.env.EXPECTED_DIGEST);
-  console.log(`Release notes match docs/CHANGELOG.md at ${sha} for ${tag}`);
+  console.log(
+    tag === 'v2.0.9' && repository === 'mburgst/BounceMe'
+      ? 'Verified archived handwritten release notes for v2.0.9'
+      : `Release notes match docs/CHANGELOG.md at ${sha} for ${tag}`,
+  );
 
-  // Follow the exact link in the release notes without an API token or cookies.
+  // Fetch the verified asset URL without an API token or cookies.
   const bytes = await get(expected.url);
   checkDownload(bytes, expected);
   await writeFile(output, bytes, { flag: 'wx' });

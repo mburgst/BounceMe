@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.43 — December 22, 2026
+
+- Check historical releases with their original bundle layout, JavaScript budget and available browser features. Keep the current checks for new builds.
+- Verify the preserved notes and checksums for the two early releases with custom notes. Continue matching newer releases to the tagged changelog.
+- Run browser tests with a pinned Playwright image on Ubuntu 24.04 and keep a native installation fallback for setup failures.
+
 ## 2.0.42 — December 22, 2026
 
 - Separate waveform sampling, mixer sources and rounding from table assembly. Consolidate generation comparisons and make cache invalidation explicit.

@@ -83,6 +83,8 @@ If a check fails, fix the cause and rerun the workflow for the same tag when app
 
 The tag workflow calls [Check published release](https://github.com/mburgst/BounceMe/actions/workflows/check-release.yml) after publishing. Manually published releases and pre-releases also trigger this read-only check.
 
+To recheck an archive, run **Check published release** on `main` and enter its original tag, for example `v2.0.36`. The workflow verifies the public ZIP against the published SHA-256 digest and applies the [checks for that version](docs/VERIFICATION.md). It leaves the notes and attachments unchanged.
+
 1. Compare the published notes, links and checksum with the changelog at the tagged commit and the GitHub asset digest.
 2. Download the ZIP anonymously from the link in the notes. Verify its size and SHA-256 against GitHub and, on a fresh upload, the original build artifact.
 3. Extract the downloaded ZIP on a clean runner, validate its files and run the [browser and accessibility tests](docs/VERIFICATION.md) against that directory under `/BounceMe/`. The displayed version must match the tag in Chromium, Firefox and WebKit.

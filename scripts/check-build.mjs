@@ -2,8 +2,10 @@ import { readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { parseSync } from 'vite';
+import { releaseProfile } from './release-profile.mjs';
 
 const root = path.resolve(process.argv[2] || 'dist');
+const profile = releaseProfile(process.argv[3]);
 async function files(directory) {
   const result = [];
   for (const entry of await readdir(directory, { withFileTypes: true })) {
@@ -77,7 +79,12 @@ for (const script of scripts) {
 }
 assert.ok(workerLinked, 'Page does not reference the calculation worker');
 const shared = [...imports.get(worker)].filter(file => [...pageScripts].some(page => imports.get(page).has(file)));
-assert.ok(shared.length, 'Page and worker no longer share a module');
+if (profile.shared) assert.ok(shared.length, 'Page and worker no longer share a module');
+else {
+  assert.equal(scripts.length, 2, 'Expected one page entry and one standalone worker');
+  for (const dependencies of imports.values())
+    assert.equal(dependencies.size, 0, 'Unexpected import in a standalone entry');
+}
 assert.equal(
   entries.filter(name => /\.(?:wasm|dll|pdb)$/i.test(name)).length,
   0,
@@ -91,9 +98,9 @@ for (const name of entries) {
   if (name.endsWith('.js')) scriptBytes += size;
 }
 // Budget the uncompressed files so the result is independent of the ZIP implementation.
-const limits = { bytes: 320 * 1024, scriptBytes: 136 * 1024 };
+const limits = { bytes: 320 * 1024, scriptBytes: profile.scriptKiB * 1024 };
 assert.ok(bytes <= limits.bytes, `Site exceeds 320 KiB (${bytes} bytes)`);
-assert.ok(scriptBytes <= limits.scriptBytes, `JavaScript exceeds 136 KiB (${scriptBytes} bytes)`);
+assert.ok(scriptBytes <= limits.scriptBytes, `JavaScript exceeds ${profile.scriptKiB} KiB (${scriptBytes} bytes)`);
 console.log(
   JSON.stringify(
     {

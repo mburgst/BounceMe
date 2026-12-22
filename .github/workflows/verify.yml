@@ -17,8 +17,8 @@ concurrency:
 jobs:
   verify:
     if: github.event_name != 'push' || !github.event.deleted
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -55,7 +55,7 @@ jobs:
         run: bash .github/scripts/install-browsers.sh
       - name: Check the build in Chromium, Firefox and WebKit
         if: matrix.node == 24
-        run: npm run test:browsers
+        run: bash .github/scripts/run-browser-tests.sh scripts/check-browser.mjs --all
       - name: Find published versions for the performance comparison
         if: matrix.node == 24 && github.repository == 'mburgst/BounceMe'
         env:
@@ -65,7 +65,7 @@ jobs:
           echo "BOUNCEME_RELEASES=$RUNNER_TEMP/releases.json" >> "$GITHUB_ENV"
       - name: Check visual output, full exports, performance, memory and rapid edits
         if: matrix.node == 24
-        run: npm run test:quality
+        run: bash .github/scripts/run-browser-tests.sh verification/quality-browser.mjs
       - name: Save coverage, screenshots and browser measurements
         if: always() && matrix.node == 24 && !cancelled()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

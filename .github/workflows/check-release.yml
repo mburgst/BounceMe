@@ -24,8 +24,8 @@ permissions:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     env:
       TAG: ${{ inputs.tag || github.event.release.tag_name }}
     steps:
@@ -48,18 +48,18 @@ jobs:
       - name: Extract ZIP and validate website files
         run: |
           python3 -m zipfile -e "$RUNNER_TEMP/release.zip" "$RUNNER_TEMP/site"
-          node scripts/check-build.mjs "$RUNNER_TEMP/site"
+          node scripts/check-build.mjs "$RUNNER_TEMP/site" "${TAG#v}"
       - name: Install browser engines
         run: bash .github/scripts/install-browsers.sh
       - name: Test the extracted site in Chromium, Firefox and WebKit
-        run: node scripts/check-browser.mjs --all --site "$RUNNER_TEMP/site" "${TAG#v}"
+        run: bash .github/scripts/run-browser-tests.sh scripts/check-browser.mjs --all --site "$RUNNER_TEMP/site" "${TAG#v}"
       - name: Record verified download
         env:
           SHA256: ${{ steps.download.outputs.sha256 }}
         run: |
           {
             echo "### Verified [BounceMe $TAG]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG)"
-            echo "Release notes match the tagged changelog. The public ZIP passed the file, accessibility and three-browser checks."
+            echo "Release notes and public ZIP verified against the version-specific checks in Chromium, Firefox and WebKit."
             echo
             printf 'SHA-256 `%s`\n' "$SHA256"
           } >> "$GITHUB_STEP_SUMMARY"

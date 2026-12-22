@@ -1,5 +1,11 @@
 # Web application verification
 
+## Version 2.0.43 · December 22, 2026
+
+The browser jobs run on Ubuntu 24.04 with a 20-minute limit. Setup first checks the Playwright package version, pulls the matching image pinned by digest and launches each browser once. If setup is unavailable, the job uses the native installation from 2.0.38. The browser test commands run once, and assertion failures fail the workflow.
+
+Historical checks use the requested release version. Versions 2.0.9 through 2.0.36 have a separate page and worker with a 144 KiB JavaScript limit. From 2.0.37 the shared module and 136 KiB limit are required. The browser suite tests features from their introduction, including the mixer in 2.0.23, export recovery in 2.0.24, decimal mixing in 2.0.29 and independent channel rounding in 2.0.34. Version 2.0.9 keeps its handwritten notes and original ZIP digest. Version 2.0.10 also checks its release-specific changelog and embedded checksum. No archived release is modified.
+
 ## Version 2.0.42 · December 22, 2026
 
 A single session switches repeatedly between mixer modes, endpoints, muted levels, identical and separate channels, delta, seeded noise, phase aliases, formats and table lengths. Each edit passes a preview and a complete result through structured cloning with transferable buffers. The receiving side validates every delivery against a fresh table and the corresponding export.
