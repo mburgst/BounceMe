@@ -15,7 +15,7 @@ if [[ "$version" == 1.66.1 && -n "${GITHUB_ENV:-}" ]] && command -v docker >/dev
        // Only the performance job downloads and extracts reference builds.
        if (process.argv[1] === "verify") {
          execFileSync("curl", ["--version"]);
-         execFileSync("python3", ["-m", "zipfile", "--help"]);
+         execFileSync("python3", ["-c", "import zipfile, zlib"]);
        }
        for (const engine of [chromium, firefox, webkit]) {
          const browser = await engine.launch();
