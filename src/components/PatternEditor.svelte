@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { getPattern, limits, patterns } from '../lib/core';
+  import { getPattern, patterns } from '../lib/core/patterns';
+  import { limits } from '../lib/core/settings';
   import NumberControl from './NumberControl.svelte';
   import type { PatternDraft } from './form-state';
 

@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Calculation } from './calculation.svelte.ts';
-  import { BINARY_PREVIEW_BYTES, elementTypes, exportFormats, type ExportSettings } from '../lib/export';
+  import { BINARY_PREVIEW_BYTES, elementTypes, exportFormats, type ExportSettings } from '../lib/export/settings';
   let {
     exportSettings = $bindable(),
     calculation,

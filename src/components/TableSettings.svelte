@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { FormDraft, FormValidation } from './form-state';
   import NumberControl from './NumberControl.svelte';
-  import { limits } from '../lib/core';
+  import { limits } from '../lib/core/settings';
   import { mixModes } from '../lib/core/mixer';
   let { form = $bindable(), validation }: { form: FormDraft; validation: FormValidation } = $props();
   const selectedCount = $derived(validation.errors.pointCount ? null : Number(form.pointCount));

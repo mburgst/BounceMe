@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { defaultSettings, generate, patterns, type GeneratorSettings } from '../src/lib/core';
+import { defaultSettings, generate, limits, patterns, type GeneratorSettings } from '../src/lib/core';
 import { mixModes, mixerSettings, type MixerSettings } from '../src/lib/core/mixer';
 import { generateTable, type MixerInputs } from '../src/lib/core/generator';
 import { EngineSession, generationSettingsKey } from '../src/lib/engine-task';
@@ -33,7 +33,7 @@ const modes = Object.keys(mixModes) as MixerSettings['mixMode'][];
 
 test('equivalent mixes reuse a million-value generation and transfer no waveform buffers', () => {
   const session = new EngineSession();
-  const input = { ...squarePair(), pointCount: 999999, gainA: 72.4, gainB: 55.5, crossfade: 50 };
+  const input = { ...squarePair(), pointCount: limits.maximumPointCount, gainA: 72.4, gainB: 55.5, crossfade: 50 };
   const format = defaultExportSettings();
   const first = session.run(input, format, true);
   const fade = { ...input, mixMode: 'crossfade' as const };
@@ -65,7 +65,7 @@ test('equivalent mixes reuse a million-value generation and transfer no waveform
 
 test('only the two raw mixer sources and their exact signs are retained alongside previews', () => {
   const inputs: MixerInputs = {};
-  const settings = { ...squarePair(), pointCount: 999999 };
+  const settings = { ...squarePair(), pointCount: limits.maximumPointCount };
   const first = generateTable(settings, true, inputs);
   const a = inputs.pattern1!,
     b = inputs.pattern2!;

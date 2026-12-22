@@ -1,5 +1,5 @@
 import type { EngineSnapshot } from '../lib/engine-task';
-import { TEXT_PREVIEW_LIMIT } from '../lib/engine-task';
+import { TEXT_PREVIEW_LIMIT } from '../lib/export/settings';
 import { restoreEngineSnapshot } from '../lib/engine-transport';
 
 // Keep at most two complete large-table exports for one waveform. Only bytes

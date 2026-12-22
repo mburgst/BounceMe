@@ -1,5 +1,8 @@
 import { ExportRangeError } from '../engine-errors';
 
+export const TEXT_PREVIEW_LIMIT = 8192;
+export const BINARY_PREVIEW_BYTES = 256;
+
 /** Export settings are independent of waveform generation and never change samples. */
 export type ExportFormat =
   'kick' | 'csv' | 'turbo' | 'acme' | 'dasm' | 'masm' | 'c' | 'java' | 'javascript' | 'binary';

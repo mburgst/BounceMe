@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.37 — December 22, 2026
+
+- Build the page and calculation worker together, allowing both to load a single copy of their common modules. Keep all URLs relative for installation in a subdirectory.
+- Verify local module imports and the shared worker dependency in both the build and the published ZIP. Lower the uncompressed JavaScript limit from 144 to 136 KiB.
+
 ## 2.0.36 — December 22, 2026
 
 - Pack exact rounding information into two bits per sample and share a single source when both mixer inputs are identical.

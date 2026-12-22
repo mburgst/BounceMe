@@ -1,5 +1,11 @@
 # Web application verification
 
+## Version 2.0.37 · December 22, 2026
+
+The page and its module worker now import a shared file from the same directory. The generator and file encoders stay in the worker bundle. The local production build contains 135,071 bytes of JavaScript across three files, down from 147,376 bytes across two files in 2.0.36. The comparison uses uncompressed sizes. Each JavaScript context still evaluates its own imports.
+
+`scripts/check-build.mjs` parses the modules with Vite, resolves imports and re-exports within the site, and checks that the page links to the worker and both use the same local dependency. These checks run again on the extracted release. The browser checks serve the site below a path prefix to exercise relative URLs.
+
 ## Version 2.0.36 · December 22, 2026
 
 At 999,999 samples the two unrounded Float64 sources with exact rounding information occupy 16,499,984 bytes, down from 17,999,982 bytes. Each four-sample group takes one byte for the signs. An identical pair shares one source (8,249,992 bytes), including its noise sequence. These figures exclude chart previews, output arrays and runtime overhead.
@@ -135,7 +141,7 @@ The Node.js 24 job saves the LCOV report, browser measurements and both sets of 
 
 | Check | What the job requires |
 | --- | --- |
-| Build | Up to 320 KiB for the whole site and 144 KiB for all JavaScript including the worker, measured before compression |
+| Build | Up to 320 KiB for the whole site and 136 KiB for all JavaScript including the worker, measured before compression |
 | Node test coverage | At least 95% lines, 90% branches and 95% functions in the TypeScript modules loaded from `src/`. Source maps are enabled. This excludes Svelte templates, dynamically compiled Svelte modules and browser interactions. |
 | Visual comparison | Identical full-page screenshots at 1440 × 1000 and 375 × 812 for the initial screen and a 512-value square wave with CSV output. Only the displayed version and computation time are replaced. |
 | Time to Ready | Median of five interactions up to 200 ms for a delta change at 256 values and 750 ms for format or delta changes at 999,999 values. The first generation is recorded separately. |

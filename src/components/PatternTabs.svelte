@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { FormDraft, FormValidation } from './form-state';
   import type { Calculation } from './calculation.svelte.ts';
-  import { patterns, getPattern } from '../lib/core';
+  import { patterns, getPattern } from '../lib/core/patterns';
   import PatternEditor from './PatternEditor.svelte';
   import WavePlot from './WavePlot.svelte';
   import Mixer from './Mixer.svelte';

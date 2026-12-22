@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { getPattern } from './lib/core';
+  import { getPattern } from './lib/core/patterns';
   import { mixModes } from './lib/core/mixer';
-  import { defaultExportSettings } from './lib/export';
+  import { defaultExportSettings } from './lib/export/settings';
   import { createForm, parseForm } from './components/form-state';
   import { createCalculation } from './components/calculation.svelte.ts';
   import AppHeader from './components/AppHeader.svelte';

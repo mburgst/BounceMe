@@ -1,4 +1,6 @@
 import {
+  TEXT_PREVIEW_LIMIT,
+  BINARY_PREVIEW_BYTES,
   type Width,
   type TypeInfo,
   type ActualElementType,
@@ -11,6 +13,8 @@ import {
   validateExport,
 } from './settings';
 export {
+  TEXT_PREVIEW_LIMIT,
+  BINARY_PREVIEW_BYTES,
   type ExportFormat,
   type ElementType,
   type ActualElementType,
@@ -31,8 +35,6 @@ import {
 } from './text-encoding';
 
 const VALUES_PER_LINE = 16;
-export const TEXT_PREVIEW_LIMIT = 8192;
-export const BINARY_PREVIEW_BYTES = 256;
 const JAVA_LITERAL_LIMIT = 4096;
 const JAVA_VALUES_PER_CHUNK = 512;
 /** Memory directives encode the bits only after the mathematical range is valid. */

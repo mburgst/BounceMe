@@ -1,4 +1,6 @@
-import { defaultSettings, limits, patterns, type GeneratorSettings, type PatternSettings } from '../lib/core';
+import { defaultSettings, type GeneratorSettings, type PatternSettings } from '../lib/core/types';
+import { patterns } from '../lib/core/patterns';
+import { limits } from '../lib/core/settings';
 import { isWholeDecimalInput, parseDecimalInput } from './number-input';
 import { mixerSettings, type MixerSettings } from '../lib/core/mixer';
 

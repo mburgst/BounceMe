@@ -2,7 +2,8 @@ import type { GeneratorSettings } from './core';
 import type { ExportSettings } from './export';
 import { EngineWorkerError, ExportRangeError } from './engine-errors';
 import { generationIdentity } from './generation-identity';
-import { type EngineSnapshot, type EngineRequest, type EngineResponse } from './engine-task';
+import type { EngineSnapshot, EngineRequest, EngineResponse } from './engine-task';
+import workerUrl from './worker-url';
 import { readDelivery, type Delivery, type Expectation } from './engine-validation';
 
 export interface Engine {
@@ -32,7 +33,7 @@ function aborted(message: string): Error {
 
 /** Terminating obsolete work keeps large tables from blocking newer edits. */
 export function createEngine(
-  factory: () => WorkerPort = () => new Worker(new URL('./engine.worker.ts', import.meta.url), { type: 'module' }),
+  factory: () => WorkerPort = () => new Worker(workerUrl, { type: 'module' }),
   timeoutMs = 60_000,
 ): Engine {
   let worker: WorkerPort | undefined;
