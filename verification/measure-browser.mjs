@@ -40,7 +40,8 @@ export async function preparePage(page, url) {
     function finishSlice(timer) {
       if (active !== timer) return;
       const { sample, start } = timer;
-      sample.longestMs = Math.max(sample.longestMs, performance.now() - start);
+      sample.validationMs = Math.max(sample.validationMs, performance.now() - start);
+      sample.longestMs = sample.validationMs;
       sample.slices++;
       active = undefined;
     }
@@ -50,9 +51,15 @@ export async function preparePage(page, url) {
         const timer = active;
         if (!timer) return suspend();
         finishSlice(timer);
-        return suspend().then(() => {
-          timer.start = performance.now();
-          active = timer;
+        return new Promise((resume, reject) => {
+          suspend().then(() => {
+            timer.start = performance.now();
+            active = timer;
+            // Resume validation first. Its next yield closes this slice, or this
+            // microtask closes the final slice before the queued UI updates.
+            resume();
+            queueMicrotask(() => finishSlice(timer));
+          }, reject);
         });
       };
     const realWorker = window.Worker;
@@ -67,6 +74,7 @@ export async function preparePage(page, url) {
             const sample = event.data?.snapshot && window.samples.at(-1);
             if (!sample) return handler.call(this, event);
             sample.longestMs = 0;
+            sample.validationMs = 0;
             sample.slices = 0;
             const start = performance.now();
             const timer = { sample, start };
@@ -74,8 +82,10 @@ export async function preparePage(page, url) {
             const task = handler.call(this, event);
             sample.initialMs = performance.now() - start;
             if (active === timer) finishSlice(timer);
-            else return Promise.resolve(task).finally(() => finishSlice(timer));
-            return task;
+            return Promise.resolve(task).finally(() => {
+              // Also record the final continuation including queued UI updates.
+              sample.longestMs = Math.max(sample.longestMs, performance.now() - timer.start);
+            });
           });
       }
 

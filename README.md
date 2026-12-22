@@ -48,7 +48,7 @@ Open the local address printed by Vite. Add `-- --host 0.0.0.0` to the developme
 | `npm run test:browser` | Test the built site in Chromium, including automated accessibility checks |
 | `npm run test:browsers` | Run the functional checks in Chromium, Firefox and WebKit |
 | `npm run test:coverage` | Check coverage of TypeScript modules exercised by the Node tests and write `coverage/lcov.info` |
-| `npm run test:quality` | Compare screenshots, all seven mixer outputs, interaction times and 19 download variants in Chromium. Check validation times, cache reuse, memory, 3,000 rapid edits and retry. Requires Python 3 and curl or a local reference ZIP. See [verification](docs/VERIFICATION.md) |
+| `npm run test:quality` | Compare screenshots, seven mixer outputs, interaction times and 19 download variants in Chromium. Check validation, cache reuse, memory, 3,000 edits, retry, throttled Int32 exports and clipboard preparation. Requires Python 3 and curl or a local reference ZIP. See [verification](docs/VERIFICATION.md) |
 | `node verification/benchmark-browser.mjs` | Measure time to Ready and worker payload sizes in Chromium |
 | `npm run test:exports` | Compile and run C, C++, JavaScript and Java exports with GCC, G++ and a JDK |
 
@@ -59,6 +59,8 @@ For all browser checks, run `npx playwright install chromium firefox webkit --on
 [GitHub Actions](https://github.com/mburgst/BounceMe/actions/workflows/verify.yml) checks pull requests and pushes to `main` on Node.js 22, 24 and 26. The Node.js 24 job also runs the coverage, browser and compiler checks. Download **BounceMe-Quality** for reports and screenshots or **BounceMe-Web-Static** for the ready-to-host site. Only verified builds from `main` deploy to GitHub Pages.
 
 The build and published ZIP checks report how many bytes remain within the 136 KiB JavaScript limit. The limit includes the page, shared modules and worker before compression. GitHub Actions also compares the total with the preceding release. The quality report measures how many bytes the worker transfers when a silent channel changes or two previews become identical. It checks all nine text formats in decimal and hexadecimal plus the binary file, each with 999,999 values.
+
+In `coverage/browser.json`, `largeTables` reports validation times for a mixed Int32 delta table at normal speed and with fourfold CPU throttling. The clipboard test passes a real `ClipboardItem` to an in-memory destination. It compares all bytes with the downloaded file and leaves the system clipboard untouched. Browser permission prompts require separate manual testing.
 
 To self-host, serve the contents of `dist/` over HTTP(S). Relative paths work in subdirectories. Clipboard access requires HTTPS or localhost. See [hosting instructions](docs/WEB_HOSTING.md).
 

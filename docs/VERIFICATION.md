@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.58 · December 22, 2026
+
+Chromium runs three fresh 999,999-value previews and full binary downloads at each CPU setting. Each variant must keep the median longest validation step under 50 ms, preserve the SHA-256 digest and avoid redundant waveform transfers. The report also includes the longest step with queued UI work. A separate 12 MB hexadecimal C export checks four native clipboard items and one text fallback against the complete download. Only the fallback may decode the full source. Clipboard timings measure preparation up to the item becoming available, excluding the operating system and permission prompts.
+
 ## Version 2.0.57 · December 22, 2026
 
 Protocol tests compare the field list with an actual generated table and remove each array in turn. They reject invalid generation IDs and conflicting patch references, then accept the correct patch against the same prior state. The browser audit checks transferred byte counts, complete files and waveform hashes against the preceding release.

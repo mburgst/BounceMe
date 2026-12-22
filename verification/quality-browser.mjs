@@ -6,6 +6,7 @@ import { compareScreens } from './visual-check.mjs';
 import { measureRetained, measureMixerMemory, measureDownloads } from './browser-memory.mjs';
 import { benchmarkMixer } from './browser-mixer.mjs';
 import { checkRecovery, fullExports, download } from './browser-exports.mjs';
+import { checkLargeTables } from './browser-large-tables.mjs';
 import { baseline, previousRelease, withReference } from './reference-site.mjs';
 
 const limits = {
@@ -288,6 +289,7 @@ try {
     };
     report.comparison = comparePerformance(report, report.previous);
     report.recovery = await checkRecovery(browser, url);
+    report.largeTables = await checkLargeTables(browser, url);
   });
   report.passed = true;
 } finally {

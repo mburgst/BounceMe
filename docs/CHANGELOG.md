@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.58 — December 22, 2026
+
+- Benchmark mixed Int32 delta previews and downloads at normal speed and with fourfold CPU throttling. Report validation time separately from queued UI work.
+- Check large clipboard items against the downloaded C source, including repeated copies, the text fallback and unnecessary decoding. The tests leave the system clipboard untouched.
+
 ## 2.0.57 — December 22, 2026
 
 - Share the worker message types and ordered waveform fields between sender and receiver.
