@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.72 — December 23, 2026
+
+- Charts keep the last waveform dimmed while an edit is being calculated, including during a resize. The updating state is also announced to screen readers.
+- The retained drawing is for orientation only. Statistics, copy and download wait for matching results, and invalid input or a failed calculation clears obsolete data.
+
 ## 2.0.71 — December 23, 2026
 
 - Mixer and pattern sliders now schedule previews immediately for tables of up to 8,192 values. Larger tables group rapid edits using delays of 24, 64 or 120 ms.

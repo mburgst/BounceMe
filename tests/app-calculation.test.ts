@@ -174,6 +174,33 @@ async function completeInitial(view: ReturnType<typeof mount>) {
   return view.app.testRead().completed!;
 }
 
+test('a retained drawing cannot supply statistics, export metadata or clipboard data after a waveform edit', async context => {
+  const view = mount(context);
+  const first = await completeInitial(view);
+  const worker = view.workers[0]!;
+  for (const phaseShift of ['12', '27', '38']) {
+    view.editPattern(0, { phaseShift });
+    const state = view.app.testRead();
+    assert.equal(state.working, true);
+    assert.equal(state.completed, first);
+    assert.equal(state.result, null);
+    assert.equal(state.exportResult, null);
+    assert.equal(state.canExport, false);
+    assert.equal(state.previews.pattern1Values, undefined);
+    assert.equal(state.previews.pattern2Values, first.snapshot.generation.pattern2Values);
+    await view.app.testCopy();
+    assert.equal(view.app.testRead().copying, false);
+  }
+  assert.equal(worker.messages.length, 1);
+  view.tick(120);
+  worker.respond();
+  await view.settle();
+  const ready = view.app.testRead();
+  assert.equal(ready.canExport, true);
+  assert.equal(ready.result, ready.exportResult);
+  assert.notDeepEqual(ready.result!.generation.values, first.snapshot.generation.values);
+});
+
 test('a range edit runs on the next tick for small tables while typing in its companion field still waits', async context => {
   const view = mount(context);
   await completeInitial(view);

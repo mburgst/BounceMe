@@ -40,6 +40,7 @@ test('active resolutions survive cache churn and mounted plots can restore an ev
 
 interface PlotScript {
   testAttach(host: unknown, canvas: unknown): void;
+  testPending(next: boolean): void;
   testValues(values: Int32Array | null): void;
   testCompact(compact: boolean): void;
   testColor(color: string): void;
@@ -51,6 +52,7 @@ const PlotLogic = await clientScript<PlotScript>(
   componentUrl,
   `
   export function testAttach(nextHost: HTMLDivElement, nextCanvas: HTMLCanvasElement) { host = nextHost; canvas = nextCanvas; }
+  export function testPending(next:boolean){pending = next;}
   export function testValues(next: Int32Array | null) { values = next; }
   export function testCompact(next: boolean) { compact = next; }
   export function testColor(next: string) { color = next; }
@@ -299,6 +301,37 @@ function harness(context: TestContext, width = 800, height = 223, ratio = 3) {
     },
   };
 }
+
+test('pending plots preserve the last drawing through edits and resizing, and discard it after failure', context => {
+  const view = harness(context, 480, 215, 1);
+  const { script, canvas } = view.actual;
+  const original = script.testCachedSource();
+  assert.ok(original);
+  const frames = canvas.context.frames.length;
+  script.testPending(true);
+  script.testValues(null);
+  flush();
+  assert.equal(script.testCachedSource(), original);
+  assert.equal(canvas.context.frames.length, frames, 'no intermediate empty canvas');
+  view.resize(600, 205);
+  assert.equal(script.testCachedSource(), original);
+  assert.equal(canvas.context.frames.length, frames + 1);
+  const current = Int32Array.of(0, 4, -3, 1);
+  script.testValues(current);
+  script.testPending(false);
+  flush();
+  assert.equal(script.testCachedSource(), current);
+  script.testPending(true);
+  script.testValues(null);
+  flush();
+  assert.equal(script.testCachedSource(), current);
+  script.testPending(false);
+  flush();
+  assert.equal(script.testCachedSource(), undefined, 'invalid input or a failed update clears the chart');
+  script.testPending(true);
+  flush();
+  assert.equal(script.testCachedSource(), undefined, 'a fresh request must not revive obsolete data');
+});
 
 test('observer and window bursts use the final layout once and cancel outstanding frames on removal', context => {
   const view = harness(context, 400, 200, 1);

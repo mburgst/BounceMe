@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.72 · December 23, 2026
+
+Exercise the real chart component with recorded drawing commands. Verify that pending edits retain the last bitmap without an empty redraw, resizing reuses the correct samples, a new result replaces them and an invalid or failed request releases them. Check that the retained image cannot supply export data or current statistics.
+
 ## Version 2.0.71 · December 23, 2026
 
 Exercise both sides of each size threshold, full crossfade stops, both gains and pattern controls. With controlled timers, compare a slider and its typed counterpart, then coalesce 30 successive edits into one worker request and verify that the final level reaches the export.
