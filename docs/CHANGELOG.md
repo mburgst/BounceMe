@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.80 — December 23, 2026
+
+- The preview queue now manages input delays, replacement and cancellation in a standalone TypeScript module. Slider drags retain the worker cache while typing can interrupt a calculation.
+- New tests check that late replies cannot release a newer queue and that closing the app discards pending edits.
+
 ## 2.0.79 — December 23, 2026
 
 - A stalled preview now has up to two seconds to finish after a newer slider position arrives. The newest position then runs on a fresh worker without retrying obsolete settings.

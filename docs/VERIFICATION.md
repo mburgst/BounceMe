@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.80 · December 23, 2026
+
+Exercise the queue with a controlled clock outside Svelte. Replace an active job by typing, queue two edits and finish the cancelled job out of order. Check that clearing during debounce or while waiting sends no work. Repeat the Svelte integration suite and the five browser drag cases.
+
 ## Version 2.0.79 · December 23, 2026
 
 Hold an in-flight slider preview, supersede it twice and advance a controlled clock to the original two-second deadline. Check the replacement worker receives only the last position, stale deliveries cannot enable export and no delayed retries appear. Retain the normal retry and fast drag checks.
