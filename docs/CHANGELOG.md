@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.65 — December 23, 2026
+
+- Index the absolute mix during the same interruptible range check that validates a fresh delta table.
+- Reuse the prepared extrema on the first switch to absolute output without another full scan in the chart or an extra waveform transfer.
+
 ## 2.0.64 — December 23, 2026
 
 - Release unrounded mixer buffers when mixing is disabled, including at a full-level crossfade stop.

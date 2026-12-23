@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.65 · December 23, 2026
+
+Check all four indexes, including the initially hidden absolute mix, after validation. Reject incomplete deliveries and test a round trip from delta to absolute and back. The additional index costs at most 62,496 bytes for 999,999 values and is shared by all plot resolutions.
+
 ## Version 2.0.64 · December 23, 2026
 
 Switch the mixer off at both crossfade endpoints with the corresponding channel selected. Verify that the worker receives a cache release, produces no additional calculation reply and can still reuse the current waveform.

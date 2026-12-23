@@ -30,7 +30,7 @@ test('only accepted deliveries expose complete, reusable plot indexes', () => {
   const first = prepareEngineResponse(1, session.run(settings, format, true));
   const { response } = first;
   const { pattern1Values, pattern2Values, values, absoluteValues } = response.snapshot.generation!;
-  const visible = [pattern1Values, pattern2Values, values];
+  const visible = [pattern1Values, pattern2Values, values, absoluteValues];
   const checks = checkDelivery(response, expected);
   for (let i = 0; i < 4; i++) assert.equal(checks.next().done, false);
   for (const view of visible) assert.equal(indexedBlocks(view), undefined);
@@ -41,7 +41,6 @@ test('only accepted deliveries expose complete, reusable plot indexes', () => {
   for (const view of visible) assert.equal(indexedBlocks(view), undefined);
   response.snapshot.previewText = preview;
   const { delivery } = readDelivery(response, expected);
-  assert.equal(indexedBlocks(absoluteValues), undefined);
   for (const view of visible) {
     const blocks = indexedBlocks(view);
     assert.ok(blocks);
@@ -57,6 +56,31 @@ test('only accepted deliveries expose complete, reusable plot indexes', () => {
   const full = prepareEngineResponse(2, session.run(settings, format), first.state);
   readDelivery(full.response, { ...expected, previewOnly: false }, delivery);
   visible.forEach((v, i) => assert.equal(indexedBlocks(v), before[i]));
+});
+
+test('a fresh delta mix retains its validated absolute index through the first switch and back', () => {
+  const session = new EngineSession();
+  const first = prepareEngineResponse(1, session.run(settings, format, true));
+  const { delivery } = readDelivery(first.response, expected);
+  const absolute = delivery.generation.absoluteValues;
+  const blocks = indexedBlocks(absolute);
+  assert.ok(blocks);
+  assert.notEqual(absolute, delivery.generation.values);
+  const input = { ...settings, delta: false };
+  const second = prepareEngineResponse(2, session.run(input, format, true), first.state);
+  assert.equal(second.response.patch?.valuesFromAbsolute, true);
+  assert.ok(second.transfer.every(buffer => !buffer.byteLength));
+  const next = readDelivery(
+    second.response,
+    { ...expected, settings: input, identity: generationIdentity(input) },
+    delivery,
+  ).delivery;
+  assert.equal(next.generation.values, absolute);
+  assert.equal(plotIndex(next.generation.values, 122), blocks);
+  const third = prepareEngineResponse(3, session.run(settings, format, true), second.state);
+  const again = readDelivery(third.response, expected, next).delivery;
+  assert.equal(indexedBlocks(again.generation.absoluteValues), blocks);
+  assert.deepEqual(again.generation.values, delivery.generation.values);
 });
 
 test('a late selection mismatch in a separate buffer fails even for an in-range sample', () => {

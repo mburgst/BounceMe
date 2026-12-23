@@ -19,13 +19,13 @@ function* scan(count: number, check: (start: number, end: number) => void) {
   }
 }
 
-function* sampleRange(values: Int32Array, batch?: ExtremaBatch, measure?: MeasureRange) {
-  const range = batch?.scanner(values, measure) ?? measure;
-  if (!range && values.length < blockSize) return valueRange(values);
+function* sampleRange(values: Int32Array, batch: ExtremaBatch, measure?: MeasureRange) {
+  const range = batch.scanner(values, measure) ?? measure;
+  if (!range) return valueRange(values);
   let min = Infinity,
     max = -Infinity;
   yield* scan(values.length, (start, end) => {
-    const part = range ? range(start, end) : valueRange(values.subarray(start, end));
+    const part = range(start, end);
     min = Math.min(min, part.min);
     max = Math.max(max, part.max);
   });
@@ -59,9 +59,9 @@ export function* validateSamples(
   // A new buffer is always scanned even if all of its settings look familiar.
   const ranges: CheckedSamples['ranges'] = new Map();
   for (const samples of new Set([a, b, absoluteValues])) {
-    // A separate absolute mix used only to validate deltas is never plotted.
-    const plotted = samples === a || samples === b || samples === values;
-    const range = received?.ranges.get(samples) ?? (yield* sampleRange(samples, plotted ? batch : undefined));
+    // Delta can be switched off without another transfer. Prepare the absolute
+    // index during this validation pass, before a plot needs it synchronously.
+    const range = received?.ranges.get(samples) ?? (yield* sampleRange(samples, batch));
     if (range.min < minimum || range.max > maximum) throw new Error('Inconsistent generation values.');
     ranges.set(samples, range);
   }
