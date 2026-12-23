@@ -89,6 +89,42 @@ test('unity mixes of identical inputs reuse a single preview across the pattern 
   }
 });
 
+test('equal subtraction reuses the rounded midpoint and preserves previews and delta anchors', () => {
+  for (const [minimum, maximum, center] of [
+    [0, 255, 128],
+    [-53, 44, -4],
+    [-18, 34, 8],
+  ] as const) {
+    for (const delta of [false, true]) {
+      const session = new EngineSession();
+      const base = { ...defaultSettings(), mix: true, mixMode: 'subtract' as const, minimum, maximum, delta };
+      Object.assign(base.pattern1, { randomize: true, randomPercent: 35, startPercent: 20, seed: -9 });
+      base.pattern2 = { ...base.pattern1, phases: base.pointCount + 1 };
+      const initial = session.run(base, format, true);
+      const first = prepareEngineResponse(1, initial);
+      assert.deepEqual(
+        initial.generation.values,
+        Int32Array.from({ length: base.pointCount }, (_, i) => (delta && i ? 0 : center)),
+      );
+      for (const gain of [75, 43.125, 0, 100]) {
+        const settings = { ...base, gainA: gain, gainB: gain };
+        assert.equal(createRequest(settings, format).requestKey, createRequest(base, format).requestKey);
+        const result = session.run(settings, format, true);
+        assert.equal(result.generation, initial.generation);
+        assert.deepEqual(result.generation, generate(settings));
+        assert.equal(prepareEngineResponse(2, result, first.state).transfer.length, 1);
+      }
+      for (const settings of [
+        { ...base, gainB: 99.9 },
+        { ...base, pattern2: { ...base.pattern2, seed: 3 } },
+      ]) {
+        assert.notEqual(createRequest(settings, format).requestKey, createRequest(base, format).requestKey);
+        assert.deepEqual(session.run(settings, format, true).generation, generate(settings));
+      }
+    }
+  }
+});
+
 test('level changes, other arithmetic and diverging sources take the full mix path', () => {
   const session = new EngineSession();
   const base = { ...defaultSettings(), mix: true, pointCount: 501 };
@@ -101,7 +137,7 @@ test('level changes, other arithmetic and diverging sources take the full mix pa
     { ...base, mixMode: 'maximum' as const, gainA: 25 },
     { ...base, mixMode: 'crossfade' as const, crossfade: 33.3 },
     { ...base, mixMode: 'add' as const },
-    { ...base, mixMode: 'subtract' as const },
+    { ...base, mixMode: 'subtract' as const, gainA: 99 },
     { ...base, mixMode: 'multiply' as const },
     { ...base, pattern2: { ...base.pattern2, phaseShift: 90 } },
     { ...base, pattern2: { ...base.pattern2, randomize: true, randomPercent: 38 } },

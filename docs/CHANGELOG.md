@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.84 — December 23, 2026
+
+- Subtract now reuses a single midpoint result when matching channels have equal levels. Equivalent level changes keep the existing preview and export.
+- Independent noise, different gains and changes to either signal still trigger calculation. Delta output retains the rounded first value.
+
 ## 2.0.83 — December 23, 2026
 
 - GitHub Actions now holds a real preview beyond its deadline and verifies that the replacement worker exports the latest slider position even after a late reply.

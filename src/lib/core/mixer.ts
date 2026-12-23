@@ -33,7 +33,8 @@ function usesAverage({ mixMode, crossfade }: MixerSettings) {
 
 /** Test the exact gain controls, never a rounded sample or a muted envelope.
  * The latter can have an asymmetric natural range. */
-export function isZeroMix({ mixMode, gainA, gainB, crossfade }: MixerSettings) {
+export function isZeroMix({ mixMode, gainA, gainB, crossfade }: MixerSettings, same = false) {
+  if (same && mixMode === 'subtract' && gainA === gainB) return true;
   const mutedA = gainA === 0 || (mixMode === 'crossfade' && crossfade === 100);
   const mutedB = gainB === 0 || (mixMode === 'crossfade' && crossfade === 0);
   return mixMode === 'multiply' ? mutedA || mutedB : mutedA && mutedB;

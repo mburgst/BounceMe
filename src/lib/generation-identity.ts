@@ -2,10 +2,10 @@ import { defaultSettings, type GeneratorSettings, type PatternSettings } from '.
 import { phaseRemainder } from './core/phase';
 import { isZeroMix, mixerSettings, selectedInput } from './core/mixer';
 
-function canonicalMixer(input?: GeneratorSettings) {
+function canonicalMixer(input?: GeneratorSettings, same = false) {
   const mixer = mixerSettings(input);
   // Only the calculation snapshot is normalized. The UI keeps both original levels.
-  if (isZeroMix(mixer)) {
+  if (isZeroMix(mixer, same)) {
     mixer.mixMode = 'average';
     mixer.gainA = mixer.gainB = 0;
     mixer.crossfade = 50;
@@ -43,13 +43,16 @@ export function canonicalGenerationSettings(settings: GeneratorSettings): Genera
     };
   };
   const selected = selectedInput(settings);
-  const mixer = canonicalMixer(selected === undefined ? settings : undefined);
+  const pattern1 = pattern(settings.pattern1);
+  const pattern2 = pattern(settings.pattern2);
+  const same = settings.mixMode === 'subtract' && JSON.stringify(pattern1) === JSON.stringify(pattern2);
+  const mixer = canonicalMixer(selected === undefined ? settings : undefined, same);
   return {
     pointCount,
     minimum,
     maximum,
-    pattern1: pattern(settings.pattern1),
-    pattern2: pattern(settings.pattern2),
+    pattern1,
+    pattern2,
     mix: selected === undefined,
     ...mixer,
     activePattern: selected ?? 0,

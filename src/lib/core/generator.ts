@@ -86,7 +86,7 @@ export function generateTable(
     return assemble(pair, share ? active : active.slice(), delta, share);
   }
   const mixer = mixerSettings(settings);
-  if (isZeroMix(mixer)) {
+  if (isZeroMix(mixer, available.same)) {
     const absolute = new Int32Array(pointCount).fill(roundToEven((minimum + maximum) / 2));
     return assemble(channels(settings, available), absolute, delta, share, true);
   }

@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.84 · December 23, 2026
+
+Test cycle aliases, identical seeded noise, changing envelopes, fractional gains and signed half-integer centers. Check the pending request key, buffer transfers and delta anchor against independent generation, then separate the channels by gain and seed.
+
 ## Version 2.0.83 · December 23, 2026
 
 Use the Chromium quality run to hold a preview through the two-second deadline. Check one restart and two requests, then deliver the stale response and compare the file with a direct channel B export. In a separate worker, check a single 3,999,996-byte array, post-GC growth within 1 MiB of that size, four equivalent mode changes without a new request and an independent 999,999-value channel A download. Verify that superseding a retry leaves a later full export alone.
