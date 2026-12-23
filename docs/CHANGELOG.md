@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.71 — December 23, 2026
+
+- Mixer and pattern sliders now schedule previews immediately for tables of up to 8,192 values. Larger tables group rapid edits using delays of 24, 64 or 120 ms.
+- Typing into the companion number fields keeps the existing 120 ms delay. Downloads and clipboard actions stay unavailable until the latest calculation finishes.
+
 ## 2.0.70 — December 23, 2026
 
 - Constant signals now need only one sample. For steady waveforms the generator calculates one exact digital period and duplicates it directly in the output buffer.

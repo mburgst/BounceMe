@@ -52,7 +52,13 @@
     </div>
   </div>
 {/if}
-<main id="workbench" class="workbench" tabindex="-1">
+<main
+  id="workbench"
+  class="workbench"
+  tabindex="-1"
+  oninput={calculation.noteInput}
+  onfocusin={calculation.noteInput}
+>
   <OutputPanel {result} delta={form.delta} {outputName} {waveformPending} {errorMessage} {canRetry} />
   <TableSettings bind:form {validation} />
   <PatternTabs bind:form {validation} {previews} {waveformPending} output={result?.generation.values} />

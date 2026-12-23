@@ -22,6 +22,7 @@ export function planPreview(
   previous: CalculationRequest | null,
   completed: ActiveCalculation | null,
   pending: boolean,
+  rangeInput = false,
 ) {
   const generation =
     completed && completed.generationKey === request?.generationKey ? completed.snapshot.generation : undefined;
@@ -30,6 +31,6 @@ export function planPreview(
   if (cached) return { kind: 'reuse', request, cached } as const;
   const same = previous?.generationKey === request.generationKey;
   // Only an export of the same generation gets time to finish during debounce.
-  const delay = calculationDelay(previous?.settings, request.settings, same && pending);
+  const delay = calculationDelay(previous?.settings, request.settings, same && pending, rangeInput);
   return { kind: 'run', request, cancel: !same, delay } as const;
 }

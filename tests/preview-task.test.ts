@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { defaultSettings } from '../src/lib/core';
 import { EngineSession } from '../src/lib/engine-task';
-import { createRequest } from '../src/components/result-state';
+import { calculationDelay, createRequest } from '../src/components/result-state';
 import { completedResult, planPreview } from '../src/components/preview-task';
 import { ExportHistory } from '../src/components/export-history';
 import { formatInteger, formatShort, formatPrecise } from '../src/components/number-format';
@@ -41,6 +41,30 @@ test('preview planning preserves debounce, cancels changed generations and rejec
   });
   assert.equal(planPreview(history, null, edited, completed, true).kind, 'clear');
   assert.equal(planPreview(history, request, null, completed, false).kind, 'run');
+});
+
+test('only range edits scale with table size, including crossfade stops and pattern controls', () => {
+  for (const [pointCount, delay] of [
+    [1, 0],
+    [8192, 0],
+    [8193, 24],
+    [65536, 24],
+    [65537, 64],
+    [262144, 64],
+    [262145, 120],
+    [999999, 120],
+  ] as const) {
+    const before = { ...defaultSettings(), mix: true, mixMode: 'crossfade' as const, pointCount };
+    for (const change of [{ crossfade: 0 }, { crossfade: 100 }, { gainA: 85 }, { gainB: 71.1 }]) {
+      assert.equal(calculationDelay(before, { ...before, ...change }, false), delay);
+    }
+    const after = { ...before, pattern2: { ...before.pattern2, phaseShift: 45 } };
+    assert.equal(calculationDelay(before, after, false, true), delay);
+    assert.equal(calculationDelay(before, after, false), 120);
+    assert.equal(calculationDelay(before, before, true, true), 120);
+    assert.equal(calculationDelay(before, { ...before, delta: true }, false), 0);
+    assert.equal(calculationDelay(before, { ...before, maximum: 456 }, false), 120);
+  }
 });
 
 test('labels keep grouping, single decimal places and precise validation ranges', () => {

@@ -377,7 +377,7 @@ test('Mixer settings persist through form changes, but inactive controls do not 
   for (const key of ['gainA', 'gainB', 'crossfade'] as const) {
     const changed = { ...settings, [key]: 45 };
     assert.notEqual(generationSettingsKey(settings), generationSettingsKey(changed));
-    assert.equal(calculationDelay(settings, changed, false), 120);
+    assert.equal(calculationDelay(settings, changed, false), 0);
     for (const value of [-1, 101, NaN, Infinity])
       assert.throws(() => generate({ ...inactive, [key]: value }), /percentage/);
   }

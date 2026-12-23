@@ -90,44 +90,25 @@ export function parseForm(form: FormDraft): FormValidation {
     if (!patterns.some(item => item.id === draft.patternId)) {
       errors[`${key}.patternId`] = `${label}: Select an available pattern.`;
     }
+    function field(
+      name: Exclude<keyof PatternDraft, 'patternId' | 'invert' | 'randomize'>,
+      title: string,
+      integer = false,
+      min = 0,
+      max: number = limits.maximumPercent,
+    ) {
+      return number(draft[name], key + '.' + name, label + ' · ' + title, integer, min, max);
+    }
     return {
       patternId: draft.patternId,
-      phases: number(
-        draft.phases,
-        `${key}.phases`,
-        `${label} · Cycles`,
-        true,
-        limits.minimumPhaseCount,
-        limits.maximumPhaseCount,
-      ),
-      phaseShift: number(draft.phaseShift, `${key}.phaseShift`, `${label} · Phase shift`, false),
-      startPercent: number(
-        draft.startPercent,
-        `${key}.startPercent`,
-        `${label} · Start amplitude`,
-        false,
-        0,
-        limits.maximumPercent,
-      ),
-      endPercent: number(
-        draft.endPercent,
-        `${key}.endPercent`,
-        `${label} · End amplitude`,
-        false,
-        0,
-        limits.maximumPercent,
-      ),
+      phases: field('phases', 'Cycles', true, limits.minimumPhaseCount, limits.maximumPhaseCount),
+      phaseShift: field('phaseShift', 'Phase shift', false, -Infinity, Infinity),
+      startPercent: field('startPercent', 'Start amplitude'),
+      endPercent: field('endPercent', 'End amplitude'),
       invert: draft.invert,
       randomize: draft.randomize,
-      randomPercent: number(
-        draft.randomPercent,
-        `${key}.randomPercent`,
-        `${label} · Noise amount`,
-        false,
-        0,
-        limits.maximumPercent,
-      ),
-      seed: number(draft.seed, `${key}.seed`, `${label} · Seed`, true, limits.minimumSeed, limits.maximumSeed),
+      randomPercent: field('randomPercent', 'Noise amount'),
+      seed: field('seed', 'Seed', true, limits.minimumSeed, limits.maximumSeed),
     };
   }
 
@@ -139,22 +120,10 @@ export function parseForm(form: FormDraft): FormValidation {
     limits.minimumPointCount,
     limits.maximumPointCount,
   );
-  const minimum = number(
-    form.minimum,
-    'minimum',
-    'Minimum',
-    true,
-    limits.minimumOutputValue,
-    limits.maximumOutputValue,
-  );
-  const maximum = number(
-    form.maximum,
-    'maximum',
-    'Maximum',
-    true,
-    limits.minimumOutputValue,
-    limits.maximumOutputValue,
-  );
+  const bound = (key: 'minimum' | 'maximum', name: string) =>
+    number(form[key], key, name, true, limits.minimumOutputValue, limits.maximumOutputValue);
+  const minimum = bound('minimum', 'Minimum');
+  const maximum = bound('maximum', 'Maximum');
   if (!errors.minimum && !errors.maximum && minimum > maximum) {
     errors.maximum = 'Maximum: Must be greater than or equal to the minimum.';
   }

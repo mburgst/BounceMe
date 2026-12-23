@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.71 · December 23, 2026
+
+Exercise both sides of each size threshold, full crossfade stops, both gains and pattern controls. With controlled timers, compare a slider and its typed counterpart, then coalesce 30 successive edits into one worker request and verify that the final level reaches the export.
+
 ## Version 2.0.70 · December 23, 2026
 
 Compare the optimized previews with sequential sampling of every index for all 45 patterns, covering coprime counts, uneven repetition counts, large or zero phase counts, subnormal shifts, muted and noisy channels. Check all 999,999 absolute and delta samples of a three-sample period.

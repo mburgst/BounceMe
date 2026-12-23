@@ -24,6 +24,7 @@ export function createCalculation(readForm: () => FormValidation, readFormat: ()
   let error = $state.raw<Error | null>(null);
   let revision = $state(0);
   let version = 0;
+  let rangeInput = false;
   let previous: CalculationRequest | null = null;
   const history = new ExportHistory();
   const feedback = $state({ preparing: false, copying: false, message: '', failed: false });
@@ -107,7 +108,7 @@ export function createCalculation(readForm: () => FormValidation, readFormat: ()
     requestKey;
     generationKey;
     revision;
-    const plan = untrack(() => planPreview(history, request, previous, completed, pending));
+    const plan = untrack(() => planPreview(history, request, previous, completed, pending, rangeInput));
     previous = plan.kind === 'clear' ? null : plan.request;
     const started = ++version;
     actions.invalidate();
@@ -180,6 +181,11 @@ export function createCalculation(readForm: () => FormValidation, readFormat: ()
     },
     get actionFailed() {
       return feedback.failed;
+    },
+    // Keyboard steps use the focused control. Pointer and touch events
+    // can change a slider without moving focus.
+    noteInput(event: Event) {
+      rangeInput = (event.target as HTMLInputElement).type === 'range';
     },
     retry() {
       if (canRetry) revision++;

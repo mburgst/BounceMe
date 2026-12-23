@@ -27,6 +27,7 @@ interface AppState {
 }
 
 interface AppScript {
+  testInput(type: string): void;
   testRead(): AppState;
   testEditForm(changes: Partial<FormDraft>): void;
   testEditExport(changes: Partial<ExportSettings>): void;
@@ -40,6 +41,7 @@ const componentUrl = new URL('../src/App.svelte', import.meta.url);
 const AppLogic = await clientScript<AppScript>(
   componentUrl,
   `
+  export function testInput(type:string) { calculation.noteInput({target:{type}} as unknown as Event); }
   export function testRead() {
     return { form, ...calculation };
   }
@@ -171,6 +173,46 @@ async function completeInitial(view: ReturnType<typeof mount>) {
   assert.equal(view.app.testRead().canExport, true);
   return view.app.testRead().completed!;
 }
+
+test('a range edit runs on the next tick for small tables while typing in its companion field still waits', async context => {
+  const view = mount(context);
+  await completeInitial(view);
+  const worker = view.workers[0]!;
+  view.app.testInput('range');
+  view.editPattern(0, { phaseShift: '1' });
+  view.tick(0);
+  assert.equal(worker.messages.length, 2);
+  worker.respond();
+  await view.settle();
+  view.app.testInput('text');
+  view.editPattern(0, { phaseShift: '15' });
+  view.tick(119);
+  assert.equal(worker.messages.length, 2);
+  view.tick(1);
+  assert.equal(worker.messages.length, 3);
+  assert.equal(worker.messages.at(-1)!.settings.pattern1.phaseShift, 15);
+});
+
+test('a drag batches intermediate levels and blocks export until the final preview arrives', async context => {
+  // Keep validation in one time slice while the debounce clock advances manually.
+  context.mock.method(performance, 'now', () => 0);
+  const view = mount(context);
+  view.editForm({ pointCount: '8193', mix: true });
+  await completeInitial(view);
+  const worker = view.workers[0]!;
+  for (let gainA = 1; gainA <= 30; gainA++) {
+    view.editForm({ gainA });
+    view.tick(23);
+    assert.equal(view.app.testRead().canExport, false);
+    assert.equal(worker.messages.length, 1);
+  }
+  view.tick(1);
+  assert.equal(worker.messages.length, 2);
+  assert.equal(worker.messages.at(-1)!.settings.gainA, 30);
+  worker.respond();
+  await view.settle();
+  assert.equal(view.app.testRead().canExport, true);
+});
 
 test('switching off at either crossfade stop frees the mixer without recalculating the selected output', async context => {
   const view = mount(context);

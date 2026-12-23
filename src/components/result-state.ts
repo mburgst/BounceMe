@@ -71,34 +71,38 @@ export function currentPreviews(completed: ActiveCalculation | null, next: Calcu
   };
 }
 
+const numericKeys = ['phases', 'phaseShift', 'startPercent', 'endPercent', 'seed', 'randomPercent'] as const;
 function numericEdit(before: PatternSettings, after: PatternSettings) {
   if (before.patternId !== after.patternId || before.randomize !== after.randomize) return false;
-  return (
-    before.phases !== after.phases ||
-    before.phaseShift !== after.phaseShift ||
-    before.startPercent !== after.startPercent ||
-    before.endPercent !== after.endPercent ||
-    before.seed !== after.seed ||
-    before.randomPercent !== after.randomPercent
-  );
+  return numericKeys.some(key => before[key] !== after[key]);
 }
 
-/** Batch typing and slider drags. A pending export gets a short chance to finish. */
+function sliderDelay(count: number) {
+  if (count <= 8192) return 0;
+  if (count <= 65536) return 24;
+  if (count <= 262144) return 64;
+  return 120;
+}
+
+/** Keep typing and export grace independent of the slider's computational cost. */
 export function calculationDelay(
   before: GeneratorSettings | undefined,
   next: GeneratorSettings,
   finishingExport: boolean,
+  rangeInput = false,
 ) {
   if (finishingExport) return 120;
   if (!before) return 0;
-  const continuous =
-    before.pointCount !== next.pointCount ||
-    before.minimum !== next.minimum ||
-    before.maximum !== next.maximum ||
+  if (before.pointCount !== next.pointCount || before.minimum !== next.minimum || before.maximum !== next.maximum)
+    return 120;
+  const patternEdit = numericEdit(before.pattern1, next.pattern1) || numericEdit(before.pattern2, next.pattern2);
+  if (
+    (rangeInput && patternEdit) ||
     before.crossfade !== next.crossfade ||
     before.gainA !== next.gainA ||
-    before.gainB !== next.gainB ||
-    numericEdit(before.pattern1, next.pattern1) ||
-    numericEdit(before.pattern2, next.pattern2);
-  return continuous ? 120 : 0;
+    before.gainB !== next.gainB
+  ) {
+    return sliderDelay(next.pointCount);
+  }
+  return patternEdit ? 120 : 0;
 }
