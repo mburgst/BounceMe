@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.82 — December 23, 2026
+
+- Switching between equivalent full-level mixes, either selected channel and crossfade stops now reuses the pending or completed calculation when the waveforms match. The controls retain the chosen mode.
+- A matching 999,999-point waveform crosses the worker boundary once. Equivalent changes send no sample buffers, and enabling delta transfers only the differences.
+
 ## 2.0.81 — December 23, 2026
 
 - When both channels describe the same waveform at 100% gain, Average, Minimum, Maximum and a centered Crossfade reuse one rounded preview. The worker skips the raw mixer buffers and the extra output table.

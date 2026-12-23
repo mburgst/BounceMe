@@ -350,6 +350,39 @@ for (const action of ['invalid', 'unmount', 'typing'] as const) {
   });
 }
 
+test('equivalent mixes retain a pending job and a ready export while controls stay editable', async context => {
+  const view = mount(context);
+  view.editPattern(1, { patternId: 'SinusLo' });
+  view.editForm({ mix: true });
+  view.tick(120);
+  const worker = view.workers[0]!;
+  view.editForm({ mixMode: 'minimum' });
+  view.tick(150);
+  assert.equal(worker.terminated, false);
+  assert.equal(worker.messages.length, 1);
+  worker.respond();
+  await view.settle();
+  const ready = view.app.testRead().completed;
+  for (const mixMode of ['maximum', 'crossfade', 'average'] as const) {
+    view.editForm({ mixMode });
+    view.tick(150);
+    const state = view.app.testRead();
+    assert.equal(state.form.mixMode, mixMode);
+    assert.equal(state.canExport, true);
+    assert.equal(state.completed, ready);
+    assert.equal(worker.messages.length, 1);
+  }
+  view.editForm({ mixMode: 'maximum', gainB: 54 });
+  assert.equal(view.app.testRead().canExport, false);
+  view.tick(150);
+  assert.equal(worker.messages.length, 2);
+  assert.equal(worker.messages[1]!.settings.mixMode, 'maximum');
+  assert.equal(worker.messages[1]!.settings.gainB, 54);
+  worker.respond();
+  await view.settle();
+  assert.equal(view.app.testRead().canExport, true);
+});
+
 test('switching off at either crossfade stop frees the mixer without recalculating the selected output', async context => {
   const view = mount(context);
   await completeInitial(view);

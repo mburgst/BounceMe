@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.82 · December 23, 2026
+
+Exercise a pending request and a ready export while changing equivalent mixer controls. Verify one generation identifier for all matching selections and one 3,999,996-byte waveform across real buffer transfers. Confirm that delta, an effective gain change and a split into different inputs still update the result.
+
 ## Version 2.0.81 · December 23, 2026
 
 Compare the worker path against the independent public generator for every pattern with matching cycle aliases, both delta settings, seeded noise and changing envelopes. Check the selected buffer, absent raw caches, graded levels and transitions to different inputs. Keep public arrays independent.

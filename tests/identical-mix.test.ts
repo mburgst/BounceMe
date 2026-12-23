@@ -4,10 +4,55 @@ import { defaultSettings, generate, patterns } from '../src/lib/core';
 import { generateTable } from '../src/lib/core/generator';
 import type { MixerInputs } from '../src/lib/core/mixer-sources';
 import { EngineSession } from '../src/lib/engine-task';
-import { generationIdentity } from '../src/lib/generation-identity';
+import { generationIdentity, generationSettingsKey } from '../src/lib/generation-identity';
+import { prepareEngineResponse, type GenerationTransferState } from '../src/lib/engine-transport';
+import { readDelivery, type Delivery } from '../src/lib/engine-validation';
+import { createRequest } from '../src/components/result-state';
 
 const format = { format: 'binary', elementType: 'int32', numberBase: 'decimal' } as const;
 const unityModes = ['average', 'minimum', 'maximum', 'crossfade'] as const;
+
+test('one 999,999-sample delivery serves equivalent mixer modes, endpoints and both tabs', () => {
+  const session = new EngineSession();
+  const base = { ...defaultSettings(), pointCount: 999999, minimum: -999999, maximum: 999998, mix: true };
+  base.pattern1.phases = 333333;
+  base.pattern2 = { ...base.pattern1 };
+  const initial = createRequest(base, format);
+  let state: GenerationTransferState | undefined;
+  let delivery: Delivery | undefined;
+  let id = 0;
+  for (const settings of [
+    ...unityModes.map(mixMode => ({ ...base, mixMode })),
+    ...[0, 100].map(crossfade => ({ ...base, mixMode: 'crossfade' as const, crossfade })),
+    ...[0, 1].map(activePattern => ({ ...base, mix: false, activePattern })),
+  ]) {
+    const request = createRequest(settings, format);
+    assert.equal(request.requestKey, initial.requestKey);
+    assert.equal(request.generationKey, generationSettingsKey(settings));
+    const snapshot = session.run(request.settings, format, true);
+    if (state) assert.equal(snapshot.generation, state.generation);
+    const packet = prepareEngineResponse(++id, snapshot, state);
+    assert.equal(
+      packet.transfer.reduce((total, buffer) => total + buffer.byteLength, 0),
+      state ? 0 : 3999996,
+    );
+    const reply = structuredClone(packet.response, { transfer: packet.transfer });
+    const expected = { settings, identity: generationIdentity(settings), format, previewOnly: true };
+    delivery = readDelivery(reply, expected, delivery).delivery;
+    assert.equal(delivery.generationId, 1);
+    state = packet.state;
+  }
+  const delta = { ...base, delta: true };
+  assert.notEqual(createRequest(delta, format).requestKey, initial.requestKey);
+  const changed = session.run(delta, format, true);
+  assert.equal(changed.generation.absoluteValues, state!.generation.absoluteValues);
+  const packet = prepareEngineResponse(id + 1, changed, state);
+  assert.equal(
+    packet.transfer.reduce((sum, buffer) => sum + buffer.byteLength, 0),
+    3999996,
+  );
+  assert.deepEqual(changed.generation.values, generate(delta).values);
+});
 
 test('unity mixes of identical inputs reuse a single preview across the pattern catalogue', () => {
   for (const [index, pattern] of patterns.entries()) {

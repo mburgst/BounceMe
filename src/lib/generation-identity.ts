@@ -59,7 +59,7 @@ export function canonicalGenerationSettings(settings: GeneratorSettings): Genera
 
 /** Validate original settings before using this identity to reuse a result. */
 export function generationSettingsKey(settings: GeneratorSettings): string {
-  return JSON.stringify(canonicalGenerationSettings(settings));
+  return generationIdentity(settings).generationKey;
 }
 
 /** A preview depends only on its own canonical settings and the shared output bounds. */
@@ -77,9 +77,13 @@ export function generationIdentity(input: GeneratorSettings) {
   const { keyA, keyB } = patternKeys(settings);
   const selected = selectedInput(settings, keyA === keyB);
   const output = selected === undefined ? 'mix' : selected === 0 ? 'a' : 'b';
+  // Both previews and the absolute result are the same signal. Only delta
+  // can still change its values. Keep the actual controls in settings.
+  const generationKey =
+    keyA === keyB && output !== 'mix' ? JSON.stringify([keyA, settings.delta]) : JSON.stringify(settings);
   return {
     settings,
-    generationKey: JSON.stringify(settings),
+    generationKey,
     keyA,
     keyB,
     output,
