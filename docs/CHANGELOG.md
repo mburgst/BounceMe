@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.79 — December 23, 2026
+
+- A stalled preview now has up to two seconds to finish after a newer slider position arrives. The newest position then runs on a fresh worker without retrying obsolete settings.
+- Further edits replace the waiting position without extending the deadline. The normal retry remains available for current calculations.
+
 ## 2.0.78 — December 23, 2026
 
 - Browser checks now exercise slider movements at four speeds and five table lengths. Each test holds a real worker response and checks that only the first and final positions are sent, with no worker restart.

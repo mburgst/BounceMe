@@ -272,6 +272,39 @@ test('a busy slider keeps only its newest preview and reuses the accepted worker
   assert.deepEqual(view.app.testRead().exportResult!.exported.bytes, expected.exported.bytes);
 });
 
+test('a stalled preview yields to the latest slider value without retrying obsolete work', async context => {
+  const view = mount(context);
+  await completeInitial(view);
+  const old = view.workers[0]!;
+  view.app.testInput('range');
+  view.editPattern(0, { phaseShift: '5' });
+  view.tick(1);
+  view.editPattern(0, { phaseShift: '15' });
+  view.tick(1_500);
+  view.editPattern(0, { phaseShift: '25' });
+  view.tick(499);
+  assert.equal(old.terminated, false);
+  assert.equal(view.app.testRead().canExport, false);
+  view.tick(1);
+  await view.settle();
+  assert.equal(old.terminated, true);
+  assert.equal(view.workers.length, 2);
+  const next = view.workers[1]!;
+  assert.deepEqual(
+    next.messages.map(m => m.settings.pattern1.phaseShift),
+    [25],
+  );
+  old.respond();
+  await view.settle();
+  assert.equal(view.app.testRead().canExport, false);
+  next.respond();
+  await view.settle();
+  view.tick(120_000);
+  assert.equal(view.workers.length, 2);
+  assert.equal(view.app.testRead().errorMessage, '');
+  assert.equal(view.app.testRead().canExport, true);
+});
+
 test('obsolete slider failures drain the queue but cannot overwrite feedback', async context => {
   const view = mount(context);
   await completeInitial(view);

@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.79 · December 23, 2026
+
+Hold an in-flight slider preview, supersede it twice and advance a controlled clock to the original two-second deadline. Check the replacement worker receives only the last position, stale deliveries cannot enable export and no delayed retries appear. Retain the normal retry and fast drag checks.
+
 ## Version 2.0.78 · December 23, 2026
 
 Run the slider queue checks in the Chromium quality job. Check worker creation and termination, pending actions and the final signed Int32 download. Compare three warm fractional mixer timings with and without a short joint period. The periodic median must stay below half of the full median plus 15 ms, rounded and capped at 350 ms. Check that shortening each input period independently releases at least 7 MiB of worker backing storage. Retain the previous visual, export, memory and release checks.

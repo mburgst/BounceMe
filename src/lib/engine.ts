@@ -14,6 +14,8 @@ export interface Engine {
   ): Promise<EngineSnapshot>;
   /** Stop unfinished work while retaining an idle worker and its caches. */
   cancel(): void;
+  /** Allow a superseded preview to warm the cache, but never retry it. */
+  supersedePreview(): void;
   releaseMixer(): void;
   destroy(): void;
 }
@@ -51,6 +53,7 @@ export function createEngine(
   let pending:
     | (Expectation & {
         id: number;
+        superseded?: boolean;
         resolve: (value: EngineSnapshot) => void;
         reject: (reason: Error) => void;
       })
@@ -203,6 +206,13 @@ export function createEngine(
     },
     cancel() {
       cancelPending('The calculation was cancelled.');
+    },
+    supersedePreview() {
+      // One deadline per in-flight request. Further edits must not extend it.
+      if (!pending?.previewOnly || pending.superseded || watchdog === undefined) return;
+      pending.superseded = true;
+      clearTimeout(watchdog);
+      watchdog = setTimeout(() => cancelPending('Preview superseded.'), Math.min(2_000, timeoutMs));
     },
     releaseMixer() {
       worker?.postMessage('releaseMixer');

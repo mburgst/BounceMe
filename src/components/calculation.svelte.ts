@@ -126,7 +126,8 @@ export function createCalculation(readForm: () => FormValidation, readFormat: ()
     // During a drag the worker may finish its current preview and keep
     // both source caches. The version check still rejects obsolete replies.
     const follow = plan.kind === 'run' && plan.cancel && rangeInput && running !== 0;
-    if (!follow && (plan.kind !== 'run' || plan.cancel)) instance?.cancel();
+    if (follow) instance?.supersedePreview();
+    else if (plan.kind !== 'run' || plan.cancel) instance?.cancel();
     if (plan.kind === 'clear') {
       pending = false;
       completed = null;
