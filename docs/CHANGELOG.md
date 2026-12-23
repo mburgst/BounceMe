@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.74 — December 23, 2026
+
+- The browser now builds the fixed pattern, mixer and export choices once per mounted control. Presets and channel tabs share Svelte snippets.
+- Removing the dynamic list reconciler from this fixed interface frees more than 5 KiB within the existing JavaScript budget.
+
 ## 2.0.73 — December 23, 2026
 
 - GitHub Actions now checks the performance of constant and repeated waveforms and full-level Minimum and Maximum. Each test compares 999,999 downloaded values with independent channel or period data.

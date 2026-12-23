@@ -58,7 +58,7 @@
     <span class="pattern-count">{patterns.length} patterns</span>
   </div>
   <div class="pattern-tabs" role="tablist" aria-label="Edit patterns and select the output">
-    {#each tabs as tab, index (tab.label)}
+    {#snippet patternTab(tab: (typeof tabs)[number], index: 0 | 1)}
       <button
         type="button"
         id={`pattern-tab-${index}`}
@@ -92,7 +92,9 @@
           label={tab.label + ' preview'}
         />
       </button>
-    {/each}
+    {/snippet}
+    {@render patternTab(tabs[0]!, 0)}
+    {@render patternTab(tabs[1]!, 1)}
   </div>
   <Mixer bind:form {output} pending={waveformPending} />
   <div

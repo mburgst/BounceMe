@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { staticOptions } from './static-options';
   import { formatShort } from './number-format';
   import { mixModes, type MixerSettings } from '../lib/core/mixer';
   import { limits } from '../lib/core/settings';
@@ -74,11 +75,11 @@
   {#if form.mix}
     <div class="mixer-body">
       <label class="field-label" for="mix-mode">Mix mode</label>
-      <select id="mix-mode" bind:value={form.mixMode}>
-        {#each Object.entries(mixModes) as [id, name] (id)}
-          <option value={id}>{name}</option>
-        {/each}
-      </select>
+      <select
+        id="mix-mode"
+        bind:value={form.mixMode}
+        {@attach staticOptions(Object.entries(mixModes).map(([id, name]) => ({ id, name })))}
+      ></select>
       <p class="formula">{details[form.mixMode]}</p>
       {#if form.mixMode === 'crossfade'}
         {@render slider('crossfade', 'Balance')}

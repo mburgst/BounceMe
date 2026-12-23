@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { staticOptions } from './static-options';
   import { formatInteger, formatShort } from './number-format';
   import type { Calculation } from './calculation.svelte.ts';
   import { BINARY_PREVIEW_BYTES, elementTypes, exportFormats, type ExportSettings } from '../lib/export/settings';
@@ -74,9 +75,8 @@
   <div class="export-controls">
     <div class="select-field">
       <label class="field-label" for="export-format">File format</label>
-      <select id="export-format" bind:value={exportSettings.format}>
-        {#each exportFormats as item (item.id)}<option value={item.id}>{item.label}</option>{/each}
-      </select>
+      <select id="export-format" bind:value={exportSettings.format} {@attach staticOptions(exportFormats)}
+      ></select>
     </div>
     <div class="select-field">
       <label class="field-label" for="number-base">Number base</label>
@@ -91,9 +91,8 @@
     </div>
     <div class="select-field">
       <label class="field-label" for="element-type">Element type</label>
-      <select id="element-type" bind:value={exportSettings.elementType}>
-        {#each elementTypes as item (item.id)}<option value={item.id}>{item.label}</option>{/each}
-      </select>
+      <select id="element-type" bind:value={exportSettings.elementType} {@attach staticOptions(elementTypes)}
+      ></select>
     </div>
   </div>
   <div class={['code-window', { 'code-pending': working }]}>

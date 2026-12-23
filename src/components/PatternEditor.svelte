@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { staticOptions } from './static-options';
   import { getPattern, patterns } from '../lib/core/patterns';
   import { limits } from '../lib/core/settings';
   import NumberControl from './NumberControl.svelte';
@@ -42,9 +43,7 @@
     <label class="field-label" for={`${prefix}-pattern`}>
       Wave pattern <span class="label-meta">{patterns.length} formulas</span>
     </label>
-    <select id={`${prefix}-pattern`} bind:value={draft.patternId}>
-      {#each patterns as item (item.id)}<option value={item.id}>{item.name}</option>{/each}
-    </select>
+    <select id={`${prefix}-pattern`} bind:value={draft.patternId} {@attach staticOptions(patterns)}></select>
   </div>
 
   <div class="cycle-row">

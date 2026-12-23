@@ -25,7 +25,7 @@
     help="1 to 999,999 values. Both patterns use the same count."
   />
   <div class="count-presets" aria-label="Common table lengths">
-    {#each [128, 256, 512, 1024] as count (count)}
+    {#snippet preset(count: number)}
       <button
         type="button"
         class={{ chosen: selectedCount === count }}
@@ -34,7 +34,11 @@
       >
         {count}
       </button>
-    {/each}
+    {/snippet}
+    {@render preset(128)}
+    {@render preset(256)}
+    {@render preset(512)}
+    {@render preset(1024)}
   </div>
   <div class="bounds-fields">
     <NumberControl

@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.74 · December 23, 2026
+
+Inspect the Vite source map, compare the combined bytes of all uncompressed scripts against 2.0.73 and keep the 136 KiB ceiling. Verify the four catalogues in order, repeated mounts, presets, keyboard controls, all mixer choices and the existing desktop and mobile screenshots.
+
 ## Version 2.0.73 · December 23, 2026
 
 The Chromium quality job records worker medians and control timings under `fastPaths` in `coverage/browser.json`. It checks deferred export and single-array transfers, 20 rapid edits at each table size, both export controls, hidden statistics, retained canvas pixels, the completed redraw and clearing after invalid input. A final crossfade to B must reproduce all 999,999 values from the standalone B download. See the [timing limits](../README.md).
