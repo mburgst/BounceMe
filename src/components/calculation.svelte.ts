@@ -29,6 +29,7 @@ export function createCalculation(readForm: () => FormValidation, readFormat: ()
   const feedback = $state({ preparing: false, copying: false, message: '', failed: false });
   const actions = createExportActions(feedback, materialize);
   const validation = $derived(readForm());
+  const mixing = $derived.by(() => !!validation.settings?.mix);
   const request = $derived(validation.settings ? createRequest(validation.settings, readFormat()) : null);
   const generationKey = $derived(request?.generationKey ?? '');
   const requestKey = $derived(request?.requestKey ?? '');
@@ -49,6 +50,11 @@ export function createCalculation(readForm: () => FormValidation, readFormat: ()
       actions.invalidate();
       instance.destroy();
     };
+  });
+
+  // At a full crossfade stop, switching off can leave the request key unchanged.
+  $effect(() => {
+    if (!mixing) engine?.releaseMixer();
   });
 
   function accept(task: CalculationRequest, snapshot: EngineSnapshot) {

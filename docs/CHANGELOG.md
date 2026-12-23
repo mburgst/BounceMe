@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.64 — December 23, 2026
+
+- Release unrounded mixer buffers when mixing is disabled, including at a full-level crossfade stop.
+- Keep the current waveform, export and worker transfer state when the selected output stays identical.
+
 ## 2.0.63 — December 22, 2026
 
 - Enforce performance budgets for validation, queued UI work and frame timing on 999,999-value previews and downloads at normal and fourfold CPU throttling.

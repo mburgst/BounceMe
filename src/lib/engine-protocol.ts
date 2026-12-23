@@ -24,6 +24,9 @@ export interface EngineSnapshot {
   max: number;
 }
 
+/** Cache maintenance has no request ID and never sends a reply. */
+export type WorkerInput = EngineRequest | 'releaseMixer';
+
 export interface EngineRequest {
   id: number;
   settings: GeneratorSettings;

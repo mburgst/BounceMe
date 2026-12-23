@@ -3,6 +3,7 @@ import test from 'node:test';
 import { defaultSettings } from '../src/lib/core';
 import { createEngine, type WorkerPort } from '../src/lib/engine';
 import { EngineWorkerError } from '../src/lib/engine-errors';
+import type { WorkerInput } from '../src/lib/engine-protocol';
 import { EngineSession, type EngineRequest, type EngineResponse } from '../src/lib/engine-task';
 import { prepareEngineResponse } from '../src/lib/engine-transport';
 import { defaultExportSettings, exportFormats } from '../src/lib/export';
@@ -288,7 +289,7 @@ async function workerScript() {
   const worker = new ControlledWorker();
   const replies: EngineResponse[] = [];
   const scope: {
-    onmessage: ((event: MessageEvent<EngineRequest>) => void) | null;
+    onmessage: ((event: MessageEvent<WorkerInput>) => void) | null;
     postMessage(data: EngineResponse, transfer?: Transferable[]): void;
   } = {
     onmessage: null,
@@ -309,6 +310,11 @@ async function workerScript() {
   assert.equal(typeof scope.onmessage, 'function');
   return {
     worker,
+    releaseMixer() {
+      const count = replies.length;
+      scope.onmessage!({ data: 'releaseMixer' } as MessageEvent<WorkerInput>);
+      assert.equal(replies.length, count);
+    },
     deliver() {
       scope.onmessage!({ data: structuredClone(worker.messages.at(-1)!) } as MessageEvent<EngineRequest>);
       return replies.at(-1)!;
@@ -325,13 +331,15 @@ function rejectsAsInputError(promise: Promise<unknown>) {
 }
 
 test('a rejected export retains the paired generation caches and recovers without retransferring arrays', async () => {
-  const { worker, deliver } = await workerScript();
+  const { worker, deliver, releaseMixer } = await workerScript();
+  releaseMixer();
   const engine = createEngine(() => worker);
   const signed = { ...settings, pointCount: 10000, minimum: -100, maximum: 100 };
   const initial = engine.update(signed, options);
   const firstReply = deliver();
   assert.equal(firstReply.ok, true);
   const first = await initial;
+  releaseMixer();
 
   const rejected = rejectsAsInputError(engine.update(signed, { ...options, elementType: 'uint8' }));
   assert.equal(deliver().ok, false);

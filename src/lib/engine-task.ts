@@ -19,6 +19,10 @@ export class EngineSession {
   private readonly encoder = new TableEncoder();
   private lastPreview?: { source: Int32Array; key: string; text: string };
 
+  releaseMixer() {
+    this.generations.releaseMixer();
+  }
+
   run(settings: GeneratorSettings, exportSettings: ExportSettings, previewOnly = false): EngineSnapshot {
     const started = performance.now();
     const generation = this.generations.calculate(settings);

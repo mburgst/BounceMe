@@ -59,13 +59,18 @@ function refresh(
 /** Commit one complete, validated generation. Never mutate a published buffer. */
 export class GenerationCache {
   private cached?: CachedGeneration;
+
+  releaseMixer() {
+    if (this.cached) this.cached.inputs = undefined;
+  }
+
   calculate(settings: GeneratorSettings): GenerationResult {
     // Invalid controls can alias valid ones after normalization.
     validateSettings(settings);
     const identity = generationIdentity(settings);
     const previous = this.cached;
     if (previous?.identity.generationKey === identity.generationKey) {
-      if (!settings.mix) previous.inputs = undefined;
+      if (!settings.mix) this.releaseMixer();
       return previous.generation;
     }
     const changes = previous && generationChanges(previous.identity, identity);

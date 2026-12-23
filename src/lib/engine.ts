@@ -2,13 +2,7 @@ import type { GeneratorSettings } from './core';
 import type { ExportSettings } from './export';
 import { EngineWorkerError, ExportRangeError } from './engine-errors';
 import { generationIdentity } from './generation-identity';
-import type {
-  EngineSnapshot,
-  EngineRequest,
-  EngineResponse,
-  WorkerSuccess,
-  WorkerFailure,
-} from './engine-protocol';
+import type { EngineSnapshot, WorkerInput, EngineResponse, WorkerSuccess, WorkerFailure } from './engine-protocol';
 import workerUrl from './worker-url';
 import { checkDelivery, type Delivery, type Expectation } from './engine-validation';
 
@@ -20,6 +14,7 @@ export interface Engine {
   ): Promise<EngineSnapshot>;
   /** Stop unfinished work while retaining an idle worker and its caches. */
   cancel(): void;
+  releaseMixer(): void;
   destroy(): void;
 }
 
@@ -27,7 +22,7 @@ export interface WorkerPort {
   onmessage: ((event: MessageEvent<EngineResponse>) => void) | null;
   onerror: ((event: ErrorEvent) => void) | null;
   onmessageerror: ((event: MessageEvent) => void) | null;
-  postMessage(message: EngineRequest): void;
+  postMessage(message: WorkerInput): void;
   terminate(): void;
 }
 
@@ -208,6 +203,9 @@ export function createEngine(
     },
     cancel() {
       cancelPending('The calculation was cancelled.');
+    },
+    releaseMixer() {
+      worker?.postMessage('releaseMixer');
     },
     destroy() {
       destroyed = true;

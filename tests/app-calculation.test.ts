@@ -8,6 +8,7 @@ import { EngineSession } from '../src/lib/engine-task';
 import { ExportRangeError } from '../src/lib/engine-errors';
 import { prepareEngineResponse, type GenerationTransferState } from '../src/lib/engine-transport';
 import type { WorkerPort } from '../src/lib/engine';
+import type { WorkerInput } from '../src/lib/engine-protocol';
 import type { ExportSettings } from '../src/lib/export';
 
 interface AppState {
@@ -63,7 +64,12 @@ class ControlledWorker implements WorkerPort {
   private session = new EngineSession();
   private transferred: GenerationTransferState | undefined;
 
-  postMessage(message: EngineRequest) {
+  releases = 0;
+  postMessage(message: WorkerInput) {
+    if (message === 'releaseMixer') {
+      this.releases++;
+      return this.session.releaseMixer();
+    }
     this.messages.push(structuredClone(message));
   }
   terminate() {
@@ -165,6 +171,26 @@ async function completeInitial(view: ReturnType<typeof mount>) {
   assert.equal(view.app.testRead().canExport, true);
   return view.app.testRead().completed!;
 }
+
+test('switching off at either crossfade stop frees the mixer without recalculating the selected output', async context => {
+  const view = mount(context);
+  await completeInitial(view);
+  const worker = view.workers[0]!;
+  for (const activePattern of [0, 1] as const) {
+    view.editForm({ mix: true, mixMode: 'crossfade', crossfade: 50, activePattern });
+    await completeInitial(view);
+    view.editForm({ crossfade: activePattern * 100 });
+    const before = await completeInitial(view);
+    const requests = worker.messages.length;
+    view.editForm({ mix: false });
+    view.tick(150);
+    assert.equal(worker.releases, activePattern + 1);
+    assert.equal(worker.messages.length, requests);
+    assert.equal(view.app.testRead().completed, before);
+    assert.equal(view.app.testRead().canExport, true);
+    assert.equal(worker.terminated, false);
+  }
+});
 
 test('an in-flight export may finish during the next debounce while obsolete output stays unavailable', async context => {
   const view = mount(context);

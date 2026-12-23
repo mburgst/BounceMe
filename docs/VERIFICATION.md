@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.64 · December 23, 2026
+
+Switch the mixer off at both crossfade endpoints with the corresponding channel selected. Verify that the worker receives a cache release, produces no additional calculation reply and can still reuse the current waveform.
+
 ## Version 2.0.63 · December 22, 2026
 
 Gate the median of three trials per scenario. The longest active step including UI work must stay below 50 ms. From reply receipt through two animation frames, the limits are 200 ms at normal speed and 400 ms at fourfold throttling. Test the boundaries and incomplete measurements. Compare the new single-point, flat negative, maximum-size mix and resized square-wave delta states against the same fixed v2.0.27 reference and check canvas dimensions.

@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 import { EngineSession } from './engine-task';
-import type { EngineRequest, WorkerFailure } from './engine-protocol';
+import type { WorkerInput, WorkerFailure } from './engine-protocol';
 import { ExportRangeError } from './engine-errors';
 import { prepareEngineResponse, type GenerationTransferState } from './engine-transport';
 
@@ -8,7 +8,8 @@ const session = new EngineSession();
 const scope = self as unknown as DedicatedWorkerGlobalScope;
 let transferred: GenerationTransferState | undefined;
 
-scope.onmessage = (event: MessageEvent<EngineRequest>) => {
+scope.onmessage = (event: MessageEvent<WorkerInput>) => {
+  if (event.data === 'releaseMixer') return session.releaseMixer();
   const { id, settings, exportSettings } = event.data;
   try {
     const snapshot = session.run(settings, exportSettings, event.data.previewOnly);
