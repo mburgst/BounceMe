@@ -66,6 +66,46 @@ test('changing a silent channel transfers only its preview, then restoring gain 
   }
 });
 
+test('switching add and subtract with B muted retains the calculation and file, even at maximum size', () => {
+  const session = new EngineSession();
+  const base = { ...defaultSettings(), mix: true, pointCount: 999999, gainA: 72.4, gainB: 0 };
+  base.pattern1.phases = 333333;
+  base.pattern2.phases = 111111;
+  for (const delta of [false, true]) {
+    const add = { ...base, delta, mixMode: 'add' as const };
+    const subtract = { ...add, mixMode: 'subtract' as const };
+    const before = createRequest(add, format);
+    const after = createRequest(subtract, format);
+    assert.equal(before.requestKey, after.requestKey);
+    assert.equal(before.outputKey, after.outputKey);
+    const initial = session.run(add, format, true);
+    const first = prepareEngineResponse(1, initial);
+    const next = session.run(subtract, format, true);
+    assert.equal(next.generation, initial.generation);
+    const reply = prepareEngineResponse(2, next, first.state);
+    assert.equal(reply.response.snapshot.generation, null);
+    assert.equal(
+      reply.transfer.reduce((sum, buffer) => sum + buffer.byteLength, 0),
+      0,
+    );
+    assert.equal(subtract.mixMode, 'subtract');
+  }
+});
+
+test('restoring B or muting only A preserves the sign of the second input', () => {
+  const session = new EngineSession();
+  for (const gainA of [0, 72.4]) {
+    const base = { ...defaultSettings(), mix: true, gainA, gainB: 0, mixMode: 'subtract' as const };
+    session.run(base, format);
+    const subtract = { ...base, gainB: 63.5 };
+    const add = { ...subtract, mixMode: 'add' as const };
+    assert.notEqual(createRequest(add, format).outputKey, createRequest(subtract, format).outputKey);
+    const negative = session.run(subtract, format);
+    assert.deepEqual(negative.generation, generate(subtract));
+    assert.notDeepEqual(negative.generation.values, session.run(add, format).generation.values);
+  }
+});
+
 test('both previews may change together at zero output, but changes to range and length still invalidate it', () => {
   const send = sequence();
   const settings = { ...defaultSettings(), mix: true, gainA: 0, gainB: 0, delta: true };

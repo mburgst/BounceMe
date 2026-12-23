@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.89 — December 24, 2026
+
+- Switching between Add and Subtract while Level B is zero now keeps the preview and export. The app preserves the selected operation for the next level change.
+- Restoring B or muting only A still distinguishes the sign of the second input.
+
 ## 2.0.88 — December 24, 2026
 
 - GitHub Actions now checks how quickly the mixer updates with a silent partner, how much worker memory is released and whether unmuting restores the original file byte for byte.

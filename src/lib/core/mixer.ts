@@ -84,6 +84,9 @@ export function planMix(settings: GeneratorSettings, same = false) {
 
   // Normalize only the calculation. The UI keeps its original controls.
   if (usesAverage(mixer)) mixer.mixMode = 'average';
+  // With B at zero, x + 0 and x - 0 produce the same samples. Muting A
+  // instead still leaves the sign of B dependent on the selected operation.
+  if (!active.b && mixer.mixMode === 'subtract') mixer.mixMode = 'add';
   if (mixer.mixMode !== 'crossfade') mixer.crossfade = 50;
   if (!active.a) mixer.gainA = 0;
   if (!active.b) mixer.gainB = 0;

@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.89 · December 24, 2026
+
+At 999,999 samples, compare request keys and output keys for Add and Subtract with B muted. Require one retained generation and zero additional transferred bytes for absolute and delta output. Test the sign after restoring B and with only A muted.
+
 ## Version 2.0.88 · December 24, 2026
 
 In Chromium, compare the median of three warm level changes with B active and muted. The muted median must stay below half the active median plus 15 ms, rounded and capped at 350 ms. Require at least 7 MiB freed, storage restored within 1 MiB and byte-identical output after unmuting. Check all 999,999 signed Int32 values of the muted mix and equal subtraction, including four paired level changes.
