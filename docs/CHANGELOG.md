@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.66 — December 23, 2026
+
+- Keep the active complete export across muted-channel edits, including files over the 4 MiB history limit.
+- Refresh changed previews while requiring matching file settings, output identity and the same immutable output array for direct reuse.
+
 ## 2.0.65 — December 23, 2026
 
 - Index the absolute mix during the same interruptible range check that validates a fresh delta table.

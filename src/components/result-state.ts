@@ -57,12 +57,10 @@ export function createRequest(input: GeneratorSettings, options: ExportSettings)
   });
 }
 export type CalculationRequest = ReturnType<typeof createRequest>;
+export type ActiveCalculation = CompletedCalculation & { request: CalculationRequest };
 
 /** Keep only previews whose actual inputs still match while the output changes. */
-export function currentPreviews(
-  completed: (CompletedCalculation & { request: CalculationRequest }) | null,
-  next: CalculationRequest | null,
-) {
+export function currentPreviews(completed: ActiveCalculation | null, next: CalculationRequest | null) {
   if (!completed || !next) return {};
   const { generation } = completed.snapshot;
   if (completed.generationKey === next.generationKey) return generation;

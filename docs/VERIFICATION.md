@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.66 · December 23, 2026
+
+Exercise a hexadecimal C export above the history budget. Require the exact same bytes with the new channel preview, reject chart-only recovery data, replaced arrays, changed number bases and audible gain edits, and confirm the oversized file never enters history.
+
 ## Version 2.0.65 · December 23, 2026
 
 Check all four indexes, including the initially hidden absolute mix, after validation. Reject incomplete deliveries and test a round trip from delta to absolute and back. The additional index costs at most 62,496 bytes for 999,999 values and is shared by all plot resolutions.

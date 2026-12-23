@@ -5,8 +5,49 @@ import { defaultExportSettings, exportFormats, exportData, TableEncoder } from '
 import { EngineSession, TEXT_PREVIEW_LIMIT } from '../src/lib/engine-task';
 import { prepareEngineResponse, restoreEngineSnapshot } from '../src/lib/engine-transport';
 import { ExportHistory } from '../src/components/export-history';
+import { createRequest } from '../src/components/result-state';
 
 const settings = { ...defaultSettings(), pointCount: TEXT_PREVIEW_LIMIT + 1 };
+
+test('a muted edit retains the active oversized file with fresh previews but never expands history', () => {
+  const history = new ExportHistory();
+  const session = new EngineSession();
+  const input = { ...settings, pointCount: 350000, mix: true, mixMode: 'add' as const, gainA: 0 };
+  const format = { format: 'c', numberBase: 'hex', elementType: 'int32' } as const;
+  const request = createRequest(input, format);
+  const full = session.run(input, format);
+  const current = {
+    request,
+    snapshot: full,
+    requestKey: request.requestKey,
+    generationKey: request.generationKey,
+  };
+  assert.ok(full.fileBytes > 4 * 1024 * 1024);
+  history.select(request.outputKey, request.fileKey);
+  history.remember(request.fileKey, full);
+  const edited = { ...input, pattern1: { ...input.pattern1, phaseShift: 45 } };
+  const task = createRequest(edited, format);
+  const preview = session.run(edited, format, true);
+  assert.ok(preview.deferred);
+  const output = history.resolvePreview(task, preview, current);
+  assert.equal(output.deferred, false);
+  assert.equal(output.exported.bytes, full.exported.bytes);
+  assert.equal(output.fileBytes, full.fileBytes);
+  assert.equal(output.generation, preview.generation);
+  assert.notEqual(output.generation.pattern1Values, full.generation.pattern1Values);
+  assert.equal(history.select(task.outputKey, task.fileKey, preview.generation), undefined);
+  assert.equal(history.resolvePreview(task, preview, null), preview);
+  assert.equal(history.resolvePreview(task, preview, { ...current, requestKey: '' }), preview);
+  assert.equal(history.resolvePreview(task, preview, { ...current, snapshot: preview }), preview);
+  const replaced = structuredClone(preview);
+  assert.equal(history.resolvePreview(task, replaced, current), replaced);
+  const decimal = { ...format, numberBase: 'decimal' as const };
+  const changed = session.run(edited, decimal, true);
+  assert.equal(history.resolvePreview(createRequest(edited, decimal), changed, current), changed);
+  const audible = { ...edited, gainA: 75 };
+  const mixed = session.run(audible, format, true);
+  assert.equal(history.resolvePreview(createRequest(audible, format), mixed, current), mixed);
+});
 
 test('a later sample can widen the whole binary preview while text still shows 8192 values', () => {
   const session = new EngineSession();

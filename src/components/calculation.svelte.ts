@@ -12,14 +12,14 @@ import {
   currentPreviews,
   selectCurrentResults,
   type CalculationRequest,
-  type CompletedCalculation,
+  type ActiveCalculation,
 } from './result-state';
 
 export type Calculation = ReturnType<typeof createCalculation>;
 
 export function createCalculation(readForm: () => FormValidation, readFormat: () => ExportSettings) {
   let engine = $state.raw<Engine | null>(null);
-  let completed = $state.raw<(CompletedCalculation & { request: CalculationRequest }) | null>(null);
+  let completed = $state.raw<ActiveCalculation | null>(null);
   let pending = $state(true);
   let error = $state.raw<Error | null>(null);
   let revision = $state(0);
@@ -58,8 +58,7 @@ export function createCalculation(readForm: () => FormValidation, readFormat: ()
   });
 
   function accept(task: CalculationRequest, snapshot: EngineSnapshot) {
-    if (snapshot.deferred)
-      snapshot = history.select(task.outputKey, task.fileKey, snapshot.generation) ?? snapshot;
+    if (snapshot.deferred) snapshot = history.resolvePreview(task, snapshot, completed);
     else history.remember(task.fileKey, snapshot);
     completed = { generationKey: task.generationKey, requestKey: task.requestKey, request: task, snapshot };
   }

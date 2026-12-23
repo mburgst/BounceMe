@@ -1,5 +1,6 @@
 import type { EngineSnapshot, EngineTransportSnapshot } from '../lib/engine-task';
 import { packSnapshot, restoreEngineSnapshot } from '../lib/engine-transport';
+import type { ActiveCalculation, CalculationRequest } from './result-state';
 
 // Keep at most two complete large-table exports for one waveform. Only bytes
 // and preview text count toward the 4 MiB budget. Do not retain decoded source.
@@ -7,6 +8,22 @@ export class ExportHistory {
   private outputKey = '';
   private entries = new Map<string, EngineTransportSnapshot>();
   private readonly budget = 4 * 1024 * 1024;
+
+  resolvePreview(task: CalculationRequest, preview: EngineSnapshot, current: ActiveCalculation | null) {
+    // Keep an oversized file only while it is the active output. A chart-only
+    // recovery has an empty request key and must never supply an export.
+    if (
+      current?.requestKey &&
+      !current.snapshot.deferred &&
+      task.outputKey === current.request.outputKey &&
+      task.fileKey === current.request.fileKey &&
+      preview.generation.values === current.snapshot.generation.values
+    ) {
+      const { exported, fileBytes } = current.snapshot;
+      return { ...preview, exported, fileBytes, deferred: false };
+    }
+    return this.select(task.outputKey, task.fileKey, preview.generation) ?? preview;
+  }
 
   select(outputKey: string, fileKey: string, generation?: EngineSnapshot['generation']) {
     if (outputKey !== this.outputKey) {
