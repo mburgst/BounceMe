@@ -80,6 +80,12 @@ To self-host, serve the contents of `dist/` over HTTP(S). Relative paths work in
 
 Dependabot checks npm packages and GitHub Actions weekly. The Node.js type declarations follow the primary build version. Review major upgrades separately and keep the lockfile and any changed attribution files in sync.
 
+### Mixer regression reference
+
+`npm run test:reference` runs offline as part of `npm run verify`. It replays 13,860 calculations in one session, including level changes, channel swaps, noise, delta and crossfade endpoints. The check compares both previews, the absolute and final tables, the delta anchor and all signed Int32 export bytes with one SHA-256 fingerprint per pattern.
+
+The [reference data](verification/mixer-reference-2.0.83.json) came from [v2.0.83](https://github.com/mburgst/BounceMe/tree/096ef372f86aee2817b87dc0cf3973ddbd703ddb). To reproduce it, extract that commit's `src/lib` and `package.json` into a separate directory and copy the current `verification/mixer-reference.mjs` there under `verification/`. From the current checkout, run `node --import tsx <directory>/verification/mixer-reference.mjs --print`. The command prints fingerprints without replacing the checked-in reference.
+
 ## Publishing a release
 
 In [docs/CHANGELOG.md](docs/CHANGELOG.md), rename `## Unreleased` to a heading such as `## 2.1.0 — December 21, 2026` and commit the entry before tagging. Preview the release text locally with `node scripts/release-notes.mjs v2.1.0`.

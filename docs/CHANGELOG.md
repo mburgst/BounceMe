@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.92 — December 24, 2026
+
+- Every verification run now replays 13,860 mixer calculations against the archived v2.0.83 output. It checks both previews, the absolute and final tables, the delta anchor and every byte of the complete Int32 file.
+- The check runs offline with npm run test:reference. A mismatch identifies the affected waveform.
+
 ## 2.0.91 — December 24, 2026
 
 - A single per-channel decision now controls reuse of both the preview and unrounded source. The mixer plan determines whether raw samples are needed.

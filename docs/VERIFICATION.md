@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.92 · December 24, 2026
+
+Recreate the 45 SHA-256 fingerprints using the archived 096ef372f86aee2817b87dc0cf3973ddbd703ddb source and compare them with the committed reference. Replay both channel orders, both delta settings, seven modes and eleven transitions per combination on Node 22, 24 and 26.
+
 ## Version 2.0.91 · December 24, 2026
 
 Combine an inactive channel edit with delta on and off, release the cached mixer, restore the active level and reject an invalid edit. Verify array identities, independent sample values and preservation of the previously published generation. Keep the existing browser memory and crossfade endpoint checks.

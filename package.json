@@ -1,6 +1,6 @@
 {
   "name": "bounceme-web",
-  "version": "2.0.91",
+  "version": "2.0.92",
   "private": true,
   "type": "module",
   "description": "BounceMe — Sine and pattern tables, entirely in your browser.",
@@ -21,7 +21,8 @@
     "test": "node --import tsx --test tests/*.test.ts",
     "test:browser": "node scripts/check-browser.mjs",
     "test:exports": "node --import tsx verification/native-export-audit.mjs && node --import tsx verification/java-export-audit.mjs",
-    "verify": "npm run lint && npm run format:check && npm run check && npm test && node --import tsx verification/core-boundary-audit.mjs && npm run build && node scripts/check-build.mjs",
+    "test:reference": "node --import tsx verification/mixer-reference.mjs",
+    "verify": "npm run lint && npm run format:check && npm run check && npm test && npm run test:reference && node --import tsx verification/core-boundary-audit.mjs && npm run build && node scripts/check-build.mjs",
     "lint": "eslint . --max-warnings 0 && knip",
     "format": "prettier --write \"src/**/*.{ts,svelte}\" \"tests/*.ts\" \"scripts/*.mjs\" \"verification/*.mjs\" \"*.{js,ts}\"",
     "format:check": "prettier --check \"src/**/*.{ts,svelte}\" \"tests/*.ts\" \"scripts/*.mjs\" \"verification/*.mjs\" \"*.{js,ts}\"",
