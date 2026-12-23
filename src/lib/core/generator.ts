@@ -2,7 +2,7 @@ import { validateSettings } from './settings';
 import { isZeroMix, mixerSettings, selectedInput, type MixerSettings } from './mixer';
 import type { GenerationResult, GeneratorSettings } from './types';
 import { roundToEven } from './quantization';
-import { mixPeriod, repeatPeriod, samplePattern } from './pattern-sampler';
+import { mixPeriods, repeatPeriod, samplePattern } from './pattern-sampler';
 import type { MixerInputs } from './mixer-sources';
 import { renderMix } from './render-mix';
 
@@ -92,7 +92,12 @@ export function generateTable(
   }
   if (previewExtremum(mixer)) {
     const pair = channels(settings, available);
-    return assemble(pair, combinePreviews(pair, mixer.mixMode === 'minimum', mixPeriod(settings)), delta, share);
+    return assemble(
+      pair,
+      combinePreviews(pair, mixer.mixMode === 'minimum', mixPeriods(settings).joint),
+      delta,
+      share,
+    );
   }
   const pattern1Values = available.pattern1Values ?? new Int32Array(pointCount);
   const pattern2Values = available.same

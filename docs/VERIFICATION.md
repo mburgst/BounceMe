@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.77 · December 23, 2026
+
+For 999,999 values and input periods of three and nine, assert 96 bytes of raw samples and four bytes of packed signs, excluding previews and object overhead. Check both channel orders against uncached generation for all seven modes with an evolving or noisy partner, including non-aligned sign boundaries and fractional levels.
+
 ## Version 2.0.76 · December 23, 2026
 
 Compare joint periods of three and five samples against the original catalogue across all seven modes, at full and fractional gain. Check all delta seams, constant inputs, evolving envelopes, noise and transitions to a longer period with one unchanged channel. Compare public and cached generations to the 2.0.73 source archive.

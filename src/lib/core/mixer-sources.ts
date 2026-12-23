@@ -25,23 +25,19 @@ export function tableSource(
   reusePreview = false,
 ) {
   const { sample, exact } = createPatternSampler(settings[key], settings);
-  const cached = inputs?.[key];
-  if (cached) {
-    return {
-      exact,
-      sample(index: number) {
-        // A different partner can change the joint period. Look up the
-        // repeated value and its sign together, keeping the real mix index.
-        const slot = index < cached.raw.length ? index : index % cached.raw.length;
-        if (exact) {
-          const sign = ((cached.signs![slot >> 2]! >> ((slot & 3) * 2)) & 3) - 1;
-          exact.index = index;
-          exact.sign = sign === 2 ? undefined : (sign as -1 | 0 | 1);
-        }
-        return cached.raw[slot]!;
-      },
-    };
+  // The slot belongs to this input's period. The exact mixer still needs
+  // the table index, particularly if the other channel has a ramp.
+  function replay(source: MixerSource, index: number) {
+    const slot = index < period ? index : index % period;
+    if (exact) {
+      const sign = ((source.signs![slot >> 2]! >> ((slot & 3) * 2)) & 3) - 1;
+      exact.index = index;
+      exact.sign = sign === 2 ? undefined : (sign as -1 | 0 | 1);
+    }
+    return source.raw[slot]!;
   }
+  const cached = inputs?.[key];
+  if (cached) return { exact, sample: (index: number) => replay(cached, index) };
   const band = roundingBand(settings);
   const saved =
     inputs &&
@@ -53,6 +49,7 @@ export function tableSource(
   return {
     exact,
     sample(index: number) {
+      if (saved && index >= period) return replay(saved, index);
       const value = sample(index);
       if (!reusePreview) preview[index] = quantize(value, settings.minimum, settings.maximum, exact, band);
       if (saved) {

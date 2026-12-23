@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.77 — December 23, 2026
+
+- The mixer now stores unrounded samples and packed rounding signs for each input’s own period, even when the other input needs the entire table.
+- Constant channels use one cache slot. Changing mixer levels reuses the compact sources while keeping the full chart and download available.
+
 ## 2.0.76 — December 23, 2026
 
 - The mixer now calculates one common period for repeating inputs across all seven modes, including fractional levels.

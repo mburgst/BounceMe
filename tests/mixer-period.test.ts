@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { defaultSettings, generate, patterns } from '../src/lib/core';
 import { mixModes, type MixerSettings } from '../src/lib/core/mixer';
-import { mixPeriod } from '../src/lib/core/pattern-sampler';
+import { mixPeriods } from '../src/lib/core/pattern-sampler';
 import { GenerationCache } from '../src/lib/generation-cache';
 
 const modes = Object.keys(mixModes) as MixerSettings['mixMode'][];
@@ -31,7 +31,7 @@ test('all seven modes agree with one complete 3-by-5 period across the catalog, 
       startPercent: 70.1,
       endPercent: 70.1,
     });
-    assert.equal(mixPeriod(s), 15);
+    assert.equal(mixPeriods(s).joint, 15);
     for (const mixMode of modes)
       for (const gainA of [100, 73.5]) {
         const input = { ...s, mixMode, gainA, delta: true };
@@ -62,19 +62,19 @@ test('noise, slopes, fixed phases and non-dividing periods retain the correct nu
   const s = { ...defaultSettings(), pointCount: 60, mix: true };
   s.pattern1.phases = 15;
   s.pattern2.phases = 6;
-  assert.equal(mixPeriod(s), 20);
+  assert.equal(mixPeriods(s).joint, 20);
   s.pattern2.phases = 0;
-  assert.equal(mixPeriod(s), 4);
+  assert.equal(mixPeriods(s).joint, 4);
   s.pattern2.randomize = true;
   s.pattern2.randomPercent = 0.1;
-  assert.equal(mixPeriod(s), 60);
+  assert.equal(mixPeriods(s).joint, 60);
   s.pattern2.startPercent = 0;
   s.pattern2.endPercent = 0;
-  assert.equal(mixPeriod(s), 4);
+  assert.equal(mixPeriods(s).joint, 4);
   s.pattern1.phases = 120;
-  assert.equal(mixPeriod(s), 1);
+  assert.equal(mixPeriods(s).joint, 1);
   s.pattern1.endPercent = 99.5;
-  assert.equal(mixPeriod(s), 60);
+  assert.equal(mixPeriods(s).joint, 60);
 });
 
 test('partner edits can lengthen the joint period without changing a published channel or its exact signs', () => {

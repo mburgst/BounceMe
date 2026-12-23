@@ -48,6 +48,8 @@ For a flat amplitude envelope without active noise, the sampled phase repeats ev
 
 The mixer combines one full joint period using the least common multiple of both sample periods. Scaling uses the original table length and the unrounded channel samples. A changing envelope or effective noise requires the full pass. Previews and the absolute result are expanded before any delta conversion.
 
+The worker caches unrounded samples and packed exact signs for each channel's own period. For example, a period of three values needs three Float64 samples even alongside a full-length noise sequence. The two preview arrays retain their complete lengths. A cached exact sign is read from the repeated position while the envelope calculation uses the original table index.
+
 **Reset levels** restores 100% on both inputs and an even crossfade while retaining the chosen mode. **Reset** restores all application defaults, including mixing off and Average as the initial mode.
 
 ## Preview and export

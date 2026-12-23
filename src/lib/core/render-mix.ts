@@ -1,4 +1,4 @@
-import { mixPeriod, repeatPeriod } from './pattern-sampler';
+import { mixPeriods, repeatPeriod } from './pattern-sampler';
 import type { GenerationResult, GeneratorSettings } from './types';
 import { createMixer, type MixerSettings } from './mixer';
 import { tableSource, type MixerInputs } from './mixer-sources';
@@ -37,18 +37,18 @@ export function renderMix(
 ) {
   const { pattern1Values: a, pattern2Values: b } = pair;
   if (inputs?.same) inputs.pattern1 ??= inputs.pattern2;
-  const period = mixPeriod(settings);
-  const first = tableSource(settings, 'pattern1', a, period, inputs, !!available.pattern1Values);
+  const periods = mixPeriods(settings);
+  const first = tableSource(settings, 'pattern1', a, periods.a, inputs, !!available.pattern1Values);
   const second =
-    a === b ? first : tableSource(settings, 'pattern2', b, period, inputs, !!available.pattern2Values);
+    a === b ? first : tableSource(settings, 'pattern2', b, periods.b, inputs, !!available.pattern2Values);
   if (inputs?.same) inputs.pattern2 = inputs.pattern1;
   const mix = rounding(settings, mixer, first, second);
   const absolute = new Int32Array(settings.pointCount);
-  for (let i = 0; i < period; i++) {
+  for (let i = 0; i < periods.joint; i++) {
     const left = first.sample(i);
     absolute[i] = mix(left, second === first ? left : second.sample(i));
   }
-  if (!available.pattern1Values) repeatPeriod(a, period);
-  if (a !== b && !available.pattern2Values) repeatPeriod(b, period);
-  return repeatPeriod(absolute, period);
+  if (!available.pattern1Values) repeatPeriod(a, periods.a);
+  if (a !== b && !available.pattern2Values) repeatPeriod(b, periods.b);
+  return repeatPeriod(absolute, periods.joint);
 }

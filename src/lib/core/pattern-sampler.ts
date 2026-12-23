@@ -24,10 +24,10 @@ function samplePeriod(pattern: PatternSettings, count: number) {
 
 /** Both periods divide the original length, so their least common
  * multiple is also an exact divisor. An evolving input forces a full pass. */
-export function mixPeriod({ pattern1, pattern2, pointCount }: GeneratorSettings) {
+export function mixPeriods({ pattern1, pattern2, pointCount }: GeneratorSettings) {
   const a = samplePeriod(pattern1, pointCount);
   const b = samplePeriod(pattern2, pointCount);
-  return (a / gcd(a, b)) * b;
+  return { a, b, joint: (a / gcd(a, b)) * b };
 }
 
 /** Complete a freshly written prefix, never an already published preview. */
