@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.88 · December 24, 2026
+
+In Chromium, compare the median of three warm level changes with B active and muted. The muted median must stay below half the active median plus 15 ms, rounded and capped at 350 ms. Require at least 7 MiB freed, storage restored within 1 MiB and byte-identical output after unmuting. Check all 999,999 signed Int32 values of the muted mix and equal subtraction, including four paired level changes.
+
 ## Version 2.0.87 · December 24, 2026
 
 Check the calculation plan across UI requests, worker normalization and cache transitions. Cover selected channels, equivalent mixer modes, midpoint results, extrema and regular arithmetic. Compare all patterns and mixer modes with the 2.0.83 implementation at fractional levels, endpoints, muted channels, channel swaps and delta transitions.

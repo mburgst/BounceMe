@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.88 — December 24, 2026
+
+- GitHub Actions now checks how quickly the mixer updates with a silent partner, how much worker memory is released and whether unmuting restores the original file byte for byte.
+- Browser tests compare all 999,999 values of the repeating output and the subtraction midpoint. Applying paired equal levels must send no new worker requests.
+
 ## 2.0.87 — December 24, 2026
 
 - The generator, cache, worker and rounding code share one calculation plan for channel selection, silent inputs and equivalent mixer settings.
