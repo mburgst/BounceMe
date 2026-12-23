@@ -28,8 +28,9 @@ function resolveGeneration(input: GeneratorSettings) {
   const pattern1 = pattern(settings.pattern1);
   const pattern2 = pattern(settings.pattern2);
   const bounds = [pointCount, minimum, maximum];
-  const keyA = JSON.stringify([bounds, pattern1]);
-  const keyB = JSON.stringify([bounds, pattern2]);
+  // pattern() emits all normalized fields in fixed order, including for imported drafts.
+  const keyA = JSON.stringify([bounds, ...Object.values(pattern1)]);
+  const keyB = JSON.stringify([bounds, ...Object.values(pattern2)]);
   const plan = planMix(settings, keyA === keyB);
   const normalized: GeneratorSettings = {
     pointCount,
@@ -64,10 +65,22 @@ export function generationIdentity(input: GeneratorSettings) {
   Object.freeze(settings);
   const { selected } = plan;
   const output = selected === undefined ? 'mix' : selected === 0 ? 'a' : 'b';
-  // Both previews and the absolute result are the same signal. Only delta
-  // can still change its values. Keep the actual controls in settings.
-  const generationKey =
-    keyA === keyB && output !== 'mix' ? JSON.stringify([keyA, settings.delta]) : JSON.stringify(settings);
+  // Each channel key is a complete JSON array. Reuse it directly instead of
+  // serializing both patterns again or escaping them inside another string.
+  // Channel keys start with [[, mix routes with a numeric bound. A missing input is '-'.
+  const route =
+    output === 'mix'
+      ? JSON.stringify([settings.pointCount, settings.minimum, settings.maximum, plan.mixer])
+      : keyA === keyB
+        ? 'a'
+        : output;
+  const generationKey = keyA + keyB + route + settings.delta;
+  const absoluteKey =
+    output === 'mix'
+      ? route + (plan.active.a ? keyA : '-') + (plan.active.b ? keyB : '-')
+      : output === 'a'
+        ? keyA
+        : keyB;
   return {
     settings,
     generationKey,
@@ -75,7 +88,7 @@ export function generationIdentity(input: GeneratorSettings) {
     keyA,
     keyB,
     output,
-    absoluteKey: output === 'mix' ? mixKey(settings, plan, keyA, keyB) : output === 'a' ? keyA : keyB,
+    absoluteKey,
     delta: settings.delta,
   } as const;
 }
@@ -94,23 +107,6 @@ export function describeRequest(input: GeneratorSettings) {
       : identity.settings;
 
   return { ...identity, settings };
-}
-// A silent input can still change its own preview. The absolute output depends
-// on the effective (canonical) gains, plus the bounds even when both are zero.
-function mixKey(
-  settings: GeneratorSettings,
-  { mixer, active }: ReturnType<typeof planMix>,
-  keyA: string,
-  keyB: string,
-) {
-  return JSON.stringify([
-    settings.pointCount,
-    settings.minimum,
-    settings.maximum,
-    mixer,
-    active.a ? keyA : null,
-    active.b ? keyB : null,
-  ]);
 }
 
 export type GenerationIdentity = ReturnType<typeof generationIdentity>;

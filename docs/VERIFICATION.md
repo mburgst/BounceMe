@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.90 · December 24, 2026
+
+Profile seven measured batches of 8,192 identity calculations after warm-up over 2,048 mixed, unmixed, noisy and equivalent settings. Compare the equality partitions of all four keys with 2.0.89. The local median CPU time fell from 203 to 125 ms per batch, and the mean combined length from 1,155 to 445 characters. Timings are machine-specific. Test each effective pattern field, property order, routing, silent inputs and bounds.
+
 ## Version 2.0.89 · December 24, 2026
 
 At 999,999 samples, compare request keys and output keys for Add and Subtract with B muted. Require one retained generation and zero additional transferred bytes for absolute and delta output. Test the sign after restoring B and with only A muted.

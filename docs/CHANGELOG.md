@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.90 — December 24, 2026
+
+- The calculation cache now builds each channel key once and reuses it for the waveform and output. Compact entries retain both previews, routing and the delta setting.
+- Changes to silent inputs keep the current file while refreshing the affected preview.
+
 ## 2.0.89 — December 24, 2026
 
 - Switching between Add and Subtract while Level B is zero now keeps the preview and export. The app preserves the selected operation for the next level change.
