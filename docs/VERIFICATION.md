@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.83 · December 23, 2026
+
+Use the Chromium quality run to hold a preview through the two-second deadline. Check one restart and two requests, then deliver the stale response and compare the file with a direct channel B export. In a separate worker, check a single 3,999,996-byte array, post-GC growth within 1 MiB of that size, four equivalent mode changes without a new request and an independent 999,999-value channel A download. Verify that superseding a retry leaves a later full export alone.
+
 ## Version 2.0.82 · December 23, 2026
 
 Exercise a pending request and a ready export while changing equivalent mixer controls. Verify one generation identifier for all matching selections and one 3,999,996-byte waveform across real buffer transfers. Confirm that delta, an effective gain change and a split into different inputs still update the result.

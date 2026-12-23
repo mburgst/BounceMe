@@ -606,6 +606,29 @@ test('a silent worker gets a single fresh attempt, with a new request ID', async
   engine.destroy();
 });
 
+test('a preview can be superseded during retry without shortening a subsequent full export', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { engine, workers } = harness();
+  const rejected = assert.rejects(engine.update(defaultSettings(), defaultExportSettings(), true), {
+    name: 'AbortError',
+  });
+  t.mock.timers.tick(60_000);
+  assert.equal(workers.length, 2);
+  engine.supersedePreview();
+  t.mock.timers.tick(2_000);
+  await rejected;
+  assert.ok(workers.every(worker => worker.terminated));
+  const file = engine.update(defaultSettings(), defaultExportSettings());
+  engine.supersedePreview();
+  t.mock.timers.tick(2_001);
+  assert.equal(workers.length, 3);
+  assert.equal(workers[2]!.terminated, false);
+  workers[1]!.send(success(2));
+  workers[2]!.send(success(3));
+  assert.deepEqual(await file, dummySnapshot);
+  engine.destroy();
+});
+
 test('two silent attempts fail with a recoverable error and cancellation disarms the watchdog', async t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const { engine, workers } = harness();

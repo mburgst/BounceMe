@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.83 — December 23, 2026
+
+- GitHub Actions now holds a real preview beyond its deadline and verifies that the replacement worker exports the latest slider position even after a late reply.
+- Browser checks measure memory and data transfers for 999,999 identical samples. They compare the full binary download with a separate single-channel export and require zero new calculations across equivalent mixer modes.
+
 ## 2.0.82 — December 23, 2026
 
 - Switching between equivalent full-level mixes, either selected channel and crossfade stops now reuses the pending or completed calculation when the waveforms match. The controls retain the chosen mode.

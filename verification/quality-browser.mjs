@@ -10,6 +10,7 @@ import { checkRecovery, fullExports, download } from './browser-exports.mjs';
 import { checkLargeTables } from './browser-large-tables.mjs';
 import { checkCacheTransitions } from './browser-cache.mjs';
 import { checkSliderQueue } from './browser-slider-queue.mjs';
+import { checkMixerRecovery } from './browser-identical-mix.mjs';
 import { checkFastPaths } from './browser-fast-paths.mjs';
 import { baseline, previousRelease, withReference } from './reference-site.mjs';
 
@@ -293,6 +294,7 @@ try {
     report.cacheTransitions = await checkCacheTransitions(browser, url);
     report.fastPaths = await checkFastPaths(browser, url);
     report.sliderQueue = await checkSliderQueue(browser, url);
+    report.mixerRecovery = await checkMixerRecovery(browser, url);
   });
   report.passed = true;
 } finally {
