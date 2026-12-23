@@ -77,6 +77,64 @@ test('noise, slopes, fixed phases and non-dividing periods retain the correct nu
   assert.equal(mixPeriods(s).joint, 60);
 });
 
+test('a silent ramp or noise does not lengthen the mix, but its full preview survives unmuting', () => {
+  for (const mixMode of modes)
+    for (const swap of [false, true]) {
+      const cache = new GenerationCache();
+      const base = {
+        ...defaultSettings(),
+        pointCount: 315,
+        mix: true,
+        mixMode,
+        delta: true,
+        minimum: -92,
+        maximum: 111,
+        crossfade: 31.25,
+      };
+      const short = { ...base.pattern1, phases: 105, patternId: 'Square', phaseShift: 45 };
+      const long = { ...base.pattern2, randomize: swap, randomPercent: 33, endPercent: 50 };
+      const muted = swap ? 'gainA' : 'gainB';
+      const live = swap ? 'gainB' : 'gainA';
+      const s = { ...base, pattern1: swap ? long : short, pattern2: swap ? short : long, [muted]: 0 };
+      assert.equal(mixPeriods(s).joint, mixMode === 'multiply' ? 1 : 3);
+      for (const gain of [71.25, 40, 100]) {
+        const input = { ...s, [live]: gain };
+        const result = cache.calculate(input);
+        const reference = generate({ ...input, mix: false, activePattern: swap ? 0 : 1 });
+        assert.deepEqual(swap ? result.pattern1Values : result.pattern2Values, reference.absoluteValues);
+        const unit = generate({
+          ...input,
+          pointCount: 3,
+          pattern1: { ...input.pattern1, phases: 1 },
+          pattern2: { ...input.pattern2, phases: 1 },
+        });
+        assert.deepEqual(
+          result.absoluteValues,
+          Int32Array.from({ length: 315 }, (_, i) => unit.absoluteValues[i % 3]!),
+        );
+      }
+      const restored = { ...s, [muted]: 45.25 };
+      assert.equal(mixPeriods(restored).joint, 315);
+      assert.deepEqual(cache.calculate(restored), generate(restored));
+    }
+});
+
+test('partial crossfade endpoints ignore only the opposite period', () => {
+  const s = {
+    ...defaultSettings(),
+    mix: true,
+    mixMode: 'crossfade' as const,
+    pointCount: 45,
+    gainA: 40,
+    gainB: 75,
+  };
+  s.pattern1.phases = 15;
+  s.pattern2.phases = 9;
+  assert.equal(mixPeriods({ ...s, crossfade: 0 }).joint, 3);
+  assert.equal(mixPeriods({ ...s, crossfade: 100 }).joint, 5);
+  assert.equal(mixPeriods({ ...s, crossfade: 0.1 }).joint, 15);
+});
+
 test('partner edits can lengthen the joint period without changing a published channel or its exact signs', () => {
   const cache = new GenerationCache();
   const s = { ...defaultSettings(), pointCount: 180, mix: true, gainA: 70.5, gainB: 52.25, delta: true };

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.85 — December 23, 2026
+
+- A silent channel no longer forces the output to repeat at its own period. Warm level changes can reuse the short cycle of the audible channel even when the other preview contains a long ramp or noise.
+- Both previews retain their complete sample sequences. Restoring a channel brings its current waveform back into the mix.
+
 ## 2.0.84 — December 23, 2026
 
 - Subtract now reuses a single midpoint result when matching channels have equal levels. Equivalent level changes keep the existing preview and export.

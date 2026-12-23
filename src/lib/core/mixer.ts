@@ -31,13 +31,17 @@ function usesAverage({ mixMode, crossfade }: MixerSettings) {
   return mixMode === 'average' || (mixMode === 'crossfade' && crossfade === 50);
 }
 
-/** Test the exact gain controls, never a rounded sample or a muted envelope.
- * The latter can have an asymmetric natural range. */
-export function isZeroMix({ mixMode, gainA, gainB, crossfade }: MixerSettings, same = false) {
-  if (same && mixMode === 'subtract' && gainA === gainB) return true;
-  const mutedA = gainA === 0 || (mixMode === 'crossfade' && crossfade === 100);
-  const mutedB = gainB === 0 || (mixMode === 'crossfade' && crossfade === 0);
-  return mixMode === 'multiply' ? mutedA || mutedB : mutedA && mutedB;
+/** A zero envelope can have an asymmetric natural range. Test the controls. */
+export function activeChannels({ mixMode, gainA, gainB, crossfade }: MixerSettings) {
+  const a = gainA !== 0 && (mixMode !== 'crossfade' || crossfade !== 100);
+  const b = gainB !== 0 && (mixMode !== 'crossfade' || crossfade !== 0);
+  if (mixMode === 'multiply' && !(a && b)) return { a: false, b: false };
+  return { a, b };
+}
+
+export function isZeroMix(mixer: MixerSettings, same = false) {
+  const { a, b } = activeChannels(mixer);
+  return (!a && !b) || (same && mixer.mixMode === 'subtract' && mixer.gainA === mixer.gainB);
 }
 
 /** Only proven identical inputs can skip arithmetic at unity gain.

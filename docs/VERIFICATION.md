@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.85 · December 23, 2026
+
+Exercise both channel orders in all seven modes, fractional levels and reduced crossfade endpoints. Compare the output with a short independent period, the silent preview with a direct selection and the restored calculation with uncached generation.
+
 ## Version 2.0.84 · December 23, 2026
 
 Test cycle aliases, identical seeded noise, changing envelopes, fractional gains and signed half-integer centers. Check the pending request key, buffer transfers and delta anchor against independent generation, then separate the channels by gain and seed.

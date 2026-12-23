@@ -1,4 +1,5 @@
 import { getPattern } from './patterns';
+import { activeChannels, mixerSettings } from './mixer';
 import { createPhaseSampler } from './phase';
 import { createExactUnitScale } from './exact-scaling';
 import { guardRange, quantize, roundingBand } from './quantization';
@@ -22,12 +23,15 @@ function samplePeriod(pattern: PatternSettings, count: number) {
   return count / gcd(count, pattern.phases);
 }
 
-/** Both periods divide the original length, so their least common
- * multiple is also an exact divisor. An evolving input forces a full pass. */
-export function mixPeriods({ pattern1, pattern2, pointCount }: GeneratorSettings) {
+/** Previews keep both periods. Only contributing inputs determine the output period. */
+export function mixPeriods(settings: GeneratorSettings) {
+  const { pattern1, pattern2, pointCount } = settings;
   const a = samplePeriod(pattern1, pointCount);
   const b = samplePeriod(pattern2, pointCount);
-  return { a, b, joint: (a / gcd(a, b)) * b };
+  const active = activeChannels(mixerSettings(settings));
+  const left = active.a ? a : 1;
+  const right = active.b ? b : 1;
+  return { a, b, joint: (left / gcd(left, right)) * right };
 }
 
 /** Complete a freshly written prefix, never an already published preview. */

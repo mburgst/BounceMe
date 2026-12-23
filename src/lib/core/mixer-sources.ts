@@ -37,7 +37,7 @@ export function tableSource(
     return source.raw[slot]!;
   }
   const cached = inputs?.[key];
-  if (cached) return { exact, sample: (index: number) => replay(cached, index) };
+  if (cached) return { exact, cached: true, sample: (index: number) => replay(cached, index) };
   const band = roundingBand(settings);
   const saved =
     inputs &&
@@ -48,6 +48,7 @@ export function tableSource(
     });
   return {
     exact,
+    cached: false,
     sample(index: number) {
       if (saved && index >= period) return replay(saved, index);
       const value = sample(index);

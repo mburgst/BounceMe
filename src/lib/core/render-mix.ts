@@ -27,6 +27,12 @@ function rounding(settings: GeneratorSettings, mixer: MixerSettings, first: Sour
   return (a: number, b: number) => quantize(mix(a, b), minimum, maximum, exact, band);
 }
 
+// A silent input can have a longer period than the output. Complete its
+// preview and raw samples once, never during a warm gain-only edit.
+function completeSource(source: Source, joint: number, period: number) {
+  if (!source.cached) for (let i = joint; i < period; i++) source.sample(i);
+}
+
 /** Set up caches and rounding once per table. The inner loop does not allocate rows. */
 export function renderMix(
   settings: GeneratorSettings,
@@ -48,6 +54,8 @@ export function renderMix(
     const left = first.sample(i);
     absolute[i] = mix(left, second === first ? left : second.sample(i));
   }
+  completeSource(first, periods.joint, periods.a);
+  if (second !== first) completeSource(second, periods.joint, periods.b);
   if (!available.pattern1Values) repeatPeriod(a, periods.a);
   if (a !== b && !available.pattern2Values) repeatPeriod(b, periods.b);
   return repeatPeriod(absolute, periods.joint);
