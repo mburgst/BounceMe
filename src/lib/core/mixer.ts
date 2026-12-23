@@ -39,9 +39,19 @@ export function isZeroMix({ mixMode, gainA, gainB, crossfade }: MixerSettings) {
   return mixMode === 'multiply' ? mutedA || mutedB : mutedA && mutedB;
 }
 
-/** At a full-level stop the selected preview is the absolute result. */
-export function selectedInput(s: GeneratorSettings) {
+/** Only proven identical inputs can skip arithmetic at unity gain.
+ * Matching rounded samples alone cannot prove equality of raw amplitudes. */
+function reproducesInput(settings: MixerSettings) {
+  const { gainA, gainB, mixMode } = settings;
+  return (
+    gainA === 100 && gainB === 100 && (usesAverage(settings) || mixMode === 'minimum' || mixMode === 'maximum')
+  );
+}
+
+/** When possible, the absolute result is one of the rounded previews. */
+export function selectedInput(s: GeneratorSettings, same = false) {
   if (!s.mix) return s.activePattern;
+  if (same && reproducesInput(mixerSettings(s))) return 0;
   if (s.mixMode === 'crossfade') {
     if (s.crossfade === 0 && (s.gainA ?? 100) === 100) return 0;
     if (s.crossfade === 100 && (s.gainB ?? 100) === 100) return 1;

@@ -75,14 +75,15 @@ export function generationIdentity(input: GeneratorSettings) {
   Object.freeze(settings.pattern2);
   Object.freeze(settings);
   const { keyA, keyB } = patternKeys(settings);
-  const output = settings.mix ? 'mix' : settings.activePattern === 0 ? 'a' : 'b';
+  const selected = selectedInput(settings, keyA === keyB);
+  const output = selected === undefined ? 'mix' : selected === 0 ? 'a' : 'b';
   return {
     settings,
     generationKey: JSON.stringify(settings),
     keyA,
     keyB,
     output,
-    absoluteKey: absoluteKey(settings, keyA, keyB),
+    absoluteKey: output === 'mix' ? mixKey(settings, keyA, keyB) : output === 'a' ? keyA : keyB,
     delta: settings.delta,
   } as const;
 }
@@ -105,8 +106,7 @@ export function describeRequest(input: GeneratorSettings) {
 }
 // A silent input can still change its own preview. The absolute output depends
 // on the effective (canonical) gains, plus the bounds even when both are zero.
-function absoluteKey(settings: GeneratorSettings, keyA: string, keyB: string) {
-  if (!settings.mix) return settings.activePattern === 0 ? keyA : keyB;
+function mixKey(settings: GeneratorSettings, keyA: string, keyB: string) {
   const mixer = mixerSettings(settings);
   return JSON.stringify([
     settings.pointCount,

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.81 — December 23, 2026
+
+- When both channels describe the same waveform at 100% gain, Average, Minimum, Maximum and a centered Crossfade reuse one rounded preview. The worker skips the raw mixer buffers and the extra output table.
+- Changes to noise, phase, gain or the mixing operation still select the full calculation when needed. Delta exports keep their first sample.
+
 ## 2.0.80 — December 23, 2026
 
 - The preview queue now manages input delays, replacement and cancellation in a standalone TypeScript module. Slider drags retain the worker cache while typing can interrupt a calculation.

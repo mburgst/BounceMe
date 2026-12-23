@@ -79,7 +79,7 @@ export function generateTable(
   const { minimum, maximum, pointCount, delta } = settings;
   if (minimum === maximum) return constantTable(settings, share);
   const available = availablePreviews(share, inputs, previews);
-  const selected = selectedInput(settings);
+  const selected = selectedInput(settings, available.same);
   if (selected !== undefined) {
     const pair = channels(settings, available);
     const active = selected === 0 ? pair.pattern1Values : pair.pattern2Values;

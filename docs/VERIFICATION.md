@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.81 · December 23, 2026
+
+Compare the worker path against the independent public generator for every pattern with matching cycle aliases, both delta settings, seeded noise and changing envelopes. Check the selected buffer, absent raw caches, graded levels and transitions to different inputs. Keep public arrays independent.
+
 ## Version 2.0.80 · December 23, 2026
 
 Exercise the queue with a controlled clock outside Svelte. Replace an active job by typing, queue two edits and finish the cancelled job out of order. Check that clearing during debounce or while waiting sends no work. Repeat the Svelte integration suite and the five browser drag cases.
