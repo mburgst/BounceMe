@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.91 · December 24, 2026
+
+Combine an inactive channel edit with delta on and off, release the cached mixer, restore the active level and reject an invalid edit. Verify array identities, independent sample values and preservation of the previously published generation. Keep the existing browser memory and crossfade endpoint checks.
+
 ## Version 2.0.90 · December 24, 2026
 
 Profile seven measured batches of 8,192 identity calculations after warm-up over 2,048 mixed, unmixed, noisy and equivalent settings. Compare the equality partitions of all four keys with 2.0.89. The local median CPU time fell from 203 to 125 ms per batch, and the mean combined length from 1,155 to 445 characters. Timings are machine-specific. Test each effective pattern field, property order, routing, silent inputs and bounds.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.91 — December 24, 2026
+
+- A single per-channel decision now controls reuse of both the preview and unrounded source. The mixer plan determines whether raw samples are needed.
+- Silent edits and delta changes retain matching arrays. Invalid input leaves the last validated cache intact.
+
 ## 2.0.90 — December 24, 2026
 
 - The calculation cache now builds each channel key once and reuses it for the waveform and output. Compact entries retain both previews, routing and the delta setting.

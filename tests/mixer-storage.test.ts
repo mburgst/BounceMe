@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { defaultSettings, generate, type GeneratorSettings } from '../src/lib/core';
 import { generateTable } from '../src/lib/core/generator';
 import type { MixerInputs } from '../src/lib/core/mixer-sources';
+import { GenerationCache } from '../src/lib/generation-cache';
 import { mixModes, type MixerSettings } from '../src/lib/core/mixer';
 
 test('a million-point table retains only its 3 and 9 unrounded samples and packed signs', () => {
@@ -106,6 +107,32 @@ test('a silent long input needs only its preview when the audible period is thre
   assert.equal(inputs.pattern2, undefined);
   assert.equal(result.pattern2Values.byteLength, 3999996);
   assert.deepEqual(result.pattern2Values, generate({ ...s, mix: false, activePattern: 1 }).values);
+});
+
+test('silent edits, delta switches and cache release retain only matching published arrays', () => {
+  const cache = new GenerationCache();
+  const base = { ...defaultSettings(), pointCount: 511, mix: true, gainB: 0 };
+  const initial = cache.calculate(base);
+  const edited = { ...base, pattern2: { ...base.pattern2, randomize: true, randomPercent: 33, seed: -18 } };
+  const silent = cache.calculate(edited);
+  assert.equal(silent.values, initial.values);
+  assert.equal(silent.pattern1Values, initial.pattern1Values);
+  assert.notEqual(silent.pattern2Values, initial.pattern2Values);
+  const delta = cache.calculate({ ...edited, delta: true });
+  assert.equal(delta.absoluteValues, initial.values);
+  assert.notEqual(delta.values, initial.values);
+  const restored = cache.calculate(edited);
+  assert.equal(restored.values, initial.values);
+  assert.equal(restored.pattern2Values, silent.pattern2Values);
+  cache.releaseMixer();
+  const audible = { ...edited, gainB: 63.5 };
+  const next = cache.calculate(audible);
+  assert.equal(next.pattern1Values, initial.pattern1Values);
+  assert.equal(next.pattern2Values, silent.pattern2Values);
+  assert.deepEqual(next, generate(audible));
+  assert.throws(() => cache.calculate({ ...audible, gainA: NaN }));
+  assert.equal(cache.calculate(audible), next);
+  assert.deepEqual(initial, generate(base));
 });
 
 test('a constant source and its exact sign occupy a single slot even with a non-repeating partner', () => {
