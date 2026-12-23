@@ -1,28 +1,10 @@
+import { ready, requests, edit, median, timedEdit } from './browser-helpers.mjs';
 import assert from 'node:assert/strict';
 import { preparePage } from './measure-browser.mjs';
 import { download } from './browser-exports.mjs';
 
 const count = 999999;
 const bytes = count * Int32Array.BYTES_PER_ELEMENT;
-
-const ready = page => page.locator('.live-status', { hasText: 'Ready' }).waitFor();
-const requests = page => page.evaluate(() => window.workerRequests);
-const median = times => Math.round(times.toSorted((a, b) => a - b)[Math.floor(times.length / 2)] * 10) / 10;
-
-async function edit(page, action) {
-  await action;
-  await ready(page);
-}
-
-async function timedEdit(page, action) {
-  const before = await requests(page);
-  await edit(page, action());
-  const sample = await page.evaluate(() => window.samples.at(-1));
-  assert.equal(await requests(page), before + 1);
-  assert.equal(sample.transferred, bytes, 'Expected just one changed waveform');
-  assert.ok(sample.deferred && sample.fileBytes === 0);
-  return sample.calculation;
-}
 
 // Compare with actual sample-by-sample work in the same worker. Allow
 // 15 ms for allocation and timer noise, with a ceiling even on slow hosts.

@@ -1,3 +1,4 @@
+import { ready, requests } from './browser-helpers.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
@@ -8,6 +9,7 @@ import { benchmarkMixer } from './browser-mixer.mjs';
 import { checkRecovery, fullExports, download } from './browser-exports.mjs';
 import { checkLargeTables } from './browser-large-tables.mjs';
 import { checkCacheTransitions } from './browser-cache.mjs';
+import { checkSliderQueue } from './browser-slider-queue.mjs';
 import { checkFastPaths } from './browser-fast-paths.mjs';
 import { baseline, previousRelease, withReference } from './reference-site.mjs';
 
@@ -40,15 +42,15 @@ function checkTimings(stats) {
 
 async function checkReuse(page) {
   const phase = page.locator('#pattern1-phase-shift');
-  const count = () => page.evaluate(() => window.workerRequests);
-  const before = await count();
+
+  const before = await requests(page);
   for (const angle of ['180', '0', '180', '0']) {
     await phase.fill(angle);
     // Allow time for even an accidentally scheduled, debounced computation to start.
     await page.waitForTimeout(170);
     await ready(page);
   }
-  let extraRequests = (await count()) - before;
+  let extraRequests = (await requests(page)) - before;
   assert.equal(extraRequests, 0, 'Equivalent phase changes caused worker traffic');
   const mode = page.locator('#mix-mode');
   await mode.selectOption('average');
@@ -56,11 +58,11 @@ async function checkReuse(page) {
   await page.getByRole('button', { name: 'Reset levels' }).click();
   await ready(page);
   async function unchanged(edit, label) {
-    const previous = await count();
+    const previous = await requests(page);
     await edit();
     await page.waitForTimeout(170);
     await ready(page);
-    const sent = (await count()) - previous;
+    const sent = (await requests(page)) - previous;
     extraRequests += sent;
     assert.equal(sent, 0, label);
   }
@@ -99,15 +101,15 @@ async function checkReuse(page) {
   await page.getByRole('checkbox', { name: /Delta values/ }).check();
   await ready(page);
   const original = await download(page, 'muted mixer');
-  const prior = await count();
+  const prior = await requests(page);
   await phase.fill('45');
   await ready(page);
-  assert.equal(await count(), prior + 1);
+  assert.equal(await requests(page), prior + 1);
   const mutedEditBytes = await page.evaluate(() => window.samples.at(-1).transferred);
   assert.equal(mutedEditBytes, tableBytes, 'Only the changed silent channel should cross the worker boundary');
   const repeated = await download(page, 'muted mixer after phase edit');
   assert.ok(repeated.equals(original), 'A silent channel changed the download');
-  const extraExports = (await count()) - prior - 1;
+  const extraExports = (await requests(page)) - prior - 1;
   assert.equal(extraExports, 0, 'A preview-only edit triggered a second full export');
   return { phaseChanges: 4, equivalentMixerEdits: 8, extraRequests, mutedEditBytes, extraExports };
 }
@@ -130,10 +132,6 @@ async function checkSharedPreviews(page) {
   const identicalBytes = await page.evaluate(() => window.samples.at(-1).transferred);
   assert.equal(identicalBytes, tableBytes, 'Identical channels must share a single waveform');
   return { mergeBytes, identicalBytes };
-}
-
-async function ready(page) {
-  await page.locator('.live-status', { hasText: 'Ready' }).waitFor();
 }
 
 async function stressInputs(page) {
@@ -294,6 +292,7 @@ try {
     report.largeTables = await checkLargeTables(browser, url);
     report.cacheTransitions = await checkCacheTransitions(browser, url);
     report.fastPaths = await checkFastPaths(browser, url);
+    report.sliderQueue = await checkSliderQueue(browser, url);
   });
   report.passed = true;
 } finally {

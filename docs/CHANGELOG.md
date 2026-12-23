@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.78 — December 23, 2026
+
+- Browser checks now exercise slider movements at four speeds and five table lengths. Each test holds a real worker response and checks that only the first and final positions are sent, with no worker restart.
+- A new performance test verifies the full 999,999-value mix against a nine-sample reference. Browser tests share common controls and timing utilities.
+
 ## 2.0.77 — December 23, 2026
 
 - The mixer now stores unrounded samples and packed rounding signs for each input’s own period, even when the other input needs the entire table.

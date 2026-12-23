@@ -1,3 +1,4 @@
+import { ready, median } from './browser-helpers.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -21,9 +22,8 @@ export async function download(page, label) {
 }
 
 export async function fullExports(page) {
-  const ready = page.locator('.live-status', { hasText: 'Ready' });
   await page.getByRole('checkbox', { name: /Delta values/ }).uncheck();
-  await ready.waitFor();
+  await ready(page);
   assert.equal(await page.locator('#point-count').inputValue(), '999999');
   const select = page.locator('#export-format');
   assert.deepEqual(
@@ -41,7 +41,7 @@ export async function fullExports(page) {
       // Change base on the previous text format, outside the timed interval.
       if (variant === 'csv-hex' || variant === 'binary') {
         await base.selectOption(variant === 'binary' ? 'decimal' : 'hex');
-        await ready.waitFor();
+        await ready(page);
       }
       // Separate consecutive browser downloads even on very fast runners.
       // Leave this pause outside both timing measurements.
@@ -49,7 +49,7 @@ export async function fullExports(page) {
       const before = await page.evaluate(() => window.samples.length);
       const start = performance.now();
       await select.selectOption(format);
-      await ready.waitFor();
+      await ready(page);
       if (format !== 'binary') assert.equal(await base.inputValue(), variant.endsWith('-hex') ? 'hex' : 'decimal');
       const bytes = await download(page, `${variant}, round ${round + 1} at ${page.url()}`);
       const elapsed = performance.now() - start;
@@ -80,7 +80,7 @@ export async function fullExports(page) {
       row.elapsed.push(elapsed);
     }
   }
-  const median = values => Math.round(values.sort((a, b) => a - b)[1] * 10) / 10;
+
   return Object.fromEntries(
     Object.entries(stats).map(([name, row]) => [
       name,
@@ -123,19 +123,18 @@ async function recoverBinary(browser, url, alterPreview) {
       };
     }, alterPreview);
     await page.goto(url);
-    const ready = page.locator('.live-status', { hasText: 'Ready' });
-    await ready.waitFor();
+    await ready(page);
     const count = alterPreview ? 257 : 256;
     if (alterPreview) {
       await page.locator('#point-count').fill(String(count));
-      await ready.waitFor();
+      await ready(page);
     }
     const workers = await page.evaluate(() => window.workerCount);
     await page.locator('#export-format').selectOption('binary');
     await page.getByRole('alert').getByText('Calculation interrupted').waitFor();
     assert.ok(await page.getByRole('button', { name: 'Download', exact: true }).isDisabled());
     await page.getByRole('button', { name: 'Retry calculation' }).click();
-    await ready.waitFor();
+    await ready(page);
     assert.equal(await page.evaluate(() => window.workerCount), workers + 1);
     const bytes = await download(page, 'binary recovery');
     assert.equal(bytes.length, count);

@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.78 · December 23, 2026
+
+Run the slider queue checks in the Chromium quality job. Check worker creation and termination, pending actions and the final signed Int32 download. Compare three warm fractional mixer timings with and without a short joint period. The periodic median must stay below half of the full median plus 15 ms, rounded and capped at 350 ms. Check that shortening each input period independently releases at least 7 MiB of worker backing storage. Retain the previous visual, export, memory and release checks.
+
 ## Version 2.0.77 · December 23, 2026
 
 For 999,999 values and input periods of three and nine, assert 96 bytes of raw samples and four bytes of packed signs, excluding previews and object overhead. Check both channel orders against uncached generation for all seven modes with an evolving or noisy partner, including non-aligned sign boundaries and fractional levels.

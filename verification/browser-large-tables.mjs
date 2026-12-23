@@ -1,3 +1,4 @@
+import { ready, median } from './browser-helpers.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { preparePage } from './measure-browser.mjs';
@@ -6,9 +7,6 @@ import { download } from './browser-exports.mjs';
 const count = 999999;
 const limitMs = 50;
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
-function median(values) {
-  return Math.round([...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] * 10) / 10;
-}
 
 export function updateStats(rows, label, rate) {
   const frameLimitMs = rate === 1 ? 200 : 400;
@@ -32,20 +30,20 @@ export function updateStats(rows, label, rate) {
 
 /** Force a fresh four-array response before each download. Time only the work
  * between actual scheduling boundaries, not the browser's wait to resume. */
-async function binaryTrials(page, ready, rate) {
+async function binaryTrials(page, rate) {
   const input = page.locator('#point-count');
   const previews = [],
     files = [];
   let sha256;
   for (let i = 0; i < 3; i++) {
     await input.fill('128');
-    await ready.waitFor();
+    await ready(page);
     const before = await page.evaluate(() => {
       window.measureFrames = true;
       return window.samples.length;
     });
     await input.fill(String(count));
-    await ready.waitFor();
+    await ready(page);
     await page.waitForFunction(i => window.samples[i]?.frameMs > 0, before);
     const bytes = await download(page, `Int32 mix, CPU rate ${rate}`);
     await page.waitForFunction(i => window.samples[i]?.frameMs > 0, before + 1);
@@ -74,29 +72,29 @@ async function binaryTrials(page, ready, rate) {
   };
 }
 
-async function measureInt32(page, ready) {
+async function measureInt32(page) {
   const cdp = await page.context().newCDPSession(page);
   try {
     await page.locator('#export-format').selectOption('binary');
-    await ready.waitFor();
+    await ready(page);
     await page.locator('#element-type').selectOption('int32');
-    await ready.waitFor();
+    await ready(page);
     for (const [id, value] of [
       ['minimum', '-999999'],
       ['maximum', '999999'],
     ]) {
       await page.locator('#' + id).fill(value);
-      await ready.waitFor();
+      await ready(page);
     }
     await page.locator('#mixer-toggle').click();
-    await ready.waitFor();
+    await ready(page);
     await page.locator('#mix-mode').selectOption('add');
-    await ready.waitFor();
+    await ready(page);
     await page.getByRole('checkbox', { name: /Delta values/ }).check();
-    await ready.waitFor();
-    const normal = await binaryTrials(page, ready, 1);
+    await ready(page);
+    const normal = await binaryTrials(page, 1);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-    const slowed = await binaryTrials(page, ready, 4);
+    const slowed = await binaryTrials(page, 4);
     assert.equal(slowed.sha256, normal.sha256, 'CPU rate changed the Int32 file');
     return { normal, slowed };
   } finally {
@@ -110,19 +108,19 @@ async function measureInt32(page, ready) {
 
 /** Use Chromium's own ClipboardItem and Blob. Replace only the clipboard destination
  * so a test can never overwrite the system clipboard or depend on OS permissions. */
-async function measureClipboard(page, ready) {
+async function measureClipboard(page) {
   await page.reload();
-  await ready.waitFor();
+  await ready(page);
   for (const [id, value] of [
     ['export-format', 'c'],
     ['element-type', 'int32'],
     ['number-base', 'hex'],
   ]) {
     await page.locator('#' + id).selectOption(value);
-    await ready.waitFor();
+    await ready(page);
   }
   await page.locator('#point-count').fill(String(count));
-  await ready.waitFor();
+  await ready(page);
   await page.evaluate(() => {
     window.copySamples = [];
     window.largeDecodes = 0;
@@ -196,9 +194,8 @@ export async function checkLargeTables(browser, url) {
   page.on('pageerror', error => errors.push(error.message));
   try {
     await preparePage(page, url);
-    const ready = page.locator('.live-status', { hasText: 'Ready' });
-    const int32 = await measureInt32(page, ready);
-    const clipboard = await measureClipboard(page, ready);
+    const int32 = await measureInt32(page);
+    const clipboard = await measureClipboard(page);
     assert.deepEqual(errors, []);
     return { count, limitMs, int32, clipboard };
   } finally {

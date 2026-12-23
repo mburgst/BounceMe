@@ -1,10 +1,7 @@
+import { ready, median } from './browser-helpers.mjs';
 import assert from 'node:assert/strict';
 
 const modes = ['average', 'crossfade', 'add', 'subtract', 'multiply', 'minimum', 'maximum'];
-
-function median(values) {
-  return Math.round(values.sort((a, b) => a - b)[1] * 10) / 10;
-}
 
 async function adjust(page, control, value) {
   await page.locator('#mix-' + control).evaluate((slider, value) => {
@@ -12,24 +9,23 @@ async function adjust(page, control, value) {
     window.editStart = performance.now();
     slider.dispatchEvent(new Event('input', { bubbles: true }));
   }, value);
-  await page.locator('.live-status', { hasText: 'Ready' }).waitFor();
+  await ready(page);
 }
 
 /** Exercise the real controls, with one full output hash per mode outside the timed interval. */
 export async function benchmarkMixer(page) {
-  const ready = page.locator('.live-status', { hasText: 'Ready' });
   assert.equal(await page.locator('#point-count').inputValue(), '999999');
   await page.locator('#export-format').selectOption('csv');
-  await ready.waitFor();
+  await ready(page);
   await page.locator('#mixer-toggle').click();
-  await ready.waitFor();
+  await ready(page);
   await adjust(page, 'gainB', 70.7);
   const select = page.locator('#mix-mode');
   assert.deepEqual(await select.locator('option').evaluateAll(options => options.map(o => o.value)), modes);
   const stats = {};
   for (const mode of modes) {
     await select.selectOption(mode);
-    await ready.waitFor();
+    await ready(page);
     if (mode === 'crossfade') await adjust(page, 'crossfade', 36.3);
     const times = [],
       calculation = [];

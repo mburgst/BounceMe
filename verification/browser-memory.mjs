@@ -1,3 +1,4 @@
+import { ready, requests } from './browser-helpers.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { download } from './browser-exports.mjs';
@@ -46,37 +47,40 @@ export async function measureDownloads(page) {
   const cdp = await page.context().newCDPSession(page);
   try {
     const worker = await workerSession(page, cdp);
-    const ready = page.locator('.live-status', { hasText: 'Ready' });
     const format = page.locator('#export-format');
-    const requests = () => page.evaluate(() => window.workerRequests);
+
     const hashes = new Map();
     const samples = [];
     let cacheHits = 0;
     let fullExports = 0;
     await format.selectOption('c');
-    await ready.waitFor();
+    await ready(page);
     await page.locator('#number-base').selectOption('hex');
-    await ready.waitFor();
+    await ready(page);
     for (let i = 0; i < 5; i++) {
       for (const name of ['c', 'binary']) {
         await format.selectOption(name);
-        await ready.waitFor();
-        const before = await requests();
+        await ready(page);
+        const before = await requests(page);
         const bytes = await download(page, 'memory ' + name);
         const hash = createHash('sha256').update(bytes).digest('hex');
         if (!hashes.has(name)) hashes.set(name, hash);
         assert.equal(hash, hashes.get(name), 'Repeated download changed');
         if (name === 'c') {
           assert.ok(bytes.length > 4 * 1024 * 1024);
-          assert.equal(await requests(), before + 1, 'Expected a complete uncached file');
+          assert.equal(await requests(page), before + 1, 'Expected a complete uncached file');
           fullExports++;
         } else {
           assert.equal(bytes.length, 999999);
-          assert.equal(await requests(), before + Number(i === 0), 'Unexpected binary materialization');
+          assert.equal(await requests(page), before + Number(i === 0), 'Unexpected binary materialization');
           if (i) cacheHits++;
           const again = await download(page, 'repeat binary');
           assert.ok(again.equals(bytes));
-          assert.equal(await requests(), before + Number(i === 0), 'Repeated download triggered worker traffic');
+          assert.equal(
+            await requests(page),
+            before + Number(i === 0),
+            'Repeated download triggered worker traffic',
+          );
           cacheHits++;
         }
       }
@@ -102,7 +106,7 @@ export async function measureRetained(page) {
     for (let i = 0; i <= 120; i++) {
       if (i) {
         await delta.click();
-        await page.locator('.live-status', { hasText: 'Ready' }).waitFor();
+        await ready(page);
       }
       if (i % 20 === 0) {
         const thread = await memory(worker);
@@ -137,10 +141,9 @@ export async function measureMixerMemory(page) {
       for (const field of ['worker', 'renderer']) peak[field] = Math.max(peak[field], now[field]);
     }
     const toggle = page.locator('#mixer-toggle');
-    const ready = page.locator('.live-status', { hasText: 'Ready' });
     async function measure(action) {
       await action();
-      await ready.waitFor();
+      await ready(page);
       await observe();
     }
     let running = true;

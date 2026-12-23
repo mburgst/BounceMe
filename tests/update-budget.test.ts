@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { median } from '../verification/browser-helpers.mjs';
 import { updateStats } from '../verification/browser-large-tables.mjs';
+
+test('timing medians preserve the original order and reject even sample counts', () => {
+  const rows = [8, 1, 6.53, 7, 3];
+  assert.equal(median(rows), 6.5);
+  assert.deepEqual(rows, [8, 1, 6.53, 7, 3]);
+  assert.throws(() => median([]), /odd/);
+  assert.throws(() => median([1, 2]), /odd/);
+});
 
 const sample = { validationMs: 5, longestMs: 12, frameMs: 34, slices: 4 };
 const outlier = { ...sample, longestMs: 80, frameMs: 480 };

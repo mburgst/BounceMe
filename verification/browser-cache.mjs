@@ -1,3 +1,4 @@
+import { ready, requests, edit } from './browser-helpers.mjs';
 import assert from 'node:assert/strict';
 import { preparePage } from './measure-browser.mjs';
 import { workerSession, memory } from './browser-memory.mjs';
@@ -8,12 +9,6 @@ const tableBytes = count * Int32Array.BYTES_PER_ELEMENT;
 const MiB = 1024 * 1024;
 const limits = { retainedBytes: 2 * MiB, minimumMixerSavings: 15 * MiB, fileOverhead: 4 * MiB };
 
-const ready = page => page.locator('.live-status', { hasText: 'Ready' }).waitFor();
-const requests = page => page.evaluate(() => window.workerRequests);
-async function edit(page, action) {
-  await action;
-  await ready(page);
-}
 async function maximumTable(page) {
   await edit(page, page.locator('#point-count').fill(String(count)));
   assert.equal((await page.locator('.signal-metrics strong').first().innerText()).trim(), '999,999');

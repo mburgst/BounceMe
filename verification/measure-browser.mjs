@@ -1,3 +1,4 @@
+import { ready } from './browser-helpers.mjs';
 import { preview } from 'vite';
 import { resolve, join } from 'node:path';
 import { readdir, stat } from 'node:fs/promises';
@@ -35,6 +36,8 @@ export async function preparePage(page, url) {
     window.samples = [];
     window.workerRequests = 0;
     window.workerReleases = 0;
+    window.workerStarts = 0;
+    window.workerStops = 0;
     // Measure active work, excluding time spent waiting for the browser to resume.
     // A reply owns its timer even if another edit cancels it while it is suspended.
     let active;
@@ -105,11 +108,27 @@ export async function preparePage(page, url) {
         return super.postMessage(...args);
       }
 
+      terminate() {
+        window.workerStops++;
+        super.terminate();
+      }
       constructor(...args) {
         super(...args);
-        this.addEventListener('message', ({ data }) => {
+        window.workerStarts++;
+        this.addEventListener('message', event => {
+          const { data } = event;
           const s = data.snapshot;
           if (!s) return;
+          // A single real response may be held by the busy-slider test.
+          // Resuming invokes the normal delivery path with its original data.
+          if (window.holdPreview) {
+            window.holdPreview = false;
+            event.stopImmediatePropagation();
+            window.resumePreview = () => {
+              delete window.resumePreview;
+              this.onmessage(event);
+            };
+          }
           if (window.hashNextMix) {
             window.hashNextMix = false;
             const changed = data.patch?.changes ?? s.generation;
@@ -130,7 +149,7 @@ export async function preparePage(page, url) {
     };
   });
   await page.goto(url);
-  await page.locator('.live-status', { hasText: 'Ready' }).waitFor();
+  await ready(page);
 }
 
 export async function benchmark(page) {
