@@ -1,6 +1,6 @@
 import { mixPeriods, repeatPeriod } from './pattern-sampler';
 import type { GenerationResult, GeneratorSettings } from './types';
-import { activeChannels, createMixer, type MixerSettings } from './mixer';
+import { createMixer, type MixerSettings, type MixPlan } from './mixer';
 import { tableSource, type MixerInputs } from './mixer-sources';
 import { ExactMix } from './exact-scaling';
 import { quantize, roundingBand } from './quantization';
@@ -30,15 +30,14 @@ function rounding(settings: GeneratorSettings, mixer: MixerSettings, first: Sour
 /** Set up caches and rounding once per table. The inner loop does not allocate rows. */
 export function renderMix(
   settings: GeneratorSettings,
-  mixer: MixerSettings,
+  { mixer, active }: MixPlan,
   inputs: MixerInputs | undefined,
   pair: Previews,
   available: Partial<Previews>,
 ) {
   const { pattern1Values: a, pattern2Values: b } = pair;
   if (inputs?.same) inputs.pattern1 ??= inputs.pattern2;
-  const periods = mixPeriods(settings);
-  const active = activeChannels(mixer);
+  const periods = mixPeriods(settings, active);
   const useFirst = active.a || a === b;
   const first = tableSource(settings, 'pattern1', a, periods.a, inputs, !!available.pattern1Values, useFirst);
   const second =

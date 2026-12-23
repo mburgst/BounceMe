@@ -1,5 +1,5 @@
 import { validateSettings } from './settings';
-import { isZeroMix, mixerSettings, selectedInput, type MixerSettings } from './mixer';
+import { planMix, type MixPlan } from './mixer';
 import type { GenerationResult, GeneratorSettings } from './types';
 import { roundToEven } from './quantization';
 import { mixPeriods, repeatPeriod, samplePattern } from './pattern-sampler';
@@ -54,12 +54,6 @@ function constantTable(settings: GeneratorSettings, share: boolean): GenerationR
   return assemble(previews, absolute, settings.delta, share, true);
 }
 
-// Rounding is monotone. At unity gain both independently rounded levels
-// already equal the previews, including ties and asymmetric waveforms.
-function previewExtremum({ gainA, gainB, mixMode }: MixerSettings) {
-  return gainA === 100 && gainB === 100 && (mixMode === 'minimum' || mixMode === 'maximum');
-}
-
 function combinePreviews({ pattern1Values: a, pattern2Values: b }: Previews, lower: boolean, period: number) {
   const result = new Int32Array(a.length);
   if (lower) {
@@ -75,27 +69,28 @@ export function generateTable(
   share: boolean,
   inputs?: MixerInputs,
   previews?: Available,
+  planned?: MixPlan,
 ): GenerationResult {
   const { minimum, maximum, pointCount, delta } = settings;
   if (minimum === maximum) return constantTable(settings, share);
   const available = availablePreviews(share, inputs, previews);
-  const selected = selectedInput(settings, available.same);
+  const plan = planned ?? planMix(settings, available.same);
+  const { selected, mixer } = plan;
   if (selected !== undefined) {
     const pair = channels(settings, available);
     const active = selected === 0 ? pair.pattern1Values : pair.pattern2Values;
     return assemble(pair, share ? active : active.slice(), delta, share);
   }
-  const mixer = mixerSettings(settings);
-  if (isZeroMix(mixer, available.same)) {
+  if (plan.kind === 'midpoint') {
     if (inputs) inputs.pattern1 = inputs.pattern2 = undefined;
     const absolute = new Int32Array(pointCount).fill(roundToEven((minimum + maximum) / 2));
     return assemble(channels(settings, available), absolute, delta, share, true);
   }
-  if (previewExtremum(mixer)) {
+  if (plan.kind === 'extremum') {
     const pair = channels(settings, available);
     return assemble(
       pair,
-      combinePreviews(pair, mixer.mixMode === 'minimum', mixPeriods(settings).joint),
+      combinePreviews(pair, mixer.mixMode === 'minimum', mixPeriods(settings, plan.active).joint),
       delta,
       share,
     );
@@ -105,7 +100,7 @@ export function generateTable(
     ? pattern1Values
     : (available.pattern2Values ?? new Int32Array(pointCount));
   const pair = { pattern1Values, pattern2Values };
-  const absolute = renderMix(settings, mixer, inputs, pair, available);
+  const absolute = renderMix(settings, plan, inputs, pair, available);
   return assemble(pair, absolute, delta, share);
 }
 

@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.87 · December 24, 2026
+
+Check the calculation plan across UI requests, worker normalization and cache transitions. Cover selected channels, equivalent mixer modes, midpoint results, extrema and regular arithmetic. Compare all patterns and mixer modes with the 2.0.83 implementation at fractional levels, endpoints, muted channels, channel swaps and delta transitions.
+
 ## Version 2.0.86 · December 24, 2026
 
 Mute either channel before and after warming the mixer, check its raw cache is absent and compare its restored output with a fresh calculation. Check the full silent preview at 999,999 samples with only three raw samples on the active side. Keep the existing crossfade stop and shutdown memory checks.

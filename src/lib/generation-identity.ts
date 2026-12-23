@@ -1,28 +1,11 @@
 import { defaultSettings, type GeneratorSettings, type PatternSettings } from './core/types';
 import { phaseRemainder } from './core/phase';
-import { isZeroMix, mixerSettings, selectedInput } from './core/mixer';
+import { mixerSettings, planMix } from './core/mixer';
 
-function canonicalMixer(input?: GeneratorSettings, same = false) {
-  const mixer = mixerSettings(input);
-  // Only the calculation snapshot is normalized. The UI keeps both original levels.
-  if (isZeroMix(mixer, same)) {
-    mixer.mixMode = 'average';
-    mixer.gainA = mixer.gainB = 0;
-    mixer.crossfade = 50;
-  } else if (mixer.mixMode === 'crossfade') {
-    if (mixer.crossfade === 50) mixer.mixMode = 'average';
-    if (mixer.crossfade === 0) mixer.gainB = 0;
-    if (mixer.crossfade === 100) mixer.gainA = 0;
-  } else mixer.crossfade = 50;
-
-  return mixer;
-}
-
-/** Canonicalize only settings that cannot affect either generated pattern. */
-export function canonicalGenerationSettings(settings: GeneratorSettings): GeneratorSettings {
-  const { minimum, maximum, pointCount, delta } = settings;
-  // Equal bounds determine both previews and the output, including the delta anchor.
-  if (minimum === maximum) return { ...defaultSettings(), minimum, maximum, pointCount, delta };
+function resolveGeneration(input: GeneratorSettings) {
+  const { minimum, maximum, pointCount, delta } = input;
+  // Equal bounds determine both previews and the output.
+  const settings = minimum === maximum ? defaultSettings() : input;
   const pattern = (value: PatternSettings): PatternSettings => {
     const endPercent = pointCount === 1 ? value.startPercent : value.endPercent;
     const muted = value.startPercent === 0 && endPercent === 0;
@@ -42,22 +25,28 @@ export function canonicalGenerationSettings(settings: GeneratorSettings): Genera
       seed: noise && !muted ? value.seed : 1,
     };
   };
-  const selected = selectedInput(settings);
   const pattern1 = pattern(settings.pattern1);
   const pattern2 = pattern(settings.pattern2);
-  const same = settings.mixMode === 'subtract' && JSON.stringify(pattern1) === JSON.stringify(pattern2);
-  const mixer = canonicalMixer(selected === undefined ? settings : undefined, same);
-  return {
+  const bounds = [pointCount, minimum, maximum];
+  const keyA = JSON.stringify([bounds, pattern1]);
+  const keyB = JSON.stringify([bounds, pattern2]);
+  const plan = planMix(settings, keyA === keyB);
+  const normalized: GeneratorSettings = {
     pointCount,
     minimum,
     maximum,
     pattern1,
     pattern2,
-    mix: selected === undefined,
-    ...mixer,
-    activePattern: selected ?? 0,
+    mix: plan.selected === undefined,
+    ...plan.mixer,
+    activePattern: plan.selected ?? 0,
     delta,
   };
+  return { settings: normalized, plan, keyA, keyB };
+}
+
+export function canonicalGenerationSettings(input: GeneratorSettings) {
+  return resolveGeneration(input).settings;
 }
 
 /** Validate original settings before using this identity to reuse a result. */
@@ -65,20 +54,15 @@ export function generationSettingsKey(settings: GeneratorSettings): string {
   return generationIdentity(settings).generationKey;
 }
 
-/** A preview depends only on its own canonical settings and the shared output bounds. */
-function patternKeys(settings: GeneratorSettings) {
-  const { pointCount, minimum, maximum, pattern1, pattern2 } = settings;
-  const bounds = [pointCount, minimum, maximum];
-  return { keyA: JSON.stringify([bounds, pattern1]), keyB: JSON.stringify([bounds, pattern2]) };
-}
-
 export function generationIdentity(input: GeneratorSettings) {
-  const settings = canonicalGenerationSettings(input);
+  const { settings, plan, keyA, keyB } = resolveGeneration(input);
+  Object.freeze(plan.active);
+  Object.freeze(plan.mixer);
+  Object.freeze(plan);
   Object.freeze(settings.pattern1);
   Object.freeze(settings.pattern2);
   Object.freeze(settings);
-  const { keyA, keyB } = patternKeys(settings);
-  const selected = selectedInput(settings, keyA === keyB);
+  const { selected } = plan;
   const output = selected === undefined ? 'mix' : selected === 0 ? 'a' : 'b';
   // Both previews and the absolute result are the same signal. Only delta
   // can still change its values. Keep the actual controls in settings.
@@ -87,25 +71,25 @@ export function generationIdentity(input: GeneratorSettings) {
   return {
     settings,
     generationKey,
+    plan,
     keyA,
     keyB,
     output,
-    absoluteKey: output === 'mix' ? mixKey(settings, keyA, keyB) : output === 'a' ? keyA : keyB,
+    absoluteKey: output === 'mix' ? mixKey(settings, plan, keyA, keyB) : output === 'a' ? keyA : keyB,
     delta: settings.delta,
   } as const;
 }
 
 export function describeRequest(input: GeneratorSettings) {
   const identity = generationIdentity(input);
-  // A full-level stop has the same output key as an unmixed channel. Preserve
-  // the active crossfader so the worker can retain its two unrounded sources.
+  // Preserve the live mixer when its output is equivalent to a selected
+  // channel. In particular, keep the warm sources at a full-level stop.
   const settings =
     input.mix && !identity.settings.mix && input.minimum !== input.maximum
       ? Object.freeze({
           ...identity.settings,
           mix: true,
-          mixMode: 'crossfade' as const,
-          crossfade: input.crossfade,
+          ...mixerSettings(input),
         })
       : identity.settings;
 
@@ -113,15 +97,19 @@ export function describeRequest(input: GeneratorSettings) {
 }
 // A silent input can still change its own preview. The absolute output depends
 // on the effective (canonical) gains, plus the bounds even when both are zero.
-function mixKey(settings: GeneratorSettings, keyA: string, keyB: string) {
-  const mixer = mixerSettings(settings);
+function mixKey(
+  settings: GeneratorSettings,
+  { mixer, active }: ReturnType<typeof planMix>,
+  keyA: string,
+  keyB: string,
+) {
   return JSON.stringify([
     settings.pointCount,
     settings.minimum,
     settings.maximum,
     mixer,
-    mixer.gainA ? keyA : null,
-    mixer.gainB ? keyB : null,
+    active.a ? keyA : null,
+    active.b ? keyB : null,
   ]);
 }
 

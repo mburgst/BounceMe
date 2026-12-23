@@ -43,7 +43,7 @@ function refresh(
     same: identity.keyA === identity.keyB,
   };
   if (!changes || !previous || changes.absoluteValues) {
-    return generateTable(settings, true, identity.output === 'mix' ? inputs : undefined, available);
+    return generateTable(settings, true, identity.output === 'mix' ? inputs : undefined, available, identity.plan);
   }
   // Delta-only edits and changes to inaudible channels need no new mix.
   const pair = channels(settings, available);

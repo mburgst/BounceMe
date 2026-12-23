@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.87 — December 24, 2026
+
+- The generator, cache, worker and rounding code share one calculation plan for channel selection, silent inputs and equivalent mixer settings.
+- Matching channels reuse their existing identity keys. An active crossfader keeps its original controls even when the result is a direct channel preview.
+
 ## 2.0.86 — December 24, 2026
 
 - A muted source keeps its visible preview without a separate raw sample or rounding cache. Muting both channels releases both raw buffers.

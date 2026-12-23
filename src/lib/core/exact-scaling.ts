@@ -263,19 +263,14 @@ function amplitude(input: ExactUnitScale | undefined, gain: number, centerSum: b
 /** Resolve only samples near a rounding boundary. Cache one evaluator per raw sign pair. */
 export class ExactMix implements ExactRounding {
   private readonly evaluators: (((index: number, approximation: number) => number) | undefined)[] = new Array(9);
-  private readonly gainA: number;
-  private readonly gainB: number;
   constructor(
     private readonly first: ExactUnitScale | undefined,
     private readonly second: ExactUnitScale | undefined,
     private readonly mixer: MixerSettings,
     private readonly output: GeneratorSettings,
-  ) {
-    this.gainA = mixer.mixMode === 'crossfade' && mixer.crossfade === 100 ? 0 : mixer.gainA;
-    this.gainB = mixer.mixMode === 'crossfade' && mixer.crossfade === 0 ? 0 : mixer.gainB;
-  }
+  ) {}
   get available() {
-    return (!this.gainA || !!this.first?.available) && (!this.gainB || !!this.second?.available);
+    return (!this.mixer.gainA || !!this.first?.available) && (!this.mixer.gainB || !!this.second?.available);
   }
   round(approximation: number) {
     const key = ((this.first?.sign ?? 0) + 1) * 3 + (this.second?.sign ?? 0) + 1;
@@ -285,8 +280,8 @@ export class ExactMix implements ExactRounding {
   private prepare() {
     const { minimum, maximum, pointCount } = this.output;
     const sum = BigInt(minimum + maximum);
-    const a = amplitude(this.first, this.gainA, sum);
-    const b = amplitude(this.second, this.gainB, sum);
+    const a = amplitude(this.first, this.mixer.gainA, sum);
+    const b = amplitude(this.second, this.mixer.gainB, sum);
     const mode = this.mixer.mixMode;
     const common = a.denominator * b.denominator;
     const ax = a.base * b.denominator,
