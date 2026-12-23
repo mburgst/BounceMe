@@ -42,11 +42,17 @@ Equal bounds give a constant result in every mode. Average and 50% Crossfade use
 
 Minimum and Maximum scale each input by its own level and round the adjusted values independently. Rounding to the nearest even integer is monotone, so selecting the smaller or larger rounded value preserves the rounded extremum. This keeps the exact rounding of an eligible input independent of the other waveform. General waveform arithmetic still uses binary64. Delta conversion follows the final rounding step. The small output chart and main chart both show the exported values.
 
+At 100% on both levels, Minimum and Maximum use the two rounded previews directly. A change to a fractional level uses the original unrounded inputs for scaling.
+
+For a flat amplitude envelope without active noise, the sampled phase repeats every `pointCount / gcd(pointCount, phases)` values. The generator samples that period using the original table length and copies it into the rest of the preview. A fixed phase needs only one sample under those conditions. A fully muted envelope also maps to a single value even with noise enabled. Delta conversion always follows assembly of the complete absolute signal.
+
 **Reset levels** restores 100% on both inputs and an even crossfade while retaining the chosen mode. **Reset** restores all application defaults, including mixing off and Average as the initial mode.
 
 ## Preview and export
 
 The final plot, text preview, clipboard content and downloaded file all use the same calculated dataset. Plot reduction considers every value and preserves each pixel region's minimum and maximum. The text preview displays at most 8192 samples; the binary preview displays at most 256 bytes. **Copy and Download always include the complete output.**
+
+Slider edits schedule the next preview immediately through 8,192 values. They wait 24 ms through 65,536 values, 64 ms through 262,144 values and 120 ms for larger tables. This lets successive edits share a calculation. Numeric typing keeps the 120 ms delay. While recalculating a waveform, the chart shows the previous drawing dimmed and hides its statistics. Invalid input clears the drawing.
 
 Invalid or incomplete inputs and calculations in progress disable export. Changing the format, number base or element type does not change the generated samples.
 

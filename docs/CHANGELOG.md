@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.73 — December 23, 2026
+
+- GitHub Actions now checks the performance of constant and repeated waveforms and full-level Minimum and Maximum. Each test compares 999,999 downloaded values with independent channel or period data.
+- Automated slider tests verify that small previews refresh during edits, large updates keep the previous drawing visible and the final download matches the selected signal.
+
 ## 2.0.72 — December 23, 2026
 
 - Charts keep the last waveform dimmed while an edit is being calculated, including during a resize. The updating state is also announced to screen readers.

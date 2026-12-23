@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.73 · December 23, 2026
+
+The Chromium quality job records worker medians and control timings under `fastPaths` in `coverage/browser.json`. It checks deferred export and single-array transfers, 20 rapid edits at each table size, both export controls, hidden statistics, retained canvas pixels, the completed redraw and clearing after invalid input. A final crossfade to B must reproduce all 999,999 values from the standalone B download. See the [timing limits](../README.md).
+
 ## Version 2.0.72 · December 23, 2026
 
 Exercise the real chart component with recorded drawing commands. Verify that pending edits retain the last bitmap without an empty redraw, resizing reuses the correct samples, a new result replaces them and an invalid or failed request releases them. Check that the retained image cannot supply export data or current statistics.
