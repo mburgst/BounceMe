@@ -1,0 +1,93 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { defaultSettings, generate, patterns } from '../src/lib/core';
+import { mixModes, type MixerSettings } from '../src/lib/core/mixer';
+import { mixPeriod } from '../src/lib/core/pattern-sampler';
+import { GenerationCache } from '../src/lib/generation-cache';
+
+const modes = Object.keys(mixModes) as MixerSettings['mixMode'][];
+
+test('all seven modes agree with one complete 3-by-5 period across the catalog, including delta seams', () => {
+  const cache = new GenerationCache();
+  for (const [i, p] of patterns.entries()) {
+    const s = {
+      ...defaultSettings(),
+      mix: true,
+      pointCount: 420,
+      minimum: -999999,
+      maximum: 999998,
+      crossfade: 37.5,
+    };
+    Object.assign(s.pattern1, {
+      patternId: p.id,
+      phases: 140,
+      phaseShift: i % 2 ? 45 : -0.1,
+      invert: i % 3 === 0,
+    });
+    Object.assign(s.pattern2, {
+      patternId: patterns.at(-1 - i)!.id,
+      phases: 84,
+      phaseShift: 22.5,
+      startPercent: 70.1,
+      endPercent: 70.1,
+    });
+    assert.equal(mixPeriod(s), 15);
+    for (const mixMode of modes)
+      for (const gainA of [100, 73.5]) {
+        const input = { ...s, mixMode, gainA, delta: true };
+        const one = generate({
+          ...input,
+          pointCount: 15,
+          pattern1: { ...s.pattern1, phases: 5 },
+          pattern2: { ...s.pattern2, phases: 3 },
+        });
+        const full = generate(input);
+        assert.deepEqual(cache.calculate(input), full);
+        for (const field of ['pattern1Values', 'pattern2Values', 'absoluteValues'] as const) {
+          assert.deepEqual(
+            full[field],
+            Int32Array.from({ length: 420 }, (_, j) => one[field][j % 15]!),
+          );
+        }
+        const absolute = full.absoluteValues;
+        assert.deepEqual(
+          full.values,
+          absolute.map((v, j) => (j ? v - absolute[j - 1]! : v)),
+        );
+      }
+  }
+});
+
+test('noise, slopes, fixed phases and non-dividing periods retain the correct number of unique samples', () => {
+  const s = { ...defaultSettings(), pointCount: 60, mix: true };
+  s.pattern1.phases = 15;
+  s.pattern2.phases = 6;
+  assert.equal(mixPeriod(s), 20);
+  s.pattern2.phases = 0;
+  assert.equal(mixPeriod(s), 4);
+  s.pattern2.randomize = true;
+  s.pattern2.randomPercent = 0.1;
+  assert.equal(mixPeriod(s), 60);
+  s.pattern2.startPercent = 0;
+  s.pattern2.endPercent = 0;
+  assert.equal(mixPeriod(s), 4);
+  s.pattern1.phases = 120;
+  assert.equal(mixPeriod(s), 1);
+  s.pattern1.endPercent = 99.5;
+  assert.equal(mixPeriod(s), 60);
+});
+
+test('partner edits can lengthen the joint period without changing a published channel or its exact signs', () => {
+  const cache = new GenerationCache();
+  const s = { ...defaultSettings(), pointCount: 180, mix: true, gainA: 70.5, gainB: 52.25, delta: true };
+  Object.assign(s.pattern1, { patternId: 'Square', phases: 36, startPercent: 50, endPercent: 50 });
+  const outputs = [];
+  for (const phases of [0, 12, 1, 18, 0, 45, 2]) {
+    s.pattern2.phases = phases;
+    const actual = cache.calculate(s);
+    const expected = generate(s);
+    assert.deepEqual(actual, expected);
+    outputs.push({ actual, expected });
+  }
+  for (const { actual, expected } of outputs) assert.deepEqual(actual, expected);
+});

@@ -46,6 +46,8 @@ At 100% on both levels, Minimum and Maximum use the two rounded previews directl
 
 For a flat amplitude envelope without active noise, the sampled phase repeats every `pointCount / gcd(pointCount, phases)` values. The generator samples that period using the original table length and copies it into the rest of the preview. A fixed phase needs only one sample under those conditions. A fully muted envelope also maps to a single value even with noise enabled. Delta conversion always follows assembly of the complete absolute signal.
 
+The mixer combines one full joint period using the least common multiple of both sample periods. Scaling uses the original table length and the unrounded channel samples. A changing envelope or effective noise requires the full pass. Previews and the absolute result are expanded before any delta conversion.
+
 **Reset levels** restores 100% on both inputs and an even crossfade while retaining the chosen mode. **Reset** restores all application defaults, including mixing off and Average as the initial mode.
 
 ## Preview and export

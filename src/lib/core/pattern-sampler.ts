@@ -4,20 +4,38 @@ import { createExactUnitScale } from './exact-scaling';
 import { guardRange, quantize, roundingBand } from './quantization';
 import type { GeneratorSettings, PatternSettings } from './types';
 
+function gcd(a: number, b: number) {
+  while (b) {
+    const remainder = a % b;
+    a = b;
+    b = remainder;
+  }
+  return a;
+}
+
 /** The phase numerator repeats after count / gcd(count, phases) samples.
  * Noise and changing amplitudes can distinguish equal phases. */
 function samplePeriod(pattern: PatternSettings, count: number) {
   if (pattern.startPercent !== pattern.endPercent) return count;
   if (pattern.startPercent === 0) return 1;
   if (pattern.randomize && pattern.randomPercent > 0) return count;
-  let a = count;
-  let b = pattern.phases;
-  while (b) {
-    const remainder = a % b;
-    a = b;
-    b = remainder;
-  }
-  return count / a;
+  return count / gcd(count, pattern.phases);
+}
+
+/** Both periods divide the original length, so their least common
+ * multiple is also an exact divisor. An evolving input forces a full pass. */
+export function mixPeriod({ pattern1, pattern2, pointCount }: GeneratorSettings) {
+  const a = samplePeriod(pattern1, pointCount);
+  const b = samplePeriod(pattern2, pointCount);
+  return (a / gcd(a, b)) * b;
+}
+
+/** Complete a freshly written prefix, never an already published preview. */
+export function repeatPeriod(values: Int32Array, period: number) {
+  if (period === 1) return values.fill(values[0]!, 1);
+  // Double the initialized prefix. copyWithin clips the final partial copy.
+  for (let end = period; end < values.length; end *= 2) values.copyWithin(end, 0, end);
+  return values;
 }
 
 /** Sample with the original phase denominator. Only repeat absolute values. */
@@ -30,10 +48,7 @@ export function samplePattern(pattern: PatternSettings, settings: GeneratorSetti
   for (let i = 0; i < period; i++) {
     values[i] = quantize(sampler.sample(i), settings.minimum, settings.maximum, sampler.exact, band);
   }
-  if (period === 1) return values.fill(values[0]!, 1);
-  // Double the initialized prefix. copyWithin clips the final partial copy.
-  for (let end = period; end < values.length; end *= 2) values.copyWithin(end, 0, end);
-  return values;
+  return repeatPeriod(values, period);
 }
 
 /** Prepare coefficients and independent noise state once, without waveform temporaries. */

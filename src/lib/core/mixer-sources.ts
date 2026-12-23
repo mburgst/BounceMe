@@ -20,6 +20,7 @@ export function tableSource(
   settings: GeneratorSettings,
   key: 'pattern1' | 'pattern2',
   preview: Int32Array,
+  period: number,
   inputs?: MixerInputs,
   reusePreview = false,
 ) {
@@ -29,12 +30,15 @@ export function tableSource(
     return {
       exact,
       sample(index: number) {
+        // A different partner can change the joint period. Look up the
+        // repeated value and its sign together, keeping the real mix index.
+        const slot = index < cached.raw.length ? index : index % cached.raw.length;
         if (exact) {
-          const sign = ((cached.signs![index >> 2]! >> ((index & 3) * 2)) & 3) - 1;
+          const sign = ((cached.signs![slot >> 2]! >> ((slot & 3) * 2)) & 3) - 1;
           exact.index = index;
           exact.sign = sign === 2 ? undefined : (sign as -1 | 0 | 1);
         }
-        return cached.raw[index]!;
+        return cached.raw[slot]!;
       },
     };
   }
@@ -42,8 +46,8 @@ export function tableSource(
   const saved =
     inputs &&
     (inputs[key] = {
-      raw: new Float64Array(preview.length),
-      signs: exact ? new Uint8Array(Math.ceil(preview.length / 4)) : undefined,
+      raw: new Float64Array(period),
+      signs: exact ? new Uint8Array(Math.ceil(period / 4)) : undefined,
       preview,
     });
   return {

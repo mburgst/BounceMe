@@ -2,7 +2,7 @@ import { validateSettings } from './settings';
 import { isZeroMix, mixerSettings, selectedInput, type MixerSettings } from './mixer';
 import type { GenerationResult, GeneratorSettings } from './types';
 import { roundToEven } from './quantization';
-import { samplePattern } from './pattern-sampler';
+import { mixPeriod, repeatPeriod, samplePattern } from './pattern-sampler';
 import type { MixerInputs } from './mixer-sources';
 import { renderMix } from './render-mix';
 
@@ -60,14 +60,14 @@ function previewExtremum({ gainA, gainB, mixMode }: MixerSettings) {
   return gainA === 100 && gainB === 100 && (mixMode === 'minimum' || mixMode === 'maximum');
 }
 
-function combinePreviews({ pattern1Values: a, pattern2Values: b }: Previews, lower: boolean) {
+function combinePreviews({ pattern1Values: a, pattern2Values: b }: Previews, lower: boolean, period: number) {
   const result = new Int32Array(a.length);
   if (lower) {
-    for (let i = 0; i < a.length; i++) result[i] = Math.min(a[i]!, b[i]!);
+    for (let i = 0; i < period; i++) result[i] = Math.min(a[i]!, b[i]!);
   } else {
-    for (let i = 0; i < a.length; i++) result[i] = Math.max(a[i]!, b[i]!);
+    for (let i = 0; i < period; i++) result[i] = Math.max(a[i]!, b[i]!);
   }
-  return result;
+  return repeatPeriod(result, period);
 }
 
 export function generateTable(
@@ -92,7 +92,7 @@ export function generateTable(
   }
   if (previewExtremum(mixer)) {
     const pair = channels(settings, available);
-    return assemble(pair, combinePreviews(pair, mixer.mixMode === 'minimum'), delta, share);
+    return assemble(pair, combinePreviews(pair, mixer.mixMode === 'minimum', mixPeriod(settings)), delta, share);
   }
   const pattern1Values = available.pattern1Values ?? new Int32Array(pointCount);
   const pattern2Values = available.same

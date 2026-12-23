@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.76 — December 23, 2026
+
+- The mixer now calculates one common period for repeating inputs across all seven modes, including fractional levels.
+- Full previews are expanded before delta conversion. Changing amplitudes and active noise keep their original sequence and precision.
+
 ## 2.0.75 — December 23, 2026
 
 - A new slider position now replaces any waiting preview while the worker finishes the current one. This keeps cached waveforms available during rapid edits.

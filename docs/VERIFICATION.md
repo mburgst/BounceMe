@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.76 · December 23, 2026
+
+Compare joint periods of three and five samples against the original catalogue across all seven modes, at full and fractional gain. Check all delta seams, constant inputs, evolving envelopes, noise and transitions to a longer period with one unchanged channel. Compare public and cached generations to the 2.0.73 source archive.
+
 ## Version 2.0.75 · December 23, 2026
 
 Use a controlled worker for 25 edits with an unfinished reply. Verify one initial and one final slider request, a single worker, reuse of transferred channels and byte equality against a fresh calculation. Exercise late errors, invalidation, typed edits and unmounting while a replacement waits.
