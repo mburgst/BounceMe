@@ -64,6 +64,50 @@ test('each source wraps independently, even when its partner cannot repeat', () 
     }
 });
 
+test('muting either source drops its raw cache, keeps the full preview and rebuilds on demand', () => {
+  for (const swap of [false, true]) {
+    const silent = swap ? 'pattern1' : 'pattern2';
+    const live = swap ? 'pattern2' : 'pattern1';
+    const gain = swap ? 'gainA' : 'gainB';
+    const s = { ...defaultSettings(), mix: true, pointCount: 8191, gainA: 72.5, gainB: 33.25 };
+    Object.assign(s[silent], { patternId: 'Square', endPercent: 50.5 });
+    const inputs: MixerInputs = {};
+    const first = generateTable(s, true, inputs);
+    const original = inputs[silent]!;
+    const active = inputs[live]!;
+    assert.equal(original.raw.length, s.pointCount);
+    assert.ok(original.signs);
+    for (const input of [
+      { ...s, [gain]: 0 },
+      { ...s, mixMode: 'crossfade' as const, crossfade: swap ? 100 : 0 },
+    ]) {
+      const muted = generateTable(input, true, inputs);
+      assert.equal(inputs[silent], undefined);
+      assert.equal(inputs[live], active);
+      assert.deepEqual(muted, generate(input));
+      const restored = generateTable(s, true, inputs);
+      assert.notEqual(inputs[silent], original);
+      assert.deepEqual(restored, first);
+    }
+    const zero = generateTable({ ...s, gainA: 0, gainB: 0 }, true, inputs);
+    assert.equal(inputs.pattern1, undefined);
+    assert.equal(inputs.pattern2, undefined);
+    assert.deepEqual(zero.pattern1Values, first.pattern1Values);
+    assert.deepEqual(zero.pattern2Values, first.pattern2Values);
+  }
+});
+
+test('a silent long input needs only its preview when the audible period is three', () => {
+  const s = { ...defaultSettings(), pointCount: 999999, mix: true, gainB: 0 };
+  s.pattern1.phases = 333333;
+  const inputs: MixerInputs = {};
+  const result = generateTable(s, true, inputs);
+  assert.equal(inputs.pattern1!.raw.byteLength, 24);
+  assert.equal(inputs.pattern2, undefined);
+  assert.equal(result.pattern2Values.byteLength, 3999996);
+  assert.deepEqual(result.pattern2Values, generate({ ...s, mix: false, activePattern: 1 }).values);
+});
+
 test('a constant source and its exact sign occupy a single slot even with a non-repeating partner', () => {
   const s = { ...defaultSettings(), pointCount: 997, mix: true };
   Object.assign(s.pattern1, { patternId: 'Square', phases: 0, startPercent: 25, endPercent: 25 });

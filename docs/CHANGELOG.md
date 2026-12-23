@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.86 — December 24, 2026
+
+- A muted source keeps its visible preview without a separate raw sample or rounding cache. Muting both channels releases both raw buffers.
+- Restoring a level rebuilds the exact source from its current settings. Full-level crossfade stops keep their existing warm-cache behavior for quick return.
+
 ## 2.0.85 — December 23, 2026
 
 - A silent channel no longer forces the output to repeat at its own period. Warm level changes can reuse the short cycle of the audible channel even when the other preview contains a long ramp or noise.

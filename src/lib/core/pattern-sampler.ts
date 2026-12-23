@@ -43,8 +43,11 @@ export function repeatPeriod(values: Int32Array, period: number) {
 }
 
 /** Sample with the original phase denominator. Only repeat absolute values. */
-export function samplePattern(pattern: PatternSettings, settings: GeneratorSettings): Int32Array {
-  const values = new Int32Array(settings.pointCount);
+export function samplePattern(
+  pattern: PatternSettings,
+  settings: GeneratorSettings,
+  values: Int32Array = new Int32Array(settings.pointCount),
+): Int32Array {
   if (settings.minimum === settings.maximum) return values.fill(settings.minimum);
   const sampler = createPatternSampler(pattern, settings);
   const band = roundingBand(settings);

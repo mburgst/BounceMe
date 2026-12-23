@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.86 · December 24, 2026
+
+Mute either channel before and after warming the mixer, check its raw cache is absent and compare its restored output with a fresh calculation. Check the full silent preview at 999,999 samples with only three raw samples on the active side. Keep the existing crossfade stop and shutdown memory checks.
+
 ## Version 2.0.85 · December 23, 2026
 
 Exercise both channel orders in all seven modes, fractional levels and reduced crossfade endpoints. Compare the output with a short independent period, the silent preview with a direct selection and the restored calculation with uncached generation.

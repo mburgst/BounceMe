@@ -87,6 +87,7 @@ export function generateTable(
   }
   const mixer = mixerSettings(settings);
   if (isZeroMix(mixer, available.same)) {
+    if (inputs) inputs.pattern1 = inputs.pattern2 = undefined;
     const absolute = new Int32Array(pointCount).fill(roundToEven((minimum + maximum) / 2));
     return assemble(channels(settings, available), absolute, delta, share, true);
   }

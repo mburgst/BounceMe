@@ -1,5 +1,5 @@
 import type { GeneratorSettings } from './types';
-import { createPatternSampler } from './pattern-sampler';
+import { createPatternSampler, samplePattern } from './pattern-sampler';
 import { quantize, roundingBand } from './quantization';
 
 interface MixerSource {
@@ -23,7 +23,15 @@ export function tableSource(
   period: number,
   inputs?: MixerInputs,
   reusePreview = false,
+  active = true,
 ) {
+  // The mixer applies zero weight to this channel. Its chart remains complete
+  // and a later unmute rebuilds the exact source from the current settings.
+  if (!active) {
+    if (inputs) inputs[key] = undefined;
+    if (!reusePreview) samplePattern(settings[key], settings, preview);
+    return { exact: undefined, sample: () => 0 };
+  }
   const { sample, exact } = createPatternSampler(settings[key], settings);
   // The slot belongs to this input's period. The exact mixer still needs
   // the table index, particularly if the other channel has a ramp.
@@ -37,7 +45,7 @@ export function tableSource(
     return source.raw[slot]!;
   }
   const cached = inputs?.[key];
-  if (cached) return { exact, cached: true, sample: (index: number) => replay(cached, index) };
+  if (cached) return { exact, sample: (index: number) => replay(cached, index) };
   const band = roundingBand(settings);
   const saved =
     inputs &&
@@ -48,7 +56,6 @@ export function tableSource(
     });
   return {
     exact,
-    cached: false,
     sample(index: number) {
       if (saved && index >= period) return replay(saved, index);
       const value = sample(index);
