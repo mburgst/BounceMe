@@ -7,6 +7,7 @@ import { measureRetained, measureMixerMemory, measureDownloads } from './browser
 import { benchmarkMixer } from './browser-mixer.mjs';
 import { checkRecovery, fullExports, download } from './browser-exports.mjs';
 import { checkLargeTables } from './browser-large-tables.mjs';
+import { checkCacheTransitions } from './browser-cache.mjs';
 import { baseline, previousRelease, withReference } from './reference-site.mjs';
 
 const limits = {
@@ -290,6 +291,7 @@ try {
     report.comparison = comparePerformance(report, report.previous);
     report.recovery = await checkRecovery(browser, url);
     report.largeTables = await checkLargeTables(browser, url);
+    report.cacheTransitions = await checkCacheTransitions(browser, url);
   });
   report.passed = true;
 } finally {

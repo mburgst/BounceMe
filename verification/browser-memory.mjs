@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { download } from './browser-exports.mjs';
 
 // Use a second DevTools session on the dedicated worker. Its V8 heap is separate from the page.
-async function workerSession(page, cdp) {
+export async function workerSession(page, cdp) {
   const url = page.workers()[0]?.url();
   const { targetInfos } = await cdp.send('Target.getTargets');
   const target = targetInfos.find(t => t.type === 'worker' && t.url === url);
@@ -33,7 +33,7 @@ async function workerSession(page, cdp) {
   };
 }
 
-async function memory(send, collect = true) {
+export async function memory(send, collect = true) {
   if (collect) await send('HeapProfiler.collectGarbage');
   const { usedSize, backingStorageSize } = await send('Runtime.getHeapUsage');
   assert.ok(usedSize > 0 && backingStorageSize >= 0);

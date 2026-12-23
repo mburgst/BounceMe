@@ -6,6 +6,7 @@ import { prepareEngineResponse } from '../src/lib/engine-transport';
 import { checkDelivery, readDelivery } from '../src/lib/engine-validation';
 import { generationIdentity } from '../src/lib/generation-identity';
 import { indexedBlocks, plotIndex } from '../src/lib/sample-extrema';
+import { summarize } from '../src/components/plot-data';
 
 const settings = { ...defaultSettings(), pointCount: 32_769, delta: true, mix: true, mixMode: 'add' as const };
 const format = { format: 'binary', numberBase: 'decimal', elementType: 'int32' } as const;
@@ -81,6 +82,37 @@ test('a fresh delta mix retains its validated absolute index through the first s
   const again = readDelivery(third.response, expected, next).delivery;
   assert.equal(indexedBlocks(again.generation.absoluteValues), blocks);
   assert.deepEqual(again.generation.values, delivery.generation.values);
+});
+
+test('a maximum delta mix has a bounded absolute index before its first draw at any width', () => {
+  const session = new EngineSession();
+  const input = { ...settings, pointCount: 999999 };
+  const expectedFor = (s: typeof input) => ({ ...expected, settings: s, identity: generationIdentity(s) });
+  const first = prepareEngineResponse(1, session.run(input, format, true));
+  const { delivery } = readDelivery(
+    structuredClone(first.response, { transfer: first.transfer }),
+    expectedFor(input),
+  );
+  const { pattern1Values, pattern2Values, absoluteValues, values } = delivery.generation;
+  const distinct = new Set([pattern1Values, pattern2Values, absoluteValues, values]);
+  assert.equal(distinct.size, 4);
+  for (const view of distinct) assert.equal(indexedBlocks(view)?.byteLength, 62496);
+  const index = indexedBlocks(absoluteValues);
+  const absolute = { ...input, delta: false };
+  const second = prepareEngineResponse(2, session.run(absolute, format, true), first.state);
+  const result = readDelivery(
+    structuredClone(second.response, { transfer: second.transfer }),
+    expectedFor(absolute),
+    delivery,
+  );
+  const source = result.delivery.generation.values;
+  assert.equal(source, absoluteValues);
+  for (const width of [626, 122, 264, 1920]) {
+    const data = summarize(source, width);
+    assert.equal(indexedBlocks(source), index);
+    assert.equal(data.min, result.delivery.min);
+    assert.equal(data.max, result.delivery.max);
+  }
 });
 
 test('a late selection mismatch in a separate buffer fails even for an in-range sample', () => {

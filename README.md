@@ -64,6 +64,8 @@ In `coverage/browser.json`, `largeTables` reports the median of three mixed Int3
 
 The visual check compares 20 full-page screenshots against the fixed v2.0.27 reference at desktop and mobile widths. It includes a single point, a flat negative signal, 999,999 mixed delta values and a high-density square-wave delta plot after resizing.
 
+The `cacheTransitions` report checks both crossfade endpoints, a delta round trip and a hexadecimal C file over 12 MB. At 999,999 samples, disabling the mixer must free at least 15 MiB and leave the worker within 2 MiB of its initial buffer usage. The active file may use its byte length plus 4 MiB above the preview baseline. After an audible edit only the 4 MiB allowance remains. These limits apply to V8 backing storage after garbage collection in Chromium.
+
 The clipboard test passes a real `ClipboardItem` to an in-memory destination. It compares all bytes with the downloaded file and leaves the system clipboard untouched. Browser permission prompts require separate manual testing.
 
 To self-host, serve the contents of `dist/` over HTTP(S). Relative paths work in subdirectories. Clipboard access requires HTTPS or localhost. See [hosting instructions](docs/WEB_HOSTING.md).

@@ -34,6 +34,7 @@ export async function preparePage(page, url) {
     // Keep metadata only, except for a requested one-shot hash of a mixed waveform.
     window.samples = [];
     window.workerRequests = 0;
+    window.workerReleases = 0;
     // Measure active work, excluding time spent waiting for the browser to resume.
     // A reply owns its timer even if another edit cancels it while it is suspended.
     let active;
@@ -99,7 +100,8 @@ export async function preparePage(page, url) {
       }
 
       postMessage(...args) {
-        window.workerRequests++;
+        if (args[0] === 'releaseMixer') window.workerReleases++;
+        else window.workerRequests++;
         return super.postMessage(...args);
       }
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.68 — December 23, 2026
+
+- Check both crossfade endpoints, a complete delta round trip and oversized file reuse in Chromium for every release.
+- Enforce limits on retained worker and renderer storage. Verify all 999,999 absolute values and the exact download bytes after muted edits.
+
 ## 2.0.67 — December 23, 2026
 
 - Separate request planning, cache selection and result construction from reactive preview scheduling.

@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.68 · December 23, 2026
+
+Measure backing storage after garbage collection separately from timed trials. Require at least 15 MiB released at each mixer stop and at most 2 MiB growth over the idle baseline. Allow one active C file plus 4 MiB overhead and require its release after an audible edit. Check the four maximum-size plot indexes before drawing and compare complete binary outputs across both delta switches.
+
 ## Version 2.0.67 · December 23, 2026
 
 Test cache hits against matching and stale generations, cancellation, invalidation and the debounce for a pending export. Check integer grouping, one-decimal displays, precise input limits and chart-only recovery. Compare the rendered labels at both visual reference widths.
