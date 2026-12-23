@@ -4,15 +4,35 @@ import { createExactUnitScale } from './exact-scaling';
 import { guardRange, quantize, roundingBand } from './quantization';
 import type { GeneratorSettings, PatternSettings } from './types';
 
-/** Refresh a single preview after validation. Mixing still needs both unrounded samplers. */
+/** The phase numerator repeats after count / gcd(count, phases) samples.
+ * Noise and changing amplitudes can distinguish equal phases. */
+function samplePeriod(pattern: PatternSettings, count: number) {
+  if (pattern.startPercent !== pattern.endPercent) return count;
+  if (pattern.startPercent === 0) return 1;
+  if (pattern.randomize && pattern.randomPercent > 0) return count;
+  let a = count;
+  let b = pattern.phases;
+  while (b) {
+    const remainder = a % b;
+    a = b;
+    b = remainder;
+  }
+  return count / a;
+}
+
+/** Sample with the original phase denominator. Only repeat absolute values. */
 export function samplePattern(pattern: PatternSettings, settings: GeneratorSettings): Int32Array {
   const values = new Int32Array(settings.pointCount);
   if (settings.minimum === settings.maximum) return values.fill(settings.minimum);
   const sampler = createPatternSampler(pattern, settings);
   const band = roundingBand(settings);
-  for (let i = 0; i < values.length; i++) {
+  const period = samplePeriod(pattern, values.length);
+  for (let i = 0; i < period; i++) {
     values[i] = quantize(sampler.sample(i), settings.minimum, settings.maximum, sampler.exact, band);
   }
+  if (period === 1) return values.fill(values[0]!, 1);
+  // Double the initialized prefix. copyWithin clips the final partial copy.
+  for (let end = period; end < values.length; end *= 2) values.copyWithin(end, 0, end);
   return values;
 }
 

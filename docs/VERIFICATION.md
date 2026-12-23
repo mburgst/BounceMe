@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.70 · December 23, 2026
+
+Compare the optimized previews with sequential sampling of every index for all 45 patterns, covering coprime counts, uneven repetition counts, large or zero phase counts, subnormal shifts, muted and noisy channels. Check all 999,999 absolute and delta samples of a three-sample period.
+
 ## Version 2.0.69 · December 23, 2026
 
 Compare both extrema against independently generated channel previews across all 45 patterns, with signed bounds, noise, inversion and changing amplitudes. Check absolute and delta samples, independent public buffers and transitions to fractional levels and back, including identical channels.

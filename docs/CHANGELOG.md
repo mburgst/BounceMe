@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.70 — December 23, 2026
+
+- Constant signals now need only one sample. For steady waveforms the generator calculates one exact digital period and duplicates it directly in the output buffer.
+- Changing envelopes and active noise keep their sample order. Delta values are calculated across period boundaries after the absolute table is complete.
+
 ## 2.0.69 — December 23, 2026
 
 - Minimum and Maximum now combine the two channel previews directly at 100% gain. Switching between them skips repeated scaling and rounding.
