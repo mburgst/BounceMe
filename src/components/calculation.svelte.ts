@@ -5,10 +5,10 @@ import type { EngineSnapshot } from '../lib/engine-task';
 import type { ExportSettings } from '../lib/export';
 import { ExportHistory } from './export-history';
 import { createExportActions } from './export-actions';
+import { completedResult, planPreview } from './preview-task';
 import type { FormValidation } from './form-state';
 import {
   createRequest,
-  calculationDelay,
   currentPreviews,
   selectCurrentResults,
   type CalculationRequest,
@@ -60,7 +60,7 @@ export function createCalculation(readForm: () => FormValidation, readFormat: ()
   function accept(task: CalculationRequest, snapshot: EngineSnapshot) {
     if (snapshot.deferred) snapshot = history.resolvePreview(task, snapshot, completed);
     else history.remember(task.fileKey, snapshot);
-    completed = { generationKey: task.generationKey, requestKey: task.requestKey, request: task, snapshot };
+    completed = completedResult(task, snapshot);
   }
 
   async function recoverChart(instance: Engine, task: CalculationRequest, started: number) {
@@ -72,7 +72,7 @@ export function createCalculation(readForm: () => FormValidation, readFormat: ()
       { format: 'csv', numberBase: 'decimal', elementType: 'auto' },
       true,
     );
-    if (started === version) completed = { generationKey: generation, requestKey: '', request: task, snapshot };
+    if (started === version) completed = completedResult(task, snapshot, true);
   }
 
   async function runPreview(instance: Engine, task: CalculationRequest, started: number) {
@@ -105,37 +105,27 @@ export function createCalculation(readForm: () => FormValidation, readFormat: ()
     const instance = engine;
     // Depend on scalar identities only. Equivalent drafts keep the current result.
     requestKey;
-    const generation = generationKey;
+    generationKey;
     revision;
-    const task = untrack(() => request);
-    const prior = previous;
-    previous = task;
+    const plan = untrack(() => planPreview(history, request, previous, completed, pending));
+    previous = plan.kind === 'clear' ? null : plan.request;
     const started = ++version;
     actions.invalidate();
     error = null;
-    // A file can outlive a channel edit, but it must never restore stale previews.
-    const cached = history.select(
-      task?.outputKey ?? '',
-      task?.fileKey ?? '',
-      untrack(() => (completed?.generationKey === generation ? completed.snapshot.generation : undefined)),
-    );
-    if (!task) {
-      instance?.cancel();
+    if (plan.kind !== 'run' || plan.cancel) instance?.cancel();
+    if (plan.kind === 'clear') {
       pending = false;
       completed = null;
       return;
     }
     if (!instance) return;
-    const sameGeneration = prior?.generationKey === generation;
-    if (!sameGeneration || cached) instance.cancel();
-    if (cached) {
-      accept(task, cached);
+    if (plan.kind === 'reuse') {
+      completed = completedResult(plan.request, plan.cached);
       pending = false;
       return;
     }
-    const delay = calculationDelay(prior?.settings, task.settings, sameGeneration && untrack(() => pending));
     pending = true;
-    const timer = setTimeout(() => void runPreview(instance, task, started), delay);
+    const timer = setTimeout(() => void runPreview(instance, plan.request, started), plan.delay);
     return () => clearTimeout(timer);
   });
 

@@ -1,3 +1,4 @@
+import { formatInteger } from './number-format';
 import { copyText, saveDownload } from '../lib/browser-io';
 import type { EngineSnapshot } from '../lib/engine-task';
 import type { ExportResult } from '../lib/export';
@@ -9,7 +10,6 @@ interface Feedback {
   message: string;
   failed: boolean;
 }
-const integerFormat = new Intl.NumberFormat('en-US');
 export function createExportActions(
   feedback: Feedback,
   materialize: (current: () => boolean) => Promise<ExportResult>,
@@ -48,7 +48,7 @@ export function createExportActions(
       if (outcome?.ok) {
         const count = snapshot.generation.values.length;
         feedback.message =
-          integerFormat.format(count) + (count === 1 ? ' value' : ' values') + ' copied to the clipboard.';
+          formatInteger(count) + (count === 1 ? ' value' : ' values') + ' copied to the clipboard.';
       } else if (outcome) {
         feedback.failed = true;
         feedback.message =

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.67 — December 23, 2026
+
+- Separate request planning, cache selection and result construction from reactive preview scheduling.
+- Share number formatting for canvas labels, controls, validation, file sizes and messages across the application.
+
 ## 2.0.66 — December 23, 2026
 
 - Keep the active complete export across muted-channel edits, including files over the 4 MiB history limit.

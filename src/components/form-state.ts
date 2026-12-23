@@ -1,3 +1,4 @@
+import { formatPrecise } from './number-format';
 import { defaultSettings, type GeneratorSettings, type PatternSettings } from '../lib/core/types';
 import { patterns } from '../lib/core/patterns';
 import { limits } from '../lib/core/settings';
@@ -33,8 +34,6 @@ export interface FormValidation {
   errors: Record<string, string>;
   firstError: string | null;
 }
-
-const numberFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 12 });
 
 function patternDraft(settings: PatternSettings): PatternDraft {
   return {
@@ -82,8 +81,7 @@ export function parseForm(form: FormDraft): FormValidation {
     } else if (integer && (!isWholeDecimalInput(raw) || !Number.isInteger(value))) {
       errors[key] = `${label}: Enter a whole number.`;
     } else if (value < minimum || value > maximum) {
-      errors[key] =
-        `${label}: Enter a value from ${numberFormat.format(minimum)} to ${numberFormat.format(maximum)}.`;
+      errors[key] = `${label}: Enter a value from ${formatPrecise(minimum)} to ${formatPrecise(maximum)}.`;
     }
     return value;
   }

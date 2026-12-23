@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatInteger, formatShort } from './number-format';
   import type { Calculation } from './calculation.svelte.ts';
   import { BINARY_PREVIEW_BYTES, elementTypes, exportFormats, type ExportSettings } from '../lib/export/settings';
   let {
@@ -9,8 +10,6 @@
   const { working, canExport, copying, exportResult, errorMessage, canRetry, actionFailed, actionMessage } =
     $derived(calculation);
   const copy = () => calculation.copy();
-  const integerFormat = new Intl.NumberFormat('en-US');
-  const shortFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
   const exportSize = $derived(exportResult?.fileBytes ?? 0);
   const exportCount = $derived(exportResult?.generation.values.length ?? 0);
   const actualTypeLabel = $derived(
@@ -18,10 +17,10 @@
   );
   function bytesLabel(bytes: number): string {
     return bytes < 1024
-      ? `${integerFormat.format(bytes)} B`
+      ? `${formatInteger(bytes)} B`
       : bytes < 1024 * 1024
-        ? `${shortFormat.format(bytes / 1024)} KiB`
-        : `${shortFormat.format(bytes / (1024 * 1024))} MiB`;
+        ? `${formatShort(bytes / 1024)} KiB`
+        : `${formatShort(bytes / (1024 * 1024))} MiB`;
   }
 </script>
 
@@ -125,15 +124,13 @@
   <div class="preview-note">
     <span>
       {#if exportResult?.exported.isBinary}
-        Hexdump: {integerFormat.format(Math.min(exportSize, BINARY_PREVIEW_BYTES))} of {integerFormat.format(
-          exportSize,
-        )}
+        Hexdump: {formatInteger(Math.min(exportSize, BINARY_PREVIEW_BYTES))} of {formatInteger(exportSize)}
         {exportSize === 1 ? 'byte' : 'bytes'}. The download contains the complete table.
       {:else if exportResult?.previewLimited}
-        Preview: {integerFormat.format(exportResult.previewSampleCount)} of {integerFormat.format(exportCount)} values.
-        Copy and download include the complete table.
+        Preview: {formatInteger(exportResult.previewSampleCount)} of {formatInteger(exportCount)} values. Copy and download
+        include the complete table.
       {:else if exportResult}
-        Complete preview · {integerFormat.format(exportCount)} {exportCount === 1 ? 'value' : 'values'}
+        Complete preview · {formatInteger(exportCount)} {exportCount === 1 ? 'value' : 'values'}
       {:else if working}
         Preparing the current export …
       {:else}

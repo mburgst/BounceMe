@@ -1,8 +1,8 @@
+import { formatShort } from './number-format';
 import type { PlotData } from './plot-data';
 import { type Bounds, plotScale } from './plot-layout';
 
 type Scale = ReturnType<typeof plotScale>;
-export const format = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 
 export function drawPlot(
   canvas: HTMLCanvasElement,
@@ -67,13 +67,13 @@ function drawGrid(
     context.textBaseline = 'middle';
     if (data) {
       for (const value of [originalMax, (originalMin + originalMax) / 2, originalMin]) {
-        context.fillText(format.format(value), left - 9, y(value), left - 12);
+        context.fillText(formatShort(value), left - 9, y(value), left - 12);
       }
       context.textBaseline = 'top';
       context.textAlign = 'left';
       context.fillText('0', left, top + plotHeight + 11);
       context.textAlign = 'right';
-      context.fillText(format.format(data.source.length - 1), left + plotWidth, top + plotHeight + 11);
+      context.fillText(formatShort(data.source.length - 1), left + plotWidth, top + plotHeight + 11);
     }
     context.textAlign = 'center';
     context.textBaseline = 'top';

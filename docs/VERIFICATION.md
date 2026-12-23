@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.67 · December 23, 2026
+
+Test cache hits against matching and stale generations, cancellation, invalidation and the debounce for a pending export. Check integer grouping, one-decimal displays, precise input limits and chart-only recovery. Compare the rendered labels at both visual reference widths.
+
 ## Version 2.0.66 · December 23, 2026
 
 Exercise a hexadecimal C export above the history budget. Require the exact same bytes with the new channel preview, reject chart-only recovery data, replaced arrays, changed number bases and audible gain edits, and confirm the oversized file never enters history.

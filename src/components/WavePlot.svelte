@@ -1,7 +1,8 @@
 <script lang="ts">
+  import { formatInteger } from './number-format';
   import { summarize, type PlotData } from './plot-data';
   import { plotBounds } from './plot-layout';
-  import { drawPlot, format } from './plot-canvas';
+  import { drawPlot } from './plot-canvas';
   import { onMount } from 'svelte';
 
   interface Props {
@@ -70,7 +71,7 @@
   class={['wave-plot', { compact, 'plot-pending': pending }]}
   role="img"
   aria-label={values?.length
-    ? `${label}, ${format.format(values.length)} ${values.length === 1 ? 'value. The value is' : 'values. All values are'} represented in the chart.`
+    ? `${label}, ${formatInteger(values.length)} ${values.length === 1 ? 'value. The value is' : 'values. All values are'} represented in the chart.`
     : `${label}: no valid data yet.`}
 >
   <canvas bind:this={canvas} aria-hidden="true"></canvas>

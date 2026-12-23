@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatInteger, formatShort } from './number-format';
   import type { EngineSnapshot } from '../lib/engine-task';
   import WavePlot from './WavePlot.svelte';
   let {
@@ -16,8 +17,6 @@
     errorMessage: string;
     canRetry: boolean;
   } = $props();
-  const integerFormat = new Intl.NumberFormat('en-US');
-  const shortFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 </script>
 
 <section class="panel output-panel" aria-labelledby="output-heading" aria-busy={waveformPending}>
@@ -48,20 +47,20 @@
   <div class="signal-metrics">
     <div>
       <span>Values</span><strong>
-        {result ? integerFormat.format(result.generation.values.length) : '—'}
+        {result ? formatInteger(result.generation.values.length) : '—'}
       </strong>
     </div>
-    <div><span>Minimum</span><strong>{result ? integerFormat.format(result.min) : '—'}</strong></div>
-    <div><span>Maximum</span><strong>{result ? integerFormat.format(result.max) : '—'}</strong></div>
+    <div><span>Minimum</span><strong>{result ? formatInteger(result.min) : '—'}</strong></div>
+    <div><span>Maximum</span><strong>{result ? formatInteger(result.max) : '—'}</strong></div>
     <div>
       <span>First value</span><strong>
-        {result ? integerFormat.format(result.generation.startValue) : '—'}
+        {result ? formatInteger(result.generation.startValue) : '—'}
       </strong>
     </div>
   </div>
   <div class="plot-caption">
     <span>Preview and export use the same values.</span><span>
-      {result ? `${shortFormat.format(result.computeMs)} ms` : '—'}
+      {result ? `${formatShort(result.computeMs)} ms` : '—'}
     </span>
   </div>
 </section>

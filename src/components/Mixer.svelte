@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatShort } from './number-format';
   import { mixModes, type MixerSettings } from '../lib/core/mixer';
   import { limits } from '../lib/core/settings';
   import type { FormDraft } from './form-state';
@@ -23,11 +24,10 @@
     minimum: 'Lower of A and B',
     maximum: 'Higher of A and B',
   };
-  const percent = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
-  const balance = $derived(`A ${percent.format(100 - form.crossfade)}% · B ${percent.format(form.crossfade)}%`);
+  const balance = $derived(`A ${formatShort(100 - form.crossfade)}% · B ${formatShort(form.crossfade)}%`);
   type Level = 'gainA' | 'gainB' | 'crossfade';
   function displayLevel(key: Level) {
-    return key === 'crossfade' ? balance : percent.format(form[key]) + '%';
+    return key === 'crossfade' ? balance : formatShort(form[key]) + '%';
   }
 </script>
 
