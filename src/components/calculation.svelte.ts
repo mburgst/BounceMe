@@ -25,6 +25,8 @@ export function createCalculation(readForm: () => FormValidation, readFormat: ()
   let revision = $state(0);
   let version = 0;
   let rangeInput = false;
+  let running = 0;
+  let waiting: (() => void) | undefined;
   let previous: CalculationRequest | null = null;
   const history = new ExportHistory();
   const feedback = $state({ preparing: false, copying: false, message: '', failed: false });
@@ -77,6 +79,7 @@ export function createCalculation(readForm: () => FormValidation, readFormat: ()
   }
 
   async function runPreview(instance: Engine, task: CalculationRequest, started: number) {
+    running = started;
     try {
       const next = await instance.update(task.settings, task.format, true);
       if (started === version) accept(task, next);
@@ -93,6 +96,13 @@ export function createCalculation(readForm: () => FormValidation, readFormat: ()
       } else handleFailure(reason, task, started);
     } finally {
       if (started === version) pending = false;
+      // A replacement may already be running after a hard cancellation.
+      if (running === started) {
+        running = 0;
+        const resume = waiting;
+        waiting = undefined;
+        resume?.();
+      }
     }
   }
 
@@ -113,7 +123,10 @@ export function createCalculation(readForm: () => FormValidation, readFormat: ()
     const started = ++version;
     actions.invalidate();
     error = null;
-    if (plan.kind !== 'run' || plan.cancel) instance?.cancel();
+    // During a drag the worker may finish its current preview and keep
+    // both source caches. The version check still rejects obsolete replies.
+    const follow = plan.kind === 'run' && plan.cancel && rangeInput && running !== 0;
+    if (!follow && (plan.kind !== 'run' || plan.cancel)) instance?.cancel();
     if (plan.kind === 'clear') {
       pending = false;
       completed = null;
@@ -126,8 +139,17 @@ export function createCalculation(readForm: () => FormValidation, readFormat: ()
       return;
     }
     pending = true;
-    const timer = setTimeout(() => void runPreview(instance, plan.request, started), plan.delay);
-    return () => clearTimeout(timer);
+    const run = () => void runPreview(instance, plan.request, started);
+    const timer = setTimeout(() => {
+      if (follow && running) waiting = run;
+      else run();
+    }, plan.delay);
+    // Each new edit replaces the sole waiting request, even after its
+    // timer fired. Invalid inputs and unmounts discard it as well.
+    return () => {
+      clearTimeout(timer);
+      waiting = undefined;
+    };
   });
 
   async function materialize(isCurrent: () => boolean) {

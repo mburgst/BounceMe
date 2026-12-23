@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.75 · December 23, 2026
+
+Use a controlled worker for 25 edits with an unfinished reply. Verify one initial and one final slider request, a single worker, reuse of transferred channels and byte equality against a fresh calculation. Exercise late errors, invalidation, typed edits and unmounting while a replacement waits.
+
 ## Version 2.0.74 · December 23, 2026
 
 Inspect the Vite source map, compare the combined bytes of all uncompressed scripts against 2.0.73 and keep the 136 KiB ceiling. Verify the four catalogues in order, repeated mounts, presets, keyboard controls, all mixer choices and the existing desktop and mobile screenshots.

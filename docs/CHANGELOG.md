@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.75 — December 23, 2026
+
+- A new slider position now replaces any waiting preview while the worker finishes the current one. This keeps cached waveforms available during rapid edits.
+- Obsolete results and errors remain hidden. Typing, invalid input and closing the app still cancel outstanding work.
+
 ## 2.0.74 — December 23, 2026
 
 - The browser now builds the fixed pattern, mixer and export choices once per mounted control. Presets and channel tabs share Svelte snippets.

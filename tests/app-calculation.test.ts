@@ -241,6 +241,82 @@ test('a drag batches intermediate levels and blocks export until the final previ
   assert.equal(view.app.testRead().canExport, true);
 });
 
+test('a busy slider keeps only its newest preview and reuses the accepted worker buffers', async context => {
+  const view = mount(context);
+  view.editForm({ mix: true });
+  const first = await completeInitial(view);
+  const worker = view.workers[0]!;
+  for (let gainA = 1; gainA <= 25; gainA++) {
+    view.app.testInput('range');
+    view.editForm({ gainA });
+    view.tick(16);
+    assert.equal(view.app.testRead().canExport, false);
+    assert.equal(worker.messages.length, 2);
+  }
+  assert.equal(worker.terminated, false);
+  assert.equal(worker.messages.at(-1)!.settings.gainA, 1);
+  worker.respond();
+  await view.settle();
+  assert.equal(view.app.testRead().completed, first);
+  assert.equal(view.app.testRead().result, null);
+  assert.equal(worker.messages.length, 3);
+  assert.equal(worker.messages.at(-1)!.settings.gainA, 25);
+  const reply = worker.respond();
+  assert.ok(reply.ok && reply.patch);
+  await view.settle();
+  assert.equal(view.workers.length, 1);
+  assert.equal(view.app.testRead().canExport, true);
+  const task = worker.messages.at(-1)!;
+  const expected = new EngineSession().run(task.settings, task.exportSettings);
+  assert.deepEqual(view.app.testRead().result!.generation, expected.generation);
+  assert.deepEqual(view.app.testRead().exportResult!.exported.bytes, expected.exported.bytes);
+});
+
+test('obsolete slider failures drain the queue but cannot overwrite feedback', async context => {
+  const view = mount(context);
+  await completeInitial(view);
+  const worker = view.workers[0]!;
+  view.app.testInput('range');
+  for (const phaseShift of ['5', '15', '25']) {
+    view.editPattern(0, { phaseShift });
+    view.tick(30);
+  }
+  const id = worker.messages.at(-1)!.id;
+  worker.onmessage?.({ data: { id, ok: false, error: 'obsolete' } } as MessageEvent<EngineResponse>);
+  await view.settle();
+  assert.equal(view.app.testRead().errorMessage, '');
+  assert.equal(worker.messages.at(-1)!.settings.pattern1.phaseShift, 25);
+  worker.respond();
+  await view.settle();
+  assert.equal(view.app.testRead().canExport, true);
+});
+
+for (const action of ['invalid', 'unmount', 'typing'] as const) {
+  test(action + ' discards a queued slider preview', async context => {
+    const view = mount(context);
+    await completeInitial(view);
+    const worker = view.workers[0]!;
+    view.app.testInput('range');
+    for (const phaseShift of ['15', '20']) {
+      view.editPattern(0, { phaseShift });
+      view.tick(30);
+    }
+    assert.equal(worker.messages.length, 2);
+    if (action === 'unmount') view.unmount();
+    else {
+      view.app.testInput('text');
+      view.editForm({ pointCount: action === 'invalid' ? '' : '4' });
+    }
+    assert.equal(worker.terminated, true);
+    worker.respond();
+    await view.settle();
+    view.tick(150);
+    assert.equal(worker.messages.length, 2);
+    assert.equal(view.workers.length, action === 'typing' ? 2 : 1);
+    if (action === 'typing') assert.equal(view.workers[1]!.messages[0]!.settings.pointCount, 4);
+  });
+}
+
 test('switching off at either crossfade stop frees the mixer without recalculating the selected output', async context => {
   const view = mount(context);
   await completeInitial(view);
