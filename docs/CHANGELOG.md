@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.69 — December 23, 2026
+
+- Minimum and Maximum now combine the two channel previews directly at 100% gain. Switching between them skips repeated scaling and rounding.
+- Fractional gains retain the full precision mixer. Delta output still uses the first absolute sample as its anchor.
+
 ## 2.0.68 — December 23, 2026
 
 - Check both crossfade endpoints, a complete delta round trip and oversized file reuse in Chromium for every release.

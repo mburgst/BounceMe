@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.69 · December 23, 2026
+
+Compare both extrema against independently generated channel previews across all 45 patterns, with signed bounds, noise, inversion and changing amplitudes. Check absolute and delta samples, independent public buffers and transitions to fractional levels and back, including identical channels.
+
 ## Version 2.0.68 · December 23, 2026
 
 Measure backing storage after garbage collection separately from timed trials. Require at least 15 MiB released at each mixer stop and at most 2 MiB growth over the idle baseline. Allow one active C file plus 4 MiB overhead and require its release after an audible edit. Check the four maximum-size plot indexes before drawing and compare complete binary outputs across both delta switches.

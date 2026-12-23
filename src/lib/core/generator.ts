@@ -1,5 +1,5 @@
 import { validateSettings } from './settings';
-import { isZeroMix, mixerSettings, selectedInput } from './mixer';
+import { isZeroMix, mixerSettings, selectedInput, type MixerSettings } from './mixer';
 import type { GenerationResult, GeneratorSettings } from './types';
 import { roundToEven } from './quantization';
 import { samplePattern } from './pattern-sampler';
@@ -22,7 +22,7 @@ function availablePreviews(share: boolean, inputs?: MixerInputs, previews?: Avai
   return { same, pattern1Values: a ?? (same ? b : undefined), pattern2Values: b };
 }
 
-/** Selected or silent output only needs the rounded previews. */
+/** Resolve the two rounded previews without allocating raw mixer sources. */
 export function channels(settings: GeneratorSettings, available: Available): Previews {
   const pattern1Values =
     available.pattern1Values ??
@@ -54,6 +54,22 @@ function constantTable(settings: GeneratorSettings, share: boolean): GenerationR
   return assemble(previews, absolute, settings.delta, share, true);
 }
 
+// Rounding is monotone. At unity gain both independently rounded levels
+// already equal the previews, including ties and asymmetric waveforms.
+function previewExtremum({ gainA, gainB, mixMode }: MixerSettings) {
+  return gainA === 100 && gainB === 100 && (mixMode === 'minimum' || mixMode === 'maximum');
+}
+
+function combinePreviews({ pattern1Values: a, pattern2Values: b }: Previews, lower: boolean) {
+  const result = new Int32Array(a.length);
+  if (lower) {
+    for (let i = 0; i < a.length; i++) result[i] = Math.min(a[i]!, b[i]!);
+  } else {
+    for (let i = 0; i < a.length; i++) result[i] = Math.max(a[i]!, b[i]!);
+  }
+  return result;
+}
+
 export function generateTable(
   settings: GeneratorSettings,
   share: boolean,
@@ -73,6 +89,10 @@ export function generateTable(
   if (isZeroMix(mixer)) {
     const absolute = new Int32Array(pointCount).fill(roundToEven((minimum + maximum) / 2));
     return assemble(channels(settings, available), absolute, delta, share, true);
+  }
+  if (previewExtremum(mixer)) {
+    const pair = channels(settings, available);
+    return assemble(pair, combinePreviews(pair, mixer.mixMode === 'minimum'), delta, share);
   }
   const pattern1Values = available.pattern1Values ?? new Int32Array(pointCount);
   const pattern2Values = available.same
