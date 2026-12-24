@@ -9,6 +9,37 @@ import { createRequest } from '../src/components/result-state';
 
 const settings = { ...defaultSettings(), pointCount: TEXT_PREVIEW_LIMIT + 1 };
 
+test('invalid preview limits never truncate values or silently select a full export', () => {
+  const encoder = new TableEncoder();
+  const input = Int32Array.of(10, 20, 30, 40);
+  for (const format of ['csv', 'binary'] as const) {
+    const options = { ...defaultExportSettings(), format };
+    for (const limit of [-1, 0, 1.5, NaN, Infinity, -Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+      assert.throws(() => encoder.encode(input, options, limit), {
+        name: 'RangeError',
+        message: /preview limit/,
+      });
+    }
+  }
+});
+
+test('custom preview counts agree with the text and binary previews retain their byte budget', () => {
+  const encoder = new TableEncoder();
+  const input = Int32Array.of(10, 20, 30, 40);
+  const options = { ...defaultExportSettings(), format: 'csv' as const };
+  for (const limit of [1, 3, 4, 5, Number.MAX_SAFE_INTEGER, undefined]) {
+    const result = encoder.encode(input, options, limit);
+    const shown = Math.min(input.length, limit ?? input.length);
+    assert.equal(result.plan.shown, shown);
+    assert.equal(result.deferred, shown < input.length);
+    assert.equal(result.exported.text, input.subarray(0, shown).join(',') + '\n');
+    assert.equal(result.exported.bytes.length === 0, result.deferred);
+  }
+  const binary = encoder.encode(new Int32Array(65), { ...options, format: 'binary', elementType: 'int32' }, 1);
+  assert.equal(binary.plan.shown, 64);
+  assert.ok(binary.deferred);
+});
+
 test('a muted edit retains the active oversized file with fresh previews but never expands history', () => {
   const history = new ExportHistory();
   const session = new EngineSession();

@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.114 · December 25, 2026
+
+Exercise invalid limits in both text and binary mode. Check one value, partial and exact counts, oversized safe limits, omitted limits and 32-bit binary previews across the byte boundary.
+
 ## Version 2.0.113 · December 25, 2026
 
 Run npm run benchmark:browsers and then node verification/check-consistency.mjs. Use three completed reports for this version and the same pinned v2.0.108 archive. Reject missing engines, incomplete reports, mixed versions, changed fixtures and mismatched hashes or file sizes, including differences hidden by a matching engine-specific baseline. Compare performance within each runner. Check that the hexadecimal loop preserves C suffixes, assembler padding and byte-exact results for all three widths. Check that the tag reuses the successful main archive.

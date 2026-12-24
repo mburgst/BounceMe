@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.114 — December 25, 2026
+
+- Reject zero, negative, fractional, non-finite and unsafe preview limits instead of returning inconsistent counts or a full file.
+- Keep valid custom text limits, full exports and the 256-byte binary preview unchanged.
+
 ## 2.0.113 — December 25, 2026
 
 - Require matching SHA-256 digests across Chromium, Firefox and WebKit for all 51 exports and seven mixer outputs before deployment or a new release build.
