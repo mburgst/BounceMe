@@ -20,6 +20,7 @@ import {
   type TextSource,
 } from './text-encoding';
 import { encodeBinary, binaryPreview } from './binary';
+import { encodeHex, matchesHex } from './hex-encoding';
 import { languageRows } from './languages';
 import { assemblyRows, kickList } from './assembly';
 import { previewPlan } from './preview';
@@ -75,6 +76,14 @@ export function* matchesSource(
   type: ActualElementType,
   source: string | Uint8Array,
 ) {
+  if (
+    typeof source !== 'string' &&
+    settings.numberBase === 'hex' &&
+    settings.format !== 'binary' &&
+    values.length > TEXT_PREVIEW_LIMIT
+  ) {
+    return yield* matchesHex(values, settings.format, typeInfo[type], source);
+  }
   if (
     typeof source !== 'string' &&
     settings.numberBase === 'decimal' &&
@@ -154,6 +163,15 @@ export class TableEncoder {
   }
 }
 
+function workerSource(values: Int32Array, settings: ExportSettings, info: TypeInfo) {
+  if (settings.numberBase === 'hex' && settings.format !== 'binary')
+    return encodeHex(values, settings.format, info);
+  if (settings.format === 'csv' || settings.format === 'kick')
+    return decimalList(values, settings.format === 'kick', VALUES_PER_LINE);
+  const { parts, separator } = formattedRows(values, settings, info);
+  return encodeWorkerRows(parts, separator, values.length);
+}
+
 function encodeExport(
   values: ArrayLike<number>,
   settings: ExportSettings,
@@ -171,18 +189,8 @@ function encodeExport(
       ...metadata,
     };
   }
-  if (workerOwned && !previewOnly && values.length > TEXT_PREVIEW_LIMIT) {
-    if (
-      values instanceof Int32Array &&
-      settings.numberBase === 'decimal' &&
-      (settings.format === 'csv' || settings.format === 'kick')
-    ) {
-      const bytes = decimalList(values, settings.format === 'kick', VALUES_PER_LINE);
-      return textResult(bytes, undefined, undefined, metadata);
-    }
-    const { parts, separator } = formattedRows(values, settings, info);
-    const bytes = encodeWorkerRows(parts, separator, values.length);
-    return textResult(bytes, undefined, undefined, metadata);
+  if (workerOwned && !previewOnly && values.length > TEXT_PREVIEW_LIMIT && values instanceof Int32Array) {
+    return textResult(workerSource(values, settings, info), undefined, undefined, metadata);
   }
   const source = textSource(values, settings, info);
   if (previewOnly)

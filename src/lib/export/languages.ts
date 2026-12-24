@@ -1,7 +1,11 @@
 import { INT32_MIN, type Width, type TypeInfo } from './settings';
 import { chunk, signedLiteral, VALUES_PER_LINE, type LiteralFormatter } from './literals';
 const JAVA_LITERAL_LIMIT = 4096;
-const JAVA_VALUES_PER_CHUNK = 512;
+export const JAVA_VALUES_PER_CHUNK = 512;
+
+export function cHeader(info: TypeInfo) {
+  return `#include <stdint.h>\n\nstatic const ${info.cName} sineTable[] = {`;
+}
 function cLiteral(value: number, hexadecimal: boolean, width: Width): string {
   if (value === INT32_MIN) return 'INT32_MIN';
   if (!hexadecimal) return String(value);
@@ -35,12 +39,7 @@ function* javaArray(values: ArrayLike<number>, hexadecimal: boolean, width: Widt
     );
     return;
   }
-  yield* [
-    `int[] sineTable = new int[${values.length}];`,
-    '{',
-    '    // Chunked text keeps large tables within Java method and string limits.',
-    '    String[] sineTableChunks = {',
-  ];
+  yield* javaHead(values.length);
   for (let start = 0; start < values.length; start += JAVA_VALUES_PER_CHUNK) {
     const tokens: string[] = [];
     for (let index = start; index < Math.min(start + JAVA_VALUES_PER_CHUNK, values.length); index++) {
@@ -49,7 +48,20 @@ function* javaArray(values: ArrayLike<number>, hexadecimal: boolean, width: Widt
     }
     yield `        "${tokens.join(',')}"${start + JAVA_VALUES_PER_CHUNK < values.length ? ',' : ''}`;
   }
-  yield* [
+  yield* javaTail(hexadecimal);
+}
+
+export function javaHead(count: number) {
+  return [
+    `int[] sineTable = new int[${count}];`,
+    '{',
+    '    // Chunked text keeps large tables within Java method and string limits.',
+    '    String[] sineTableChunks = {',
+  ];
+}
+
+export function javaTail(hexadecimal: boolean) {
+  return [
     '    };',
     '    int sineTableIndex = 0;',
     '    for (String sineTableChunk : sineTableChunks) {',
@@ -70,12 +82,7 @@ export function languageRows(
   const { width } = info;
   if (language === 'java') return javaArray(values, hexadecimal, width);
   if (language === 'c')
-    return languageArray(
-      values,
-      `#include <stdint.h>\n\nstatic const ${info.cName} sineTable[] = {`,
-      '};',
-      value => cLiteral(value, hexadecimal, width),
-    );
+    return languageArray(values, cHeader(info), '};', value => cLiteral(value, hexadecimal, width));
   return languageArray(values, 'const sineTable = [', '];', value =>
     signedLiteral(value, hexadecimal, '0x', width),
   );

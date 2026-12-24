@@ -134,7 +134,21 @@ test('preparing a reply never reads the full source string', () => {
   assert.equal(reply.snapshot.previewText, snapshot.previewText);
 });
 
-test('a maximum-size export uses bounded encoding and omits its 12,750,012-character string from transport', context => {
+test('decimal C output still encodes bounded groups covering every byte', context => {
+  const encodeInto = context.mock.method(TextEncoder.prototype, 'encodeInto');
+  const snapshot = new EngineSession().run(
+    { ...defaultSettings(), pointCount: 65536 },
+    { format: 'c', numberBase: 'decimal', elementType: 'auto' },
+  );
+  assert.ok(encodeInto.mock.callCount() > 1);
+  assert.ok(encodeInto.mock.calls.every(call => call.arguments[0]!.length <= 65536));
+  assert.equal(
+    encodeInto.mock.calls.reduce((sum, call) => sum + call.result!.written, 0),
+    snapshot.fileBytes,
+  );
+});
+
+test('a maximum-size hex export writes bytes directly and omits its 12,750,012-character string from transport', context => {
   const settings = {
     ...defaultSettings(),
     pointCount: 999999,
@@ -151,15 +165,8 @@ test('a maximum-size export uses bounded encoding and omits its 12,750,012-chara
     0,
     'Neither a full source string nor a discarded preview buffer is encoded.',
   );
-  assert.ok(encodeInto.mock.callCount() > 1);
-  assert.ok(
-    encodeInto.mock.calls.every(call => call.arguments[0]!.length <= 65536),
-    'Every encoding group is bounded.',
-  );
-  assert.equal(
-    encodeInto.mock.calls.reduce((sum, call) => sum + call.result!.written, 0),
-    12_750_012,
-  );
+  assert.equal(encodeInto.mock.callCount(), 0, 'Hex output does not create intermediate text blocks.');
+  assert.equal(snapshot.exported.bytes.buffer.byteLength, snapshot.fileBytes);
   assert.equal(typeof Object.getOwnPropertyDescriptor(snapshot.exported, 'text')?.get, 'function');
   assert.equal(
     createHash('sha256').update(snapshot.exported.bytes).digest('hex'),

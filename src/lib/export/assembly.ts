@@ -38,17 +38,21 @@ function* assemblyLines(
   }
 }
 
+export function assemblyDirective(format: 'turbo' | 'acme' | 'dasm' | 'masm', width: Width) {
+  return {
+    turbo: '.byte',
+    acme: width === 1 ? '!byte' : width === 2 ? '!word' : '!32',
+    dasm: width === 1 ? 'dc.b' : width === 2 ? 'dc.w' : 'dc.l',
+    masm: width === 1 ? 'db' : width === 2 ? 'dw' : 'dd',
+  }[format];
+}
+
 export function assemblyRows(
   values: ArrayLike<number>,
   format: 'turbo' | 'acme' | 'dasm' | 'masm',
   hexadecimal: boolean,
   width: Width,
 ) {
-  const directive = {
-    turbo: '.byte',
-    acme: width === 1 ? '!byte' : width === 2 ? '!word' : '!32',
-    dasm: width === 1 ? 'dc.b' : width === 2 ? 'dc.w' : 'dc.l',
-    masm: width === 1 ? 'db' : width === 2 ? 'dw' : 'dd',
-  }[format];
+  const directive = assemblyDirective(format, width);
   return assemblyLines(values, directive, hexadecimal, width, format === 'masm');
 }

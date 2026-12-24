@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.97 — December 24, 2026
+
+- Large hexadecimal downloads now write directly into an exact-size UTF-8 buffer using a shared table of byte pairs. The browser verifies the result in bounded blocks.
+- Preserve signed literals, two’s-complement assembler values, MASM prefixes, C integer limits and Java chunks across all nine text formats.
+
 ## 2.0.96 — December 24, 2026
 
 - Validate large decimal CSV and Kick Assembler files directly from their ASCII bytes, without building a second set of formatted rows.

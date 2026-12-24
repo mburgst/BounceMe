@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { encodeSource, joinSource, textResult } from '../src/lib/export/text-encoding';
 import {
   exportData,
   exportFormats,
@@ -129,20 +130,18 @@ test('lazy direct export text remains independent of sample changes and mutated 
   assert.equal(joins, beforeReplacement, 'The setter does not join the unused original rows.');
 });
 
-test('bounded source encoding preserves UTF-8 sizes and malformed-surrogate replacement', context => {
-  const original = Number.prototype.toString;
-  // Synthetic formatter tokens exercise the encoding layer beyond the ASCII
-  // emitted by normal numeric exports, including two/four-byte characters and
-  // isolated UTF-16 surrogates. This is not a target-language syntax fixture.
-  context.mock.method(Number.prototype, 'toString', function (this: number, radix?: number): string {
-    return radix === 16 && this.valueOf() === 42 ? 'π·Δ·🎵\ud800!\udc00' : original.call(this, radix);
-  });
-  const values = new Int32Array(8193).fill(42);
-  // Use 16-bit literals so the formatter mock bypasses the shared byte lookup.
-  const settings = { format: 'csv', numberBase: 'hex', elementType: 'uint16' } as const;
-  const expected = exportText(values, settings);
+test('bounded source encoding preserves UTF-8 sizes and malformed-surrogate replacement', () => {
+  // Exercise the UTF-8 layer independently of numeric literal formatting.
+  const source = { parts: Array<string>(8193).fill('π·Δ·🎵\ud800!\udc00'), separator: ',' };
+  const expected = joinSource(source);
   assert.ok(expected.length > 65536);
-  const result = exportData(values, settings);
+  const { bytes, text } = encodeSource(source);
+  const result = textResult(bytes, text, source, {
+    fileExtension: '.csv',
+    mimeType: 'text/csv;charset=utf-8',
+    actualElementType: 'uint16',
+    isBinary: false,
+  });
   assert.deepEqual(result.bytes, new TextEncoder().encode(expected));
   assert.equal(
     result.bytes.buffer.byteLength,

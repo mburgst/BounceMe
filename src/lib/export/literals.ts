@@ -3,11 +3,13 @@ import type { Width } from './settings';
 export const VALUES_PER_LINE = 16;
 
 // Shared by preview, streaming output and validation. Never retain arbitrary table values.
-const bytes: string[] = [];
+export const HEX_PAIRS = Array.from({ length: 256 }, (_, i) => i.toString(16).toUpperCase().padStart(2, '0'));
 export function hex(value: number, digits: number): string {
-  if (digits === 2 && value >= 0 && value < 256)
-    return (bytes[value] ??= value.toString(16).toUpperCase().padStart(2, '0'));
-  return value.toString(16).toUpperCase().padStart(digits, '0');
+  const low = HEX_PAIRS[value & 255]!;
+  if (digits === 2) return low;
+  const word = HEX_PAIRS[(value >>> 8) & 255]! + low;
+  if (digits === 4) return word;
+  return HEX_PAIRS[value >>> 24]! + HEX_PAIRS[(value >>> 16) & 255]! + word;
 }
 
 export function signedLiteral(value: number, hexadecimal: boolean, prefix: string, width: Width): string {

@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.97 · December 24, 2026
+
+Compare raw worker downloads with the text API across all supported element widths, including 8,703, 8,704 and 8,705 entries. Test all 65,536 hex words and high unsigned bits. Check truncation, appended bytes and changed data across multiple validation steps. Re-run the signed benchmarks and compare all 16 digests with 2.0.95.
+
 ## Version 2.0.96 · December 24, 2026
 
 Check every single-byte mutation and truncation of signed boundary fixtures and late corruption of a 16,387-value download. Compare SHA-256 digests with 2.0.95 across signed Int16 and Int32 benchmarks. Keep text previews on the existing formatter.
