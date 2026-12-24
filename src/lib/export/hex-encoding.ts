@@ -16,11 +16,7 @@ import {
 
 // The text preview and the byte writer share the same uppercase alphabet.
 // Pack the pairs once in display order, independent of host byte order.
-const hexBytes = new Uint8Array(2 * HEX_PAIRS.length);
-for (let i = 0; i < HEX_PAIRS.length; i++) {
-  hexBytes[2 * i] = HEX_PAIRS[i]!.charCodeAt(0);
-  hexBytes[2 * i + 1] = HEX_PAIRS[i]!.charCodeAt(1);
-}
+const hexPairs = Uint16Array.from(HEX_PAIRS, pair => (pair.charCodeAt(0) << 8) | pair.charCodeAt(1));
 
 function extraBytes(values: Int32Array, format: TextFormat, width: Width, signed: boolean) {
   let extra = 0;
@@ -54,13 +50,20 @@ export function encodeHex(values: Int32Array, format: TextFormat, info: TypeInfo
     punctuationSize(layout, values.length) + values.length * token + extraBytes(values, format, width, signed);
   const bytes = new Uint8Array(size);
 
+  // DataView writes both characters in display order even at odd offsets.
+  const view = new DataView(bytes.buffer);
   function writeDigits(offset: number, magnitude: number) {
-    for (let bit = (width - 1) * 8; bit >= 0; bit -= 8) {
-      const index = ((magnitude >>> bit) & 255) * 2;
-      bytes[offset++] = hexBytes[index]!;
-      bytes[offset++] = hexBytes[index + 1]!;
+    if (width === 4) {
+      view.setUint16(offset, hexPairs[magnitude >>> 24]!);
+      view.setUint16(offset + 2, hexPairs[(magnitude >>> 16) & 255]!);
+      offset += 4;
     }
-    return offset;
+    if (width !== 1) {
+      view.setUint16(offset, hexPairs[(magnitude >>> 8) & 255]!);
+      offset += 2;
+    }
+    view.setUint16(offset, hexPairs[magnitude & 255]!);
+    return offset + 2;
   }
 
   function rowStart(offset: number, index: number) {
@@ -71,9 +74,12 @@ export function encodeHex(values: Int32Array, format: TextFormat, info: TypeInfo
   // a browser does not inline a second helper for each numeric literal.
   function writeRows() {
     let offset = 0;
+    let nextRow = 0;
     for (let i = 0; i < values.length; i++) {
-      if (i % columns === 0) offset = rowStart(offset, i);
-      else {
+      if (i === nextRow) {
+        offset = rowStart(offset, i);
+        nextRow += columns;
+      } else {
         bytes[offset++] = comma;
         if (space) bytes[offset++] = space;
       }

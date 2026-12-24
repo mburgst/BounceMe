@@ -1,6 +1,6 @@
 {
   "name": "bounceme-web",
-  "version": "2.0.117",
+  "version": "2.0.118",
   "private": true,
   "type": "module",
   "description": "BounceMe — Sine and pattern tables, entirely in your browser.",
@@ -23,6 +23,7 @@
     "test:exports": "node --import tsx verification/native-export-audit.mjs && node --import tsx verification/java-export-audit.mjs && node --import tsx verification/benchmark-exports.mjs --check",
     "test:reference": "node --import tsx verification/mixer-reference.mjs",
     "benchmark:browsers": "node verification/compare-browsers.mjs",
+    "profile:worker": "node --import tsx verification/profile-worker.mjs",
     "benchmark:exports": "node --import tsx verification/benchmark-exports.mjs",
     "verify": "npm run lint && npm run format:check && npm run check && npm test && npm run test:reference && node --import tsx verification/core-boundary-audit.mjs && npm run build && node scripts/check-build.mjs",
     "lint": "eslint . --max-warnings 0 && knip",

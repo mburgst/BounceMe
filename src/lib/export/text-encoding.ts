@@ -86,32 +86,34 @@ function decimalSize(n: number) {
 }
 
 // Store 00..99 once, so each division can emit two digits, including interior zeroes.
-const decimalPairs = new Uint8Array(200);
-for (let i = 0; i < 100; i++) {
-  decimalPairs[2 * i] = 48 + Math.floor(i / 10);
-  decimalPairs[2 * i + 1] = 48 + (i % 10);
-}
+const decimalPairs = Uint16Array.from(
+  { length: 100 },
+  (_, i) => ((48 + Math.floor(i / 10)) << 8) | (48 + (i % 10)),
+);
 
-function writeDecimal(bytes: Uint8Array, offset: number, magnitude: number) {
-  if (magnitude < 0) {
-    bytes[offset++] = 45;
-    magnitude = -magnitude;
-  }
-  const end = offset + digitCount(magnitude);
-  let cursor = end;
+// Write toward the head of the exact-size file. Each pair uses big-endian
+// character order, independent of byte alignment and host endianness.
+function prependDecimal(view: DataView, cursor: number, value: number) {
+  let magnitude = Math.abs(value);
   while (magnitude >= 100) {
     const hundreds = (magnitude / 100) >>> 0;
-    const index = 2 * (magnitude - hundreds * 100);
-    bytes[--cursor] = decimalPairs[index + 1]!;
-    bytes[--cursor] = decimalPairs[index]!;
+    cursor -= 2;
+    view.setUint16(cursor, decimalPairs[magnitude - hundreds * 100]!);
     magnitude = hundreds;
   }
-  if (magnitude < 10) bytes[offset] = 48 + magnitude;
+  if (magnitude < 10) view.setUint8(--cursor, 48 + magnitude);
   else {
-    bytes[offset] = decimalPairs[2 * magnitude]!;
-    bytes[offset + 1] = decimalPairs[2 * magnitude + 1]!;
+    cursor -= 2;
+    view.setUint16(cursor, decimalPairs[magnitude]!);
   }
-  return end;
+  if (value < 0) view.setUint8(--cursor, 45);
+  return cursor;
+}
+
+function prependText(bytes: Uint8Array, end: number, text: string) {
+  const offset = end - text.length;
+  ascii(bytes, offset, text);
+  return offset;
 }
 
 // A nonzero leading digit makes the accumulator strictly increasing. Once
@@ -179,12 +181,13 @@ function decimalCsv(values: Int32Array, comma: number) {
   let size = values.length;
   for (let i = 0; i < values.length; i++) size += decimalSize(values[i]!);
   const bytes = new Uint8Array(size);
-  let offset = 0;
-  for (let i = 0; i < values.length; i++) {
-    offset = writeDecimal(bytes, offset, values[i]!);
-    bytes[offset++] = comma;
+  const view = new DataView(bytes.buffer);
+  let offset = size;
+  for (let i = values.length - 1; i >= 0; i--) {
+    bytes[--offset] = comma;
+    offset = prependDecimal(view, offset, values[i]!);
   }
-  return finishCsv(bytes, offset);
+  return finishCsv(bytes, size - offset);
 }
 
 /** Fill a single exact-size UTF-8 buffer with ASCII punctuation and digits. */
@@ -198,19 +201,22 @@ export function decimalList(values: Int32Array, layout: ByteLayout) {
     else length += decimalSize(n);
   }
   const bytes = new Uint8Array(length);
-  let offset = 0;
-  for (let i = 0; i < values.length; i++) {
-    if (i % columns === 0) offset = ascii(bytes, offset, i === 0 ? head : row);
-    else {
-      bytes[offset++] = comma;
-      if (space) bytes[offset++] = space;
-    }
+  const view = new DataView(bytes.buffer);
+  bytes[length - 1] = 10;
+  let offset = prependText(bytes, length - 1, tail);
+  let rowStart = Math.floor((values.length - 1) / columns) * columns;
+  for (let i = values.length - 1; i >= 0; i--) {
     const n = memoryWidth ? unsigned(values[i]!, memoryWidth) : values[i]!;
-    offset = c && n === INT32_MIN ? ascii(bytes, offset, C_INT32_MIN) : writeDecimal(bytes, offset, n);
+    offset = c && n === INT32_MIN ? prependText(bytes, offset, C_INT32_MIN) : prependDecimal(view, offset, n);
+    if (i === rowStart) {
+      offset = prependText(bytes, offset, i === 0 ? head : row);
+      rowStart -= columns;
+    } else {
+      if (space) bytes[--offset] = space;
+      bytes[--offset] = comma;
+    }
   }
-  offset = ascii(bytes, offset, tail);
-  if (offset !== length - 1) throw new Error('Incorrect decimal export size.');
-  bytes[offset] = 10;
+  if (offset !== 0) throw new Error('Incorrect decimal export size.');
   return bytes;
 }
 

@@ -80,6 +80,9 @@ jobs:
       - name: Compile and run generated C, C++, JavaScript and Java
         if: matrix.node == 24
         run: npm run test:exports
+      - name: Profile worker export loops with verified signed fixtures
+        if: matrix.node == 24
+        run: npm run profile:worker
       - name: Install browser engines
         run: bash .github/scripts/install-browsers.sh
       - name: Check the build in Chromium, Firefox and WebKit

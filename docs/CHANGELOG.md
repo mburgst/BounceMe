@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.118 — December 25, 2026
+
+- Write decimal pairs backwards into the exact-size output buffer to avoid a second digit count. Store hexadecimal pairs in display order at any byte alignment and track row boundaries without per-value division.
+- Profile the worker with all 50 signed export fixtures and save the CPU sample breakdown and per-file timings in the quality artifact. Renew the preview before each timed download.
+
 ## 2.0.117 — December 25, 2026
 
 - Benchmark 22 signed downloads around Java and preview limits and at 32,768 and 65,536 values in Chromium, Firefox and WebKit.

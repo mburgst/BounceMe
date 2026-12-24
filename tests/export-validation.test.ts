@@ -181,3 +181,22 @@ for (const numberBase of ['decimal', 'hex'] as const) {
     }
   });
 }
+
+test('digit pairs retain byte order at odd offsets and partial final rows in both bases', () => {
+  const edges = [0, 1, -1, 9, -10, 99, -100, 101, 999, 1000, 10001, 65535, -32768, -2147483648, 2147483647];
+  const encoder = new TableEncoder();
+  for (const count of [8193, 8207, 8208, 8209, 8703, 8704, 8705]) {
+    const input = Int32Array.from({ length: count }, (_, i) => edges[i % edges.length]!);
+    input[0] = -2147483648;
+    input[count - 1] = -2147483648;
+    for (const format of ['csv', 'c', 'java', 'masm'] as const) {
+      for (const numberBase of ['decimal', 'hex'] as const) {
+        const options = { format, numberBase, elementType: 'int32' } as const;
+        const { bytes } = encoder.encode(input, options).exported;
+        assert.equal(bytes.byteLength, bytes.buffer.byteLength);
+        assert.deepEqual(bytes, exportData(input, options).bytes);
+        assert.equal(scan(input, options, bytes).valid, true);
+      }
+    }
+  }
+});

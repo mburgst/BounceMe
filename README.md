@@ -53,6 +53,7 @@ Open the local address printed by Vite. Add `-- --host 0.0.0.0` to the developme
 | `node verification/check-consistency.mjs` | After measuring all three browsers, compare SHA-256 digests for every export and mixer output. See `coverage/consistency.json` for the matching digests and per-browser performance comparison. |
 | `node verification/record-trends.mjs` | Analyze three alternating export rounds per build after the browser quality run. Both browser reports record the order in `exportOrder`. Warnings cover individual files and repeated changes across a format group. GitHub Actions also lists medians for identical exports from up to three prior successful main builds in `coverage/export-trends.json`. |
 | `node verification/benchmark-browser.mjs` | Measure time to Ready and worker payload sizes in Chromium |
+| `npm run profile:worker` | Sample Node CPU time for preview and export work on 50 verified signed fixtures. The per-file medians cover full generation reuse, encoding and reply preparation. Inspect `coverage/worker-profile.json` in the quality artifact. |
 | `npm run benchmark:exports` | Compare worker and validation time for 50 signed Int8, Int16 and Int32 text exports of 999,999 values. Each row includes the exact byte count and SHA-256 digest. |
 | `npm run test:exports` | Run C, C++, JavaScript and Java worker downloads through GCC, G++, Node and a JDK. Check 50 large text files against the hashes from v2.0.98 |
 

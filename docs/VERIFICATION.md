@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.118 · December 25, 2026
+
+Use npm run profile:worker to sample the same worker functions used by the browser. Ensure all 50 signed file hashes match the archived reference. Exercise odd byte offsets, partial rows and Int32 extrema in both bases. Compare the production ZIP with v2.0.113 across three browsers, 51 large exports, 22 preview boundary downloads and seven mixer modes.
+
 ## Version 2.0.117 · December 25, 2026
 
 Measure C, CSV, Java and MASM at 8,191, 8,192, 8,193, 32,768 and 65,536 values, plus Java at 4,096 and 4,097. Require a complete file through 8,192 and one export-only response with no waveform transfer above the limit. Check file sizes, SHA-256, three timing samples and all engines. The Chromium quality run still measures the preceding release separately.
