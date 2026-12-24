@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.106 · December 24, 2026
+
+Compare every unsigned 16-bit word from the worker against independently formatted CSV and MASM files. Exercise all supported widths and formats at row boundaries, compiler fixtures, the 50 archived file hashes and the 51 browser comparisons.
+
 ## Version 2.0.105 · December 24, 2026
 
 Compare worker, active validation and end-to-end times separately for each of the 51 downloads. A warning requires both a median increase of at least 5% and 8 ms and a majority of paired rounds exceeding that threshold. Use file size and SHA-256 to filter history. Expired artifacts may reduce historical coverage. Test noisy samples, invalid data and damaged file references.

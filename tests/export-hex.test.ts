@@ -11,6 +11,22 @@ test('hex byte pairs preserve every word, leading zeros and high unsigned bits',
   }
 });
 
+test('the byte writer emits every unsigned word with canonical padding in CSV and MASM', () => {
+  const values = Int32Array.from({ length: 65536 }, (_, i) => i);
+  const words = Array.from(values, n => n.toString(16).toUpperCase().padStart(4, '0'));
+  const encoder = new TableEncoder();
+  const options = { numberBase: 'hex', elementType: 'uint16' } as const;
+  const csv = encoder.encode(values, { ...options, format: 'csv' }).exported;
+  assert.equal(new TextDecoder().decode(csv.bytes), words.map(w => '0x' + w).join(',') + '\n');
+  const masm = encoder.encode(values, { ...options, format: 'masm' }).exported;
+  const directives = [];
+  for (let i = 0; i < words.length; i += 16) {
+    const row = words.slice(i, i + 16).map(w => (/^[A-F]/.test(w) ? '0' : '') + w + 'h');
+    directives.push('    dw ' + row.join(', '));
+  }
+  assert.equal(new TextDecoder().decode(masm.bytes), directives.join('\n') + '\n');
+});
+
 for (const { id: format } of exportFormats) {
   if (format === 'binary') continue;
   test(format + ' hexadecimal worker bytes match the text API at complete and partial row boundaries', () => {

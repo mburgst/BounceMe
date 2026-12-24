@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.106 — December 24, 2026
+
+- Large hexadecimal exports now write precomputed numeric byte pairs directly into the download buffer. Prefix and separator bytes are prepared once per format.
+- Keep uppercase digits, signed literals and assembler padding byte-for-byte compatible.
+
 ## 2.0.105 — December 24, 2026
 
 - Record all three export timing rounds and flag repeated slowdowns in the GitHub Actions summary. Existing correctness and performance checks remain mandatory.

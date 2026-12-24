@@ -12,6 +12,14 @@ import {
   type TextFormat,
 } from './source-layout';
 
+// The text preview and the byte writer share the same uppercase alphabet.
+// Pack the pairs once in display order, independent of host byte order.
+const hexBytes = new Uint8Array(2 * HEX_PAIRS.length);
+for (let i = 0; i < HEX_PAIRS.length; i++) {
+  hexBytes[2 * i] = HEX_PAIRS[i]!.charCodeAt(0);
+  hexBytes[2 * i + 1] = HEX_PAIRS[i]!.charCodeAt(1);
+}
+
 function extraBytes(values: Int32Array, format: TextFormat, width: Width, signed: boolean) {
   let extra = 0;
   if (format === 'masm') {
@@ -38,6 +46,10 @@ function hexWriter(values: Int32Array, format: TextFormat, info: TypeInfo) {
   const signed = !isDirective(format);
   const prefix = hexPrefix(format, values.length);
   const { width } = info;
+  const comma = separator.charCodeAt(0);
+  const space = separator.length === 2 ? separator.charCodeAt(1) : 0;
+  const first = prefix.length ? prefix.charCodeAt(0) : 0;
+  const second = prefix.length === 2 ? prefix.charCodeAt(1) : 0;
 
   function size() {
     const token = 2 * width + prefix.length + Number(masm);
@@ -50,12 +62,13 @@ function hexWriter(values: Int32Array, format: TextFormat, info: TypeInfo) {
     if (c && value === INT32_MIN) return ascii(bytes, offset, C_INT32_MIN);
     if (signed && value < 0) bytes[offset++] = 45;
     if (masm && masmDigit(value, width)) bytes[offset++] = 48;
-    offset = ascii(bytes, offset, prefix);
+    if (first) bytes[offset++] = first;
+    if (second) bytes[offset++] = second;
     const magnitude = signed ? Math.abs(value) : value;
     for (let bit = (width - 1) * 8; bit >= 0; bit -= 8) {
-      const pair = HEX_PAIRS[(magnitude >>> bit) & 255]!;
-      bytes[offset++] = pair.charCodeAt(0);
-      bytes[offset++] = pair.charCodeAt(1);
+      const index = ((magnitude >>> bit) & 255) * 2;
+      bytes[offset++] = hexBytes[index]!;
+      bytes[offset++] = hexBytes[index + 1]!;
     }
     if (masm) bytes[offset++] = 104;
     if (c && needsLong(value)) bytes[offset++] = 76;
@@ -65,7 +78,11 @@ function hexWriter(values: Int32Array, format: TextFormat, info: TypeInfo) {
   function write(bytes: Uint8Array, start: number, end: number) {
     let offset = 0;
     for (let i = start; i < end; i++) {
-      offset = ascii(bytes, offset, i === 0 ? head : i % columns === 0 ? row : separator);
+      if (i % columns === 0) offset = ascii(bytes, offset, i === 0 ? head : row);
+      else {
+        bytes[offset++] = comma;
+        if (space) bytes[offset++] = space;
+      }
       offset = literal(bytes, offset, values[i]!);
     }
     return end === values.length ? ascii(bytes, offset, tail) : offset;
