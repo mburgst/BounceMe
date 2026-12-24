@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.96 · December 24, 2026
+
+Check every single-byte mutation and truncation of signed boundary fixtures and late corruption of a 16,387-value download. Compare SHA-256 digests with 2.0.95 across signed Int16 and Int32 benchmarks. Keep text previews on the existing formatter.
+
 ## Version 2.0.95 · December 24, 2026
 
 Run npm run benchmark:exports with Node 24. Each of the 16 cases warms up twice and reports the median of five measurements over 999,999 mixed values. The test reuses a validated waveform and excludes hashing, browser scheduling and disk I/O. Compare byte counts and hashes before interpreting timings.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.96 — December 24, 2026
+
+- Validate large decimal CSV and Kick Assembler files directly from their ASCII bytes, without building a second set of formatted rows.
+- Check signs, digit counts, separators and line endings in bounded steps. Reject truncated or altered files before download.
+
 ## 2.0.95 — December 24, 2026
 
 - Add a repeatable benchmark for large signed Int16 and Int32 text downloads, covering decimal lists and hexadecimal source formats.

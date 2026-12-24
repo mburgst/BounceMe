@@ -16,6 +16,7 @@ import {
   textResult,
   encodeWorkerRows,
   decimalList,
+  matchesDecimalList,
   type TextSource,
 } from './text-encoding';
 import { encodeBinary, binaryPreview } from './binary';
@@ -74,6 +75,13 @@ export function* matchesSource(
   type: ActualElementType,
   source: string | Uint8Array,
 ) {
+  if (
+    typeof source !== 'string' &&
+    settings.numberBase === 'decimal' &&
+    (settings.format === 'csv' || settings.format === 'kick')
+  ) {
+    return yield* matchesDecimalList(values, source, settings.format === 'kick', VALUES_PER_LINE);
+  }
   const { parts, separator } = formattedRows(values, settings, typeInfo[type]);
   let offset = 0;
   let checkpoint = 8192;
