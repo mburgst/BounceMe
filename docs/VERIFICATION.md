@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.103 · December 24, 2026
+
+Compare every four-digit combination with native decimal formatting, including pairs with interior zeroes. Test signed extrema, corrupted headers, line breaks, incomplete rows, trailing bytes and the Java chunk boundary. Re-run the compiler audits and 50 complete file comparisons. Compare all 51 browser download cases with the preceding release and measure the signed exports against 2.0.98.
+
 ## Version 2.0.102 · December 24, 2026
 
 Compare full and partial rows for every supported assembler width using an independent unsigned conversion. Reject damaged headers, values and final line endings. Require exact buffer capacity and no intermediate TextEncoder calls for large decimal directives. Verify the 50 complete reference files and all 51 browser download cases.

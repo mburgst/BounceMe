@@ -134,18 +134,21 @@ test('preparing a reply never reads the full source string', () => {
   assert.equal(reply.snapshot.previewText, snapshot.previewText);
 });
 
-test('decimal C output still encodes bounded groups covering every byte', context => {
+test('large decimal language exports write only the final byte buffer', context => {
+  const encode = context.mock.method(TextEncoder.prototype, 'encode');
   const encodeInto = context.mock.method(TextEncoder.prototype, 'encodeInto');
-  const snapshot = new EngineSession().run(
-    { ...defaultSettings(), pointCount: 65536 },
-    { format: 'c', numberBase: 'decimal', elementType: 'auto' },
-  );
-  assert.ok(encodeInto.mock.callCount() > 1);
-  assert.ok(encodeInto.mock.calls.every(call => call.arguments[0]!.length <= 65536));
-  assert.equal(
-    encodeInto.mock.calls.reduce((sum, call) => sum + call.result!.written, 0),
-    snapshot.fileBytes,
-  );
+  const session = new EngineSession();
+  for (const format of ['c', 'javascript', 'java'] as const) {
+    const snapshot = session.run(
+      { ...defaultSettings(), pointCount: 65536 },
+      { format, numberBase: 'decimal', elementType: 'auto' },
+    );
+    assert.equal(snapshot.exported.bytes.buffer.byteLength, snapshot.fileBytes);
+    assert.ok(snapshot.fileBytes > 65536);
+    assert.equal(typeof Object.getOwnPropertyDescriptor(snapshot.exported, 'text')?.get, 'function');
+  }
+  assert.equal(encode.mock.callCount(), 0);
+  assert.equal(encodeInto.mock.callCount(), 0);
 });
 
 test('a maximum-size hex export writes bytes directly and omits its 12,750,012-character string from transport', context => {

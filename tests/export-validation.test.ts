@@ -62,3 +62,57 @@ for (const format of ['csv', 'kick'] as const) {
     assert.equal(scan(values, settings, bytes).valid, false);
   });
 }
+
+test('decimal pairs preserve every four-digit combination and interior zeroes', () => {
+  const values = Int32Array.from({ length: 20001 }, (_, i) => i - 10000);
+  const settings = { format: 'csv', elementType: 'int32', numberBase: 'decimal' } as const;
+  const encoder = new TableEncoder();
+  for (const factor of [1, 10001]) {
+    const input = values.map(value => value * factor);
+    const { bytes } = encoder.encode(input, settings).exported;
+    assert.equal(new TextDecoder().decode(bytes), input.join(',') + '\n');
+    assert.ok(scan(input, settings, bytes).valid);
+  }
+});
+
+test('decimal language bytes preserve signed extrema, Java chunk boundaries and C minimum macros', () => {
+  const edges = [-2147483648, 2147483647, -1000000000, 1000000000, 0, -1, 1, 100, 99999, -99999];
+  for (const format of ['c', 'java', 'javascript'] as const) {
+    const settings = { format, elementType: 'int32', numberBase: 'decimal' } as const;
+    for (const count of [8703, 8704, 8705]) {
+      const values = Int32Array.from({ length: count }, (_, i) => edges[i % edges.length]!);
+      values[count - 1] = -2147483648;
+      const { bytes } = new TableEncoder().encode(values, settings).exported;
+      assert.deepEqual(bytes, exportData(values, settings).bytes);
+      assert.equal(bytes.byteLength, bytes.buffer.byteLength);
+      const full = scan(values, settings, bytes);
+      assert.ok(full.valid && full.pauses > 1);
+      const text = new TextDecoder().decode(bytes);
+      const token = format === 'c' ? 'INT32_MIN' : '-2147483648';
+      const first = text.indexOf(token);
+      const last = text.lastIndexOf(token);
+      const lineBreak = text.lastIndexOf('\n', last);
+      assert.ok(first > 0 && lineBreak > first && last > lineBreak);
+      for (const index of [
+        0,
+        first,
+        first + token.length - 1,
+        first + token.length,
+        lineBreak - 1,
+        lineBreak,
+        lineBreak + 1,
+        last,
+        bytes.length - 2,
+        bytes.length - 1,
+      ]) {
+        const bad = bytes.slice();
+        bad[index] = bad[index]! ^ 1;
+        assert.equal(scan(values, settings, bad).valid, false, format + ' at ' + index);
+      }
+      assert.equal(scan(values, settings, bytes.subarray(0, bytes.length - 1)).valid, false);
+      const extra = new Uint8Array(bytes.length + 1);
+      extra.set(bytes);
+      assert.equal(scan(values, settings, extra).valid, false);
+    }
+  }
+});

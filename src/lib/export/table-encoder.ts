@@ -13,7 +13,6 @@ import {
   encodeSource,
   joinSource,
   textResult,
-  encodeWorkerRows,
   decimalList,
   matchesDecimalList,
   type TextSource,
@@ -22,16 +21,9 @@ import { encodeBinary, binaryPreview } from './binary';
 import { encodeHex, matchesHex } from './hex-encoding';
 import { previewPlan } from './preview';
 import { formattedRows } from './literals';
-import { decimalLayout, isDirective } from './source-layout';
+import { decimalLayout } from './source-layout';
 
-function isList(
-  format: ExportSettings['format'],
-): format is Exclude<ExportSettings['format'], 'binary' | 'java' | 'javascript' | 'c'> {
-  return format !== 'binary' && (format === 'csv' || format === 'kick' || isDirective(format));
-}
-
-/** Source formats use ASCII literals. Check one bounded row at a time, including
- * delimiters and the final newline, without decoding or copying the whole file. */
+/** Validate ASCII literals and delimiters in bounded steps, including the final newline. */
 export function* matchesSource(
   values: Int32Array,
   settings: ExportSettings,
@@ -46,7 +38,7 @@ export function* matchesSource(
   ) {
     return yield* matchesHex(values, settings.format, typeInfo[type], source);
   }
-  if (typeof source !== 'string' && settings.numberBase === 'decimal' && isList(settings.format)) {
+  if (typeof source !== 'string' && settings.numberBase === 'decimal' && settings.format !== 'binary') {
     return yield* matchesDecimalList(
       values,
       source,
@@ -153,11 +145,10 @@ export class TableEncoder {
 }
 
 function workerSource(values: Int32Array, settings: ExportSettings, info: TypeInfo) {
-  if (settings.numberBase === 'hex' && settings.format !== 'binary')
-    return encodeHex(values, settings.format, info);
-  if (isList(settings.format)) return decimalList(values, decimalLayout(settings.format, info, values.length));
-  const { parts, separator } = formattedRows(values, settings, info);
-  return encodeWorkerRows(parts, separator, values.length);
+  if (settings.format === 'binary') throw new TypeError('Expected source text.');
+  return settings.numberBase === 'hex'
+    ? encodeHex(values, settings.format, info)
+    : decimalList(values, decimalLayout(settings.format, info, values.length));
 }
 
 function workerText(

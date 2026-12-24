@@ -2,6 +2,7 @@ import { HEX_PAIRS } from './literals';
 import { INT32_MIN, type TypeInfo, type Width } from './settings';
 import {
   ascii,
+  C_INT32_MIN,
   hexPrefix,
   isDirective,
   masmDigit,
@@ -46,7 +47,7 @@ function hexWriter(values: Int32Array, format: TextFormat, info: TypeInfo) {
   }
 
   function literal(bytes: Uint8Array, offset: number, value: number) {
-    if (c && value === INT32_MIN) return ascii(bytes, offset, 'INT32_MIN');
+    if (c && value === INT32_MIN) return ascii(bytes, offset, C_INT32_MIN);
     if (signed && value < 0) bytes[offset++] = 45;
     if (masm && masmDigit(value, width)) bytes[offset++] = 48;
     offset = ascii(bytes, offset, prefix);

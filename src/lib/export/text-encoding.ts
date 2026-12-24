@@ -1,5 +1,5 @@
-import { ascii, punctuationSize, unsigned, type DecimalLayout } from './source-layout';
-import type { ExportResult } from './settings';
+import { ascii, C_INT32_MIN, punctuationSize, unsigned, type DecimalLayout } from './source-layout';
+import { INT32_MIN, type ExportResult } from './settings';
 
 const ENCODING_CHUNK_CHARACTERS = 64 * 1024;
 const NON_ASCII = /\P{ASCII}/u;
@@ -74,21 +74,17 @@ export function encodeSource(source: TextSource): { bytes: Uint8Array; text?: st
   return { bytes };
 }
 
-/** Move the worker-owned allocation when supported. Older browsers copy only on resize. */
-function resize(bytes: Uint8Array<ArrayBuffer>, size: number) {
-  if (bytes.length === size) return bytes;
-  const buffer = bytes.buffer as ArrayBuffer & { transferToFixedLength?(length: number): ArrayBuffer };
-  if (typeof buffer.transferToFixedLength === 'function')
-    return new Uint8Array(buffer.transferToFixedLength(size));
-  const replacement = new Uint8Array(size);
-  replacement.set(bytes.subarray(0, size));
-  return replacement;
-}
-
 function digitCount(n: number) {
   if (n < 1000) return n < 10 ? 1 : n < 100 ? 2 : 3;
   if (n < 1000000) return n < 10000 ? 4 : n < 100000 ? 5 : 6;
   return n < 10000000 ? 7 : n < 100000000 ? 8 : n < 1000000000 ? 9 : 10;
+}
+
+// Store 00..99 once, so each division can emit two digits, including interior zeroes.
+const decimalPairs = new Uint8Array(200);
+for (let i = 0; i < 100; i++) {
+  decimalPairs[2 * i] = 48 + Math.floor(i / 10);
+  decimalPairs[2 * i + 1] = 48 + (i % 10);
 }
 
 function writeDecimal(bytes: Uint8Array, offset: number, magnitude: number) {
@@ -96,19 +92,21 @@ function writeDecimal(bytes: Uint8Array, offset: number, magnitude: number) {
     bytes[offset++] = 45;
     magnitude = -magnitude;
   }
-  if (magnitude < 1000) {
-    if (magnitude >= 100) bytes[offset++] = 48 + Math.floor(magnitude / 100);
-    if (magnitude >= 10) bytes[offset++] = 48 + (Math.floor(magnitude / 10) % 10);
-    bytes[offset++] = 48 + (magnitude % 10);
-  } else {
-    offset += digitCount(magnitude);
-    let cursor = offset;
-    do {
-      bytes[--cursor] = 48 + (magnitude % 10);
-      magnitude = Math.trunc(magnitude / 10);
-    } while (magnitude);
+  const end = offset + digitCount(magnitude);
+  let cursor = end;
+  while (magnitude >= 100) {
+    const hundreds = (magnitude / 100) >>> 0;
+    const index = 2 * (magnitude - hundreds * 100);
+    bytes[--cursor] = decimalPairs[index + 1]!;
+    bytes[--cursor] = decimalPairs[index]!;
+    magnitude = hundreds;
   }
-  return offset;
+  if (magnitude < 10) bytes[offset] = 48 + magnitude;
+  else {
+    bytes[offset] = decimalPairs[2 * magnitude]!;
+    bytes[offset + 1] = decimalPairs[2 * magnitude + 1]!;
+  }
+  return end;
 }
 
 // Compare canonical ASCII without creating a row string. The known digit count
@@ -131,16 +129,44 @@ function matchesToken(bytes: Uint8Array, offset: number, token: string) {
   return true;
 }
 
+function decimalBlockEnd(
+  values: Int32Array,
+  bytes: Uint8Array,
+  layout: DecimalLayout,
+  offset: number,
+  start: number,
+  end: number,
+) {
+  const { head, comma, space, row, columns, memoryWidth, c } = layout;
+  for (let i = start; i < end; i++) {
+    if (i % columns === 0) {
+      const prefix = i === 0 ? head : row;
+      if (!matchesToken(bytes, offset, prefix)) return -1;
+      offset += prefix.length;
+    } else {
+      if (bytes[offset++] !== comma) return -1;
+      if (space && bytes[offset++] !== space) return -1;
+    }
+    const n = memoryWidth ? unsigned(values[i]!, memoryWidth) : values[i]!;
+    if (c && n === INT32_MIN) {
+      if (!matchesToken(bytes, offset, C_INT32_MIN)) return -1;
+      offset += C_INT32_MIN.length;
+      continue;
+    }
+    offset = decimalEnd(bytes, offset, n);
+    if (offset < 0) return -1;
+  }
+  return offset;
+}
+
 /** Validate every decimal digit and every delimiter, including the final newline. */
 export function* matchesDecimalList(values: Int32Array, bytes: Uint8Array, layout: DecimalLayout) {
-  const { head, separator, row, tail, columns, memoryWidth } = layout;
+  const { tail } = layout;
   let offset = 0;
-  for (let i = 0; i < values.length; i++) {
-    if (i % 1024 === 1023) yield;
-    const token = i === 0 ? head : i % columns === 0 ? row : separator;
-    if (!matchesToken(bytes, offset, token)) return false;
-    const n = memoryWidth ? unsigned(values[i]!, memoryWidth) : values[i]!;
-    offset = decimalEnd(bytes, offset + token.length, n);
+  const block = 1024;
+  for (let start = 0; start < values.length; start += block) {
+    if (start) yield;
+    offset = decimalBlockEnd(values, bytes, layout, offset, start, Math.min(start + block, values.length));
     if (offset < 0) return false;
   }
   return (
@@ -152,54 +178,28 @@ export function* matchesDecimalList(values: Int32Array, bytes: Uint8Array, layou
 
 /** Fill a single exact-size UTF-8 buffer with ASCII punctuation and digits. */
 export function decimalList(values: Int32Array, layout: DecimalLayout) {
-  const { head, separator, row, tail, columns, memoryWidth } = layout;
+  const { head, comma, space, row, tail, columns, memoryWidth, c } = layout;
   let length = punctuationSize(layout, values.length);
   for (let i = 0; i < values.length; i++) {
     const n = memoryWidth ? unsigned(values[i]!, memoryWidth) : values[i]!;
-    length += n < 0 ? 1 + digitCount(-n) : digitCount(n);
+    if (c && n === INT32_MIN) length += C_INT32_MIN.length;
+    else length += n < 0 ? 1 + digitCount(-n) : digitCount(n);
   }
   const bytes = new Uint8Array(length);
   let offset = 0;
   for (let i = 0; i < values.length; i++) {
-    offset = ascii(bytes, offset, i === 0 ? head : i % columns === 0 ? row : separator);
+    if (i % columns === 0) offset = ascii(bytes, offset, i === 0 ? head : row);
+    else {
+      bytes[offset++] = comma;
+      if (space) bytes[offset++] = space;
+    }
     const n = memoryWidth ? unsigned(values[i]!, memoryWidth) : values[i]!;
-    offset = writeDecimal(bytes, offset, n);
+    offset = c && n === INT32_MIN ? ascii(bytes, offset, C_INT32_MIN) : writeDecimal(bytes, offset, n);
   }
   offset = ascii(bytes, offset, tail);
   if (offset !== length - 1) throw new Error('Incorrect decimal export size.');
   bytes[offset] = 10;
   return bytes;
-}
-
-/** Format each row once. Limit live strings to one encoding block, even at a million samples. */
-export function encodeWorkerRows(rows: Iterable<string>, separator: string, count: number) {
-  const encoder = new TextEncoder();
-  let bytes = new Uint8Array(Math.max(ENCODING_CHUNK_CHARACTERS, count * 4));
-  let offset = 0;
-  let characters = 0;
-  const block: string[] = [];
-  function flush() {
-    if (!characters) return;
-    const text = block.join('');
-    const required = offset + utf8Length(text);
-    if (required > bytes.length) bytes = resize(bytes, Math.max(required, Math.ceil(bytes.length * 1.5)));
-    const encoded = encoder.encodeInto(text, bytes.subarray(offset));
-    if (encoded.read !== text.length) throw new Error('Incomplete source encoding.');
-    offset += encoded.written;
-    block.length = 0;
-    characters = 0;
-  }
-  let prefix = '';
-  for (const row of rows) {
-    if (characters + prefix.length + row.length + 1 > ENCODING_CHUNK_CHARACTERS) flush();
-    block.push(prefix, row);
-    characters += prefix.length + row.length;
-    prefix = separator;
-  }
-  block.push('\n');
-  characters++;
-  flush();
-  return resize(bytes, offset);
 }
 
 export function textResult(

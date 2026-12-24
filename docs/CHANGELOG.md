@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.103 — December 24, 2026
+
+- Large decimal C, Java and JavaScript downloads now write directly into one exact-size UTF-8 buffer. The worker no longer needs temporary row strings or growing buffers for these files.
+- Write decimal digits in pairs and reuse separator bytes across all nine text formats.
+- Check decimal files in bounded steps, preserving the C INT32_MIN macro, Java chunk boundaries and signed JavaScript values.
+
 ## 2.0.102 — December 24, 2026
 
 - Decimal Turbo Assembler, ACME, DASM and MASM downloads now write directly into the final byte buffer. Signed inputs retain their 8-bit, 16-bit or 32-bit memory representation.

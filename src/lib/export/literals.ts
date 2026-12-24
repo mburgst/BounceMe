@@ -1,6 +1,7 @@
 import { INT32_MIN, type TypeInfo, type ExportSettings } from './settings';
 import {
   type TextFormat,
+  C_INT32_MIN,
   hexPrefix,
   isDirective,
   JAVA_LITERAL_LIMIT,
@@ -27,7 +28,7 @@ function literalFormatter(format: TextFormat, info: TypeInfo, count: number, hex
   const javaLiteral = format === 'java' && count <= JAVA_LITERAL_LIMIT;
   const prefix = hexPrefix(format, count);
   return (value: number) => {
-    if (c && value === INT32_MIN) return 'INT32_MIN';
+    if (c && value === INT32_MIN) return C_INT32_MIN;
     const number = directive ? unsigned(value, width) : value;
     if (!hexadecimal) return String(number);
     if (javaLiteral && value === INT32_MIN) return 'Integer.MIN_VALUE';

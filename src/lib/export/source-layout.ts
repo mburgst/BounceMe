@@ -1,13 +1,27 @@
 import type { ExportFormat, TypeInfo, Width } from './settings';
 
 export type TextFormat = Exclude<ExportFormat, 'binary'>;
+export const C_INT32_MIN = 'INT32_MIN';
 export const JAVA_LITERAL_LIMIT = 4096;
 const columns = 16;
 const separator = ', ';
 const indent = '    ';
 
+interface SourceLayout {
+  head: string;
+  separator: ',' | ', ';
+  row: string;
+  tail: string;
+  columns: number;
+}
+
 /** One row boundary replaces one value separator. Callers add the final newline. */
-export function sourceLayout(format: TextFormat, info: TypeInfo, count: number, hexadecimal: boolean) {
+export function sourceLayout(
+  format: TextFormat,
+  info: TypeInfo,
+  count: number,
+  hexadecimal: boolean,
+): SourceLayout {
   switch (format) {
     case 'csv':
       // Even 4096 signed Int32 literals fit in one encoding block.
@@ -37,12 +51,12 @@ export function sourceLayout(format: TextFormat, info: TypeInfo, count: number, 
   }
 }
 
-function initializer(open: string, close: string) {
+function initializer(open: string, close: string): SourceLayout {
   return { head: open + '\n' + indent, separator, row: ',\n' + indent, tail: '\n' + close, columns };
 }
 
 /** Keep generated methods and string constants below the JVM limits. */
-function javaChunks(count: number, hexadecimal: boolean) {
+function javaChunks(count: number, hexadecimal: boolean): SourceLayout {
   return {
     head: [
       `int[] sineTable = new int[${count}];`,
@@ -68,12 +82,17 @@ function javaChunks(count: number, hexadecimal: boolean) {
   };
 }
 
-export type SourceLayout = ReturnType<typeof sourceLayout>;
-
 /** Decimal directives store two's-complement bits at the requested width. */
 export function decimalLayout(format: TextFormat, info: TypeInfo, count: number) {
   const memoryWidth = isDirective(format) ? info.width : undefined;
-  return { ...sourceLayout(format, info, count, false), memoryWidth };
+  const layout = sourceLayout(format, info, count, false);
+  return {
+    ...layout,
+    memoryWidth,
+    c: format === 'c',
+    comma: layout.separator.charCodeAt(0),
+    space: layout.separator.length === 2 ? layout.separator.charCodeAt(1) : 0,
+  };
 }
 export type DecimalLayout = ReturnType<typeof decimalLayout>;
 
