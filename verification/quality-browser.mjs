@@ -2,11 +2,11 @@ import { ready, requests } from './browser-helpers.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
-import { benchmark, preparePage, withSite, scriptBytes } from './measure-browser.mjs';
+import { withSite } from './measure-browser.mjs';
 import { compareScreens } from './visual-check.mjs';
 import { measureRetained, measureMixerMemory, measureDownloads } from './browser-memory.mjs';
-import { benchmarkMixer } from './browser-mixer.mjs';
-import { checkRecovery, fullExports, signedExports, download } from './browser-exports.mjs';
+import { measurePair } from './measure-pair.mjs';
+import { checkRecovery, download } from './browser-exports.mjs';
 import { checkLargeTables } from './browser-large-tables.mjs';
 import { checkCacheTransitions } from './browser-cache.mjs';
 import { checkSliderQueue } from './browser-slider-queue.mjs';
@@ -176,63 +176,38 @@ async function stressInputs(page) {
   return { bursts, edits: bursts * edits, downloadedValues: 8401 };
 }
 
-async function measure(browser, url, current, directory) {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
-  try {
-    const errors = [];
-    page.on('pageerror', error => errors.push(error.message));
-    await preparePage(page, url);
-    const stats = {
-      scriptBytes: await scriptBytes(directory),
-      timings: await benchmark(page),
-      exports: await fullExports(page),
-      mixer: await benchmarkMixer(page),
-    };
-    if (current) {
-      await page.locator('.help-button').click();
-      assert.equal(await page.locator('#guide h3:visible').count(), 4);
-      await page.locator('#guide summary').click();
-      assert.equal(await page.locator('#guide h3:visible').count(), 0);
-      checkTimings(stats.timings);
-      stats.reuse = await checkReuse(page);
-      stats.sharedPreviews = await checkSharedPreviews(page);
-      // Start from a fresh page so that full-file downloads do not bias the first heap sample.
-      await page.reload();
-      await ready(page);
-      await page.locator('#point-count').fill('999999');
-      await ready(page);
-      stats.memory = await measureRetained(page);
-      assert.ok(stats.memory.growth <= limits.retainedBytes, 'Retained renderer memory exceeded its budget');
-      assert.ok(stats.memory.workerGrowth <= limits.retainedBytes, 'Retained worker memory exceeded its budget');
-      stats.mixerMemory = await measureMixerMemory(page);
-      const { before, enabled, peak, after } = stats.mixerMemory;
-      assert.ok(
-        enabled.worker - before.worker <= limits.mixerCacheBytes,
-        'Worker mixer cache exceeded its budget',
-      );
-      for (const field of ['worker', 'renderer']) {
-        assert.ok(peak[field] <= limits.mixerPeakBytes, 'Mixer memory peak: ' + field);
-        assert.ok(after[field] - before[field] <= limits.retainedBytes, 'Retained mixer memory: ' + field);
-      }
-      stats.downloadMemory = await measureDownloads(page);
-      const { samples } = stats.downloadMemory;
-      for (const field of ['worker', 'renderer']) {
-        const growth = samples.at(-1)[field] - samples[0][field];
-        assert.ok(
-          growth <= limits.retainedBytes,
-          `Retained ${field} memory grew by ${growth} bytes across downloads`,
-        );
-      }
-      await page.reload();
-      await ready(page);
-      stats.stress = await stressInputs(page);
-    }
-    Object.assign(stats.exports, await signedExports(page));
-    assert.deepEqual(errors, []);
-    return stats;
-  } finally {
-    await page.close();
+async function checkCurrent(page, stats) {
+  await page.locator('.help-button').click();
+  assert.equal(await page.locator('#guide h3:visible').count(), 4);
+  await page.locator('#guide summary').click();
+  assert.equal(await page.locator('#guide h3:visible').count(), 0);
+  checkTimings(stats.timings);
+  stats.reuse = await checkReuse(page);
+  stats.sharedPreviews = await checkSharedPreviews(page);
+  // Start from a fresh page so that full-file downloads do not bias the first heap sample.
+  await page.reload();
+  await ready(page);
+  await page.locator('#point-count').fill('999999');
+  await ready(page);
+  stats.memory = await measureRetained(page);
+  assert.ok(stats.memory.growth <= limits.retainedBytes, 'Retained renderer memory exceeded its budget');
+  assert.ok(stats.memory.workerGrowth <= limits.retainedBytes, 'Retained worker memory exceeded its budget');
+  stats.mixerMemory = await measureMixerMemory(page);
+  const { before, enabled, peak, after } = stats.mixerMemory;
+  assert.ok(enabled.worker - before.worker <= limits.mixerCacheBytes, 'Worker mixer cache exceeded its budget');
+  for (const field of ['worker', 'renderer']) {
+    assert.ok(peak[field] <= limits.mixerPeakBytes, 'Mixer memory peak: ' + field);
+    assert.ok(after[field] - before[field] <= limits.retainedBytes, 'Retained mixer memory: ' + field);
   }
+  stats.downloadMemory = await measureDownloads(page);
+  const { samples } = stats.downloadMemory;
+  for (const field of ['worker', 'renderer']) {
+    const growth = samples.at(-1)[field] - samples[0][field];
+    assert.ok(growth <= limits.retainedBytes, `Retained ${field} memory grew by ${growth} bytes across downloads`);
+  }
+  await page.reload();
+  await ready(page);
+  stats.stress = await stressInputs(page);
 }
 
 function comparePerformance(current, previous) {
@@ -275,19 +250,25 @@ const browser = await chromium.launch({ channel: process.env.BOUNCEME_BROWSER_CH
 const report = { browser: browser.version(), version, limits, baseline, reference };
 try {
   await withSite('dist', async (url, directory) => {
+    const measure = (site, folder) =>
+      measurePair(
+        browser,
+        { url: site, directory: folder, version: reference.version },
+        { url, directory, version },
+        checkCurrent,
+      );
     await withReference(
       baseline,
       async (site, folder) => {
         report.matchedScreens = await compareScreens(browser, url, site);
         if (reference.version === baseline.version) {
           assert.equal(reference.digest, baseline.digest);
-          report.previous = await measure(browser, site, false, folder);
+          Object.assign(report, await measure(site, folder));
         }
       },
       process.argv[2],
     );
-    report.previous ??= await withReference(reference, (site, folder) => measure(browser, site, false, folder));
-    Object.assign(report, await measure(browser, url, true, directory));
+    if (!report.previous) Object.assign(report, await withReference(reference, measure));
     report.scripts = {
       current: report.scriptBytes,
       previous: report.previous.scriptBytes,

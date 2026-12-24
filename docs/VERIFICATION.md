@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.110 · December 24, 2026
+
+Check three alternating rounds per table width. Unsigned and Int32 batches start with the previous build. Int16 starts with the current build. Both pages process every format before repeating a measurement. Compare all 51 files and seven mixer modes, check page errors, and stop on incomplete rounds.
+
 ## Version 2.0.109 · December 24, 2026
 
 Sum the worker, validation and download times for each paired round separately by number base. Flag increases of at least 8 ms and 5% in both the median and most paired rounds only when most files also have higher medians and take longer in most rounds. Exclude binary files from both groups. Exercise outliers and mismatched sample lengths.

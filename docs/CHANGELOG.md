@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.110 — December 24, 2026
+
+- Alternate the order of the previous and current build in paired export benchmarks for all three browsers and the Chromium quality run.
+- Record the actual order for each table width and keep downloads sequential in isolated browser contexts.
+
 ## 2.0.109 — December 24, 2026
 
 - Detect repeated slowdowns across decimal and hexadecimal exports, including small changes spread across many formats.

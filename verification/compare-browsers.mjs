@@ -3,9 +3,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { chromium, firefox, webkit } from 'playwright';
 import { exportGroup, exportTrends } from './export-trends.mjs';
 import { withReference } from './reference-site.mjs';
-import { withSite, preparePage, benchmark, scriptBytes } from './measure-browser.mjs';
-import { fullExports, signedExports } from './browser-exports.mjs';
-import { benchmarkMixer } from './browser-mixer.mjs';
+import { withSite } from './measure-browser.mjs';
+import { measurePair } from './measure-pair.mjs';
 
 // Compare each browser to its own earlier output on this runner. The visual
 // reference and the preceding-release Chromium check have separate purposes.
@@ -17,26 +16,6 @@ const { version } = JSON.parse(await readFile('package.json', 'utf8'));
 const engines = { chromium, firefox, webkit };
 const requested = process.argv[2];
 if (requested) assert.ok(Object.hasOwn(engines, requested), 'Expected chromium, firefox or webkit');
-
-async function measure(browser, url, directory, expected) {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
-  const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
-  try {
-    await preparePage(page, url);
-    assert.equal(await page.locator('.version-label').innerText(), 'WEB / ' + expected);
-    const timings = await benchmark(page);
-    const exports = await fullExports(page);
-    const mixer = await benchmarkMixer(page);
-    Object.assign(exports, await signedExports(page));
-    assert.deepEqual(errors, []);
-    assert.equal(Object.keys(exports).length, 51);
-    assert.equal(Object.keys(mixer).length, 7);
-    return { version: expected, timings, exports, mixer, scriptBytes: await scriptBytes(directory) };
-  } finally {
-    await page.close();
-  }
-}
 
 function totals(exports, select) {
   const files = Object.entries(exports)
@@ -60,8 +39,7 @@ async function compare(name, current, previous) {
     passed: false,
   };
   try {
-    report.previous = await measure(browser, ...previous, reference.version);
-    Object.assign(report, await measure(browser, ...current, version));
+    Object.assign(report, await measurePair(browser, previous, current));
     report.trends = exportTrends(report);
     for (const [mode, entry] of Object.entries(report.mixer)) {
       assert.equal(entry.sha256, report.previous.mixer[mode].sha256, 'Mixer output changed for ' + mode);
@@ -88,7 +66,11 @@ await withReference(
   (oldUrl, oldDir) =>
     withSite('dist', async (url, dir) => {
       for (const name of requested ? [requested] : Object.keys(engines))
-        await compare(name, [url, dir], [oldUrl, oldDir]);
+        await compare(
+          name,
+          { url, directory: dir, version },
+          { url: oldUrl, directory: oldDir, version: reference.version },
+        );
     }),
   process.env.BOUNCEME_EXPORT_ARCHIVE,
 );

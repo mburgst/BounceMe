@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import { benchmark, preparePage, scriptBytes } from './measure-browser.mjs';
+import { measureExports } from './browser-exports.mjs';
+import { benchmarkMixer } from './browser-mixer.mjs';
+
+/** Both builds stay warm in separate contexts. Only one page is measured at a time. */
+export async function measurePair(browser, previous, current, checkCurrent) {
+  const pair = [];
+  const errors = [];
+  try {
+    for (const { url, directory, version } of [previous, current]) {
+      const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+      page.on('pageerror', error => errors.push(error.message));
+      const stats = { version, exports: {} };
+      pair.push({ page, version, stats });
+      await preparePage(page, url);
+      assert.equal(await page.locator('.version-label').innerText(), 'WEB / ' + version);
+      stats.scriptBytes = await scriptBytes(directory);
+      stats.timings = await benchmark(page);
+    }
+    const unsigned = await measureExports(pair);
+    for (const { page, stats } of pair) {
+      await page.bringToFront();
+      stats.mixer = await benchmarkMixer(page);
+      assert.equal(Object.keys(stats.mixer).length, 7);
+    }
+    if (checkCurrent) await checkCurrent(pair[1].page, pair[1].stats);
+    const int16 = await measureExports(pair, 'int16');
+    const int32 = await measureExports(pair, 'int32');
+    assert.deepEqual(errors, []);
+    for (const { stats } of pair) assert.equal(Object.keys(stats.exports).length, 51);
+    return { previous: pair[0].stats, ...pair[1].stats, exportOrder: { unsigned, int16, int32 } };
+  } finally {
+    await Promise.all(pair.map(({ page }) => page.close()));
+  }
+}
