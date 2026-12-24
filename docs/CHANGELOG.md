@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.93 — December 24, 2026
+
+- A version tag can now reuse the verified ZIP from a successful main build of the same commit and version. If no suitable archive is available, GitHub runs the full verification matrix on the tag.
+- Publication rechecks the artifact and SHA-256 digest. The final public download, changelog comparison and three-browser checks still run for every release.
+
 ## 2.0.92 — December 24, 2026
 
 - Every verification run now replays 13,860 mixer calculations against the archived v2.0.83 output. It checks both previews, the absolute and final tables, the delta anchor and every byte of the complete Int32 file.

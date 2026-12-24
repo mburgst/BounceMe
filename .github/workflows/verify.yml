@@ -15,8 +15,33 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  lookup:
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.created
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      run: ${{ steps.lookup.outputs.run }}
+      artifact: ${{ steps.lookup.outputs.artifact }}
+      digest: ${{ steps.lookup.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Find a verified main archive for this commit and version
+        id: lookup
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/verified-build.mjs
+
   verify:
-    if: github.event_name != 'push' || !github.event.deleted
+    needs: lookup
+    if: >-
+      !cancelled() && (github.event_name != 'push' || !github.event.deleted) &&
+      needs.lookup.outputs.run == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -97,7 +122,9 @@ jobs:
 
   deploy:
     needs: verify
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: >-
+      !cancelled() && needs.verify.result == 'success' &&
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -112,8 +139,11 @@ jobs:
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
   release:
-    needs: verify
-    if: github.event_name == 'push' && github.ref_type == 'tag' && github.event.created
+    needs: [lookup, verify]
+    if: >-
+      !cancelled() && github.event_name == 'push' && github.ref_type == 'tag' && github.event.created &&
+      ((needs.verify.result == 'success' && needs.lookup.outputs.run == '') ||
+       (needs.lookup.result == 'success' && needs.lookup.outputs.run != '' && needs.verify.result == 'skipped'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -134,6 +164,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          VERIFIED_RUN: ${{ needs.lookup.outputs.run }}
+          VERIFIED_ARTIFACT: ${{ needs.lookup.outputs.artifact }}
+          VERIFIED_DIGEST: ${{ needs.lookup.outputs.digest }}
         run: |
           set -euo pipefail
           tag="$GITHUB_REF_NAME"
@@ -144,12 +177,20 @@ jobs:
             exit 1
           fi
 
-          # Download the exact archive from this run, without rebuilding or repacking it.
-          artifacts="repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/artifacts"
+          # Bind the download to the chosen run and recheck a reused archive.
+          source_run="${VERIFIED_RUN:-$GITHUB_RUN_ID}"
+          [[ $source_run =~ ^[0-9]+$ ]]
+          artifacts="repos/$GH_REPO/actions/runs/$source_run/artifacts"
           artifact=$(gh api "$artifacts?name=BounceMe-Web-Static" \
             --jq '.artifacts[] | select(.expired == false) | [.id, .digest] | @tsv')
           read -r id digest <<< "$artifact"
           [[ $id =~ ^[0-9]+$ && $digest =~ ^sha256:[0-9a-f]{64}$ ]]
+          if [[ -n $VERIFIED_RUN ]]; then
+            [[ $id == "$VERIFIED_ARTIFACT" && $digest == "$VERIFIED_DIGEST" ]]
+            [[ $(node -p "require('./package.json').version") == "$version" ]]
+            [[ $(gh api "repos/$GH_REPO/actions/runs/$source_run" --jq '[.head_sha, .head_branch, .event, .conclusion] | join("/")') == "$GITHUB_SHA/main/push/success" ]]
+          fi
+          echo "Publishing verified artifact $id from run $source_run"
           gh api "repos/$GH_REPO/actions/artifacts/$id/zip" > "$zip"
           printf '%s  %s\n' "${digest#sha256:}" "$zip" | sha256sum --check
 
@@ -174,6 +215,7 @@ jobs:
   # Publications made with GITHUB_TOKEN do not trigger another release workflow.
   check-release:
     needs: release
+    if: ${{ !cancelled() && needs.release.result == 'success' }}
     uses: ./.github/workflows/check-release.yml
     with:
       tag: ${{ github.ref_name }}

@@ -94,6 +94,10 @@ Push a new tag such as `v2.1.0` or `2.1.0`. After all checks pass, GitHub Action
 
 The workflow reads the changelog at the tagged commit and resolves relative documentation links against that tag. Duplicate entries for the same version stop publication. A missing or empty entry triggers a warning during publication and fails the final release check.
 
+For a matching package version, a tag can reuse the static ZIP from a successful push of the exact same commit to `main` in this repository. The tag job waits up to ten minutes for an ongoing build and links to the source run in its summary. A different version, missing build, expired artifact or unavailable lookup runs the complete verification matrix on the tag.
+
+Before publication the workflow rechecks the run, artifact ID, SHA-256 digest and tag commit. A changed artifact stops publication. The release check always downloads the public ZIP, compares notes and digest and tests the extracted app in Chromium, Firefox and WebKit.
+
 To keep the package version, GitHub Pages and the release in sync, start on a clean, up-to-date `main` branch and run these commands for a patch release.
 
 ```sh
