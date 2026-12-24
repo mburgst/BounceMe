@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.113 · December 25, 2026
+
+Run npm run benchmark:browsers and then node verification/check-consistency.mjs. Use three completed reports for this version and the same pinned v2.0.108 archive. Reject missing engines, incomplete reports, mixed versions, changed fixtures and mismatched hashes or file sizes, including differences hidden by a matching engine-specific baseline. Compare performance within each runner. Check that the hexadecimal loop preserves C suffixes, assembler padding and byte-exact results for all three widths. Check that the tag reuses the successful main archive.
+
 ## Version 2.0.112 · December 24, 2026
 
 Compare both CSV formats with independently constructed strings at 12,289 signed values. Check separators at the 1,024-value validation, 4,096-value row and 8,192-value preview boundaries. Reject whitespace substitutions, trailing commas, missing newlines and repeated newlines. Keep all 50 archived signed export digests unchanged.

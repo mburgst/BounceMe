@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.113 — December 25, 2026
+
+- Require matching SHA-256 digests across Chromium, Firefox and WebKit for all 51 exports and seven mixer outputs before deployment or a new release build.
+- Remove a nested call per hexadecimal source literal while keeping the dedicated CSV path and shared digit writer.
+- Compare performance with the verified v2.0.108 ZIP. Publish the shared digests and timings in the BounceMe-Consistency artifact and the timing comparison in the GitHub Actions summary.
+
 ## 2.0.112 — December 24, 2026
 
 - Use dedicated decimal and hexadecimal CSV loops for large downloads. Write one comma per value and replace the final comma with a newline.

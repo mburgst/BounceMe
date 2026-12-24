@@ -63,21 +63,42 @@ export function encodeHex(values: Int32Array, format: TextFormat, info: TypeInfo
     return offset;
   }
 
-  function literal(offset: number, value: number) {
-    if (c && value === INT32_MIN) return ascii(bytes, offset, C_INT32_MIN);
-    if (signed && value < 0) bytes[offset++] = 45;
-    if (masm && masmDigit(value, width)) bytes[offset++] = 48;
-    if (first) bytes[offset++] = first;
-    if (second) bytes[offset++] = second;
-    const magnitude = signed ? Math.abs(value) : value;
-    offset = writeDigits(offset, magnitude);
-    if (masm) bytes[offset++] = 104;
-    if (c && needsLong(value)) bytes[offset++] = 76;
+  function rowStart(offset: number, index: number) {
+    return ascii(bytes, offset, index === 0 ? head : row);
+  }
+
+  // Keep the digit writer one call away from both loops, including when
+  // a browser does not inline a second helper for each numeric literal.
+  function writeRows() {
+    let offset = 0;
+    for (let i = 0; i < values.length; i++) {
+      if (i % columns === 0) offset = rowStart(offset, i);
+      else {
+        bytes[offset++] = comma;
+        if (space) bytes[offset++] = space;
+      }
+      const value = values[i]!;
+      if (c && value === INT32_MIN) {
+        offset = ascii(bytes, offset, C_INT32_MIN);
+        continue;
+      }
+      let magnitude = value;
+      if (signed && value < 0) {
+        bytes[offset++] = 45;
+        magnitude = -value;
+      }
+      if (masm && masmDigit(value, width)) bytes[offset++] = 48;
+      if (first) bytes[offset++] = first;
+      if (second) bytes[offset++] = second;
+      offset = writeDigits(offset, magnitude);
+      if (masm) bytes[offset++] = 104;
+      if (c && needsLong(value)) bytes[offset++] = 76;
+    }
     return offset;
   }
 
-  let offset = 0;
   if (layout.csv) {
+    let offset = 0;
     for (let i = 0; i < values.length; i++) {
       const value = values[i]!;
       if (value < 0) bytes[offset++] = 45;
@@ -88,15 +109,7 @@ export function encodeHex(values: Int32Array, format: TextFormat, info: TypeInfo
     }
     return finishCsv(bytes, offset);
   }
-  for (let i = 0; i < values.length; i++) {
-    if (i % columns === 0) offset = ascii(bytes, offset, i === 0 ? head : row);
-    else {
-      bytes[offset++] = comma;
-      if (space) bytes[offset++] = space;
-    }
-    offset = literal(offset, values[i]!);
-  }
-  offset = ascii(bytes, offset, tail);
+  const offset = ascii(bytes, writeRows(), tail);
   if (offset !== size - 1) throw new Error('Incorrect hex export size.');
   bytes[offset] = 10;
   return bytes;

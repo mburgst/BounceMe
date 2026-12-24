@@ -115,7 +115,7 @@ jobs:
           path: coverage/
           if-no-files-found: warn
           overwrite: true
-      - name: Compare 51 exports, mixer and interaction times with v2.0.103
+      - name: Compare 51 exports, mixer and interaction times with v2.0.108
         run: bash .github/scripts/run-browser-tests.sh verification/compare-browsers.mjs "$COMPARE_ENGINE"
       - name: Save browser comparison
         if: always() && !cancelled()
@@ -139,10 +139,43 @@ jobs:
         with:
           path: dist/
 
-  deploy:
+  consistency:
     needs: verify
+    if: ${{ !cancelled() && needs.verify.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Collect browser measurements from this run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p coverage
+          for engine in chromium firefox webkit; do
+            directory="$RUNNER_TEMP/$engine"
+            gh run download "$GITHUB_RUN_ID" --name "BounceMe-Comparison-$engine" --dir "$directory"
+            cp "$directory/comparison-$engine.json" coverage/
+          done
+      - name: Require matching export and mixer SHA-256 digests in all three engines
+        run: node verification/check-consistency.mjs
+      - name: Save cross-browser digests and performance comparison
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: BounceMe-Consistency
+          path: coverage/consistency.json
+          if-no-files-found: error
+          overwrite: true
+
+  deploy:
+    needs: consistency
     if: >-
-      !cancelled() && needs.verify.result == 'success' &&
+      !cancelled() && needs.consistency.result == 'success' &&
       github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -158,11 +191,11 @@ jobs:
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
   release:
-    needs: [lookup, verify]
+    needs: [lookup, verify, consistency]
     if: >-
       !cancelled() && github.event_name == 'push' && github.ref_type == 'tag' && github.event.created &&
-      ((needs.verify.result == 'success' && needs.lookup.outputs.run == '') ||
-       (needs.lookup.result == 'success' && needs.lookup.outputs.run != '' && needs.verify.result == 'skipped'))
+      ((needs.verify.result == 'success' && needs.consistency.result == 'success' && needs.lookup.outputs.run == '') ||
+       (needs.lookup.result == 'success' && needs.lookup.outputs.run != '' && needs.verify.result == 'skipped' && needs.consistency.result == 'skipped'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:

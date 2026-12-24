@@ -6,12 +6,8 @@ import { withReference } from './reference-site.mjs';
 import { withSite } from './measure-browser.mjs';
 import { measurePair } from './measure-pair.mjs';
 
-// Compare each browser to its own earlier output on this runner. The visual
-// reference and the preceding-release Chromium check have separate purposes.
-const reference = {
-  version: '2.0.103',
-  digest: 'add06366afedaf3787716b1c0d9edc409315a6dc42a6437e21307c2438776487',
-};
+import { performanceReference as reference } from './check-consistency.mjs';
+
 const { version } = JSON.parse(await readFile('package.json', 'utf8'));
 const engines = { chromium, firefox, webkit };
 const requested = process.argv[2];
