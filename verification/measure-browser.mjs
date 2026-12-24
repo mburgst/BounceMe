@@ -154,6 +154,7 @@ export async function preparePage(page, url) {
             minimum: s.min,
             maximum: s.max,
             deferred: !!s.deferred,
+            previewCount: s.previewSampleCount,
             fileBytes: s.exported.bytes.byteLength,
             arrays: arrays.length,
             transferred: arrays.reduce((n, a) => n + a.byteLength, 0),

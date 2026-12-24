@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.117 — December 25, 2026
+
+- Benchmark 22 signed downloads around Java and preview limits and at 32,768 and 65,536 values in Chromium, Firefox and WebKit.
+- Compare three alternating rounds against the verified v2.0.113 package. Report preview and download work separately, verify request counts and require exact output across versions and browsers.
+- Update Vite, the Svelte Vite plugin, Svelte diagnostics, TypeScript mapping and Knip to compatible releases.
+
 ## 2.0.116 — December 25, 2026
 
 - Reuse the validated text preview on the following download when the generation, format, number base, resolved type and complete preview text match.

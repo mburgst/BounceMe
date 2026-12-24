@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { checkConsistency, performanceReference } from '../verification/check-consistency.mjs';
 
-const version = '2.0.113';
+const version = '2.0.117';
 function fixture(engine: string) {
   function collection(length: number) {
     return Object.fromEntries(
@@ -12,7 +12,7 @@ function fixture(engine: string) {
       }),
     );
   }
-  const data = { exports: collection(51), mixer: collection(7) };
+  const data = { exports: collection(51), boundaries: collection(22), mixer: collection(7) };
   return {
     version,
     engine,
@@ -45,7 +45,7 @@ test('the consistency check requires all three complete, matching builds', () =>
 });
 
 test('one engine cannot disagree even when its own reference matches it', () => {
-  for (const section of ['exports', 'mixer'] as const) {
+  for (const section of ['exports', 'boundaries', 'mixer'] as const) {
     const { reports, last } = bundle();
     const item = last[section]['sample-1']!;
     item.sha256 = 'f'.repeat(64);

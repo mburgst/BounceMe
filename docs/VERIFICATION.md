@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.117 · December 25, 2026
+
+Measure C, CSV, Java and MASM at 8,191, 8,192, 8,193, 32,768 and 65,536 values, plus Java at 4,096 and 4,097. Require a complete file through 8,192 and one export-only response with no waveform transfer above the limit. Check file sizes, SHA-256, three timing samples and all engines. The Chromium quality run still measures the preceding release separately.
+
 ## Version 2.0.116 · December 25, 2026
 
 Compare the number of validation steps before and after consuming a matching preview for C, CSV, Java and MASM in both bases. Exercise changed text, format, base, type and waveform, cancellation and damaged bytes at the beginning, middle and end. Confirm that each full file remains interruptible and completely validated.

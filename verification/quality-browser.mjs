@@ -255,7 +255,7 @@ try {
         browser,
         { url: site, directory: folder, version: reference.version },
         { url, directory, version },
-        checkCurrent,
+        { checkCurrent },
       );
     await withReference(
       baseline,

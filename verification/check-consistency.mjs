@@ -3,8 +3,8 @@ import { appendFile, readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 
 export const performanceReference = {
-  version: '2.0.108',
-  digest: '4bf18d5552e71d91c977736dc7159cfad727f01fe0616ea76aca752c5619eed1',
+  version: '2.0.113',
+  digest: '70f208e41b8a935234154e895eff93348cf012889b38196cc901766241961eb1',
 };
 
 const engines = ['chromium', 'firefox', 'webkit'];
@@ -18,7 +18,7 @@ function digests(report, section, count) {
       const previous = report.previous[section][name];
       assert.match(row.sha256, /^[a-f0-9]{64}$/, label);
       assert.equal(row.sha256, previous?.sha256, label + ' changed from reference');
-      if (section === 'exports') {
+      if (section !== 'mixer') {
         assert.ok(Number.isSafeInteger(row.bytes) && row.bytes > 0, label);
         assert.equal(row.bytes, previous.bytes, label + ' size');
         return [name, { sha256: row.sha256, bytes: row.bytes }];
@@ -38,12 +38,16 @@ export function checkConsistency(reports, version) {
     assert.equal(report.version, version);
     assert.deepEqual(report.reference, performanceReference);
     assert.equal(report.previous.version, performanceReference.version);
-    const files = { exports: digests(report, 'exports', 51), mixer: digests(report, 'mixer', 7) };
+    const files = {
+      exports: digests(report, 'exports', 51),
+      boundaries: digests(report, 'boundaries', 22),
+      mixer: digests(report, 'mixer', 7),
+    };
     if (!expected) {
       expected = files;
       continue;
     }
-    for (const section of ['exports', 'mixer']) {
+    for (const section of Object.keys(files)) {
       for (const [name, row] of Object.entries(expected[section]))
         assert.deepEqual(files[section][name], row, report.engine + ' mismatch for ' + section + ' ' + name);
     }
@@ -62,7 +66,7 @@ async function run() {
   const summary = [
     '### Browser comparison for v' + version,
     '',
-    'All 51 downloads and seven mixer outputs have matching SHA-256 digests in Chromium, Firefox and WebKit.',
+    'All 51 large downloads, 22 preview boundary downloads and seven mixer outputs have matching SHA-256 digests in Chromium, Firefox and WebKit.',
     '',
     'Times in milliseconds are sums of file medians within each engine. Each pair compares v' +
       performanceReference.version +
@@ -90,6 +94,25 @@ async function run() {
           ' – ' +
           report.trends.groupWarnings.join(', '),
       );
+  }
+  summary.push(
+    '',
+    '### Validation of deferred downloads',
+    '',
+    'Active validation in ms after the preview. Each row sums the medians for C, CSV, Java and MASM.',
+    '',
+    '| Engine | Values | Reference | Current |',
+    '|---|---:|---:|---:|',
+  );
+  for (const report of reports) {
+    for (const count of [8193, 32768, 65536]) {
+      const totals = [report.previous, report].map(build => {
+        const cases = Object.entries(build.boundaries).filter(([id]) => id.endsWith('/' + count));
+        assert.equal(cases.length, 4);
+        return cases.reduce((total, [, row]) => total + row.fileValidation, 0).toFixed(1);
+      });
+      summary.push('| ' + [report.engine, count, ...totals].join(' | ') + ' |');
+    }
   }
   await writeFile('coverage/consistency.json', JSON.stringify(result, null, 2) + '\n');
   console.log(summary.join('\n'));
