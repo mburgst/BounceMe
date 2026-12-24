@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.95 — December 24, 2026
+
+- Add a repeatable benchmark for large signed Int16 and Int32 text downloads, covering decimal lists and hexadecimal source formats.
+- Report encoding and validation times separately. Each trial checks the complete file against the first download’s SHA-256 digest.
+
 ## 2.0.94 — December 24, 2026
 
 - Enable stricter TypeScript checks for array and dictionary access throughout the app and its tests.

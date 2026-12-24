@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.95 · December 24, 2026
+
+Run npm run benchmark:exports with Node 24. Each of the 16 cases warms up twice and reports the median of five measurements over 999,999 mixed values. The test reuses a validated waveform and excludes hashing, browser scheduling and disk I/O. Compare byte counts and hashes before interpreting timings.
+
 ## Version 2.0.94 · December 24, 2026
 
 Run TypeScript with noUncheckedIndexedAccess, Svelte diagnostics, release fixtures, accessible number controls and the complete waveform suite. Verify that missing array elements are handled without suppressing the new diagnostics.
