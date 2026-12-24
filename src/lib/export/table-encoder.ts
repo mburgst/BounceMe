@@ -21,7 +21,7 @@ import { encodeBinary, binaryPreview } from './binary';
 import { encodeHex, matchesHex } from './hex-encoding';
 import { previewPlan } from './preview';
 import { formattedRows } from './literals';
-import { decimalLayout } from './source-layout';
+import { byteLayout } from './source-layout';
 
 /** Validate ASCII literals and delimiters in bounded steps, including the final newline. */
 export function* matchesSource(
@@ -39,11 +39,7 @@ export function* matchesSource(
     return yield* matchesHex(values, settings.format, typeInfo[type], source);
   }
   if (typeof source !== 'string' && settings.numberBase === 'decimal' && settings.format !== 'binary') {
-    return yield* matchesDecimalList(
-      values,
-      source,
-      decimalLayout(settings.format, typeInfo[type], values.length),
-    );
+    return yield* matchesDecimalList(values, source, byteLayout(settings.format, typeInfo[type], values.length));
   }
   const { parts, separator } = formattedRows(values, settings, typeInfo[type]);
   let offset = 0;
@@ -155,7 +151,7 @@ function workerSource(values: Int32Array, settings: ExportSettings, info: TypeIn
   if (settings.format === 'binary') throw new TypeError('Expected source text.');
   return settings.numberBase === 'hex'
     ? encodeHex(values, settings.format, info)
-    : decimalList(values, decimalLayout(settings.format, info, values.length));
+    : decimalList(values, byteLayout(settings.format, info, values.length));
 }
 
 function workerText(

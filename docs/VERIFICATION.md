@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.108 · December 24, 2026
+
+Use npm run benchmark:browsers after building. Each browser runs both builds on the same host. The Node 22, 24 and 26 verification jobs run Firefox, Chromium and WebKit respectively. Each browser records three rounds for 51 downloads per build and verifies file sizes, SHA-256 digests and mixer hashes. The measurements include active validation time for both scheduler.yield and the timer fallback. Compare times within one browser and runner. The existing Chromium quality gates against the preceding release still apply.
+
 ## Version 2.0.107 · December 24, 2026
 
 Check signed limits, unsigned directives, C macros, MASM padding and Java chunk boundaries using bytes from the text API. Mutate tokens in the final rows and truncate each file within selected tokens. Recheck all supported formats across multiple validation steps.

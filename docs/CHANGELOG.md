@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.108 — December 24, 2026
+
+- Consolidate decimal and hexadecimal layout and validation code. Both formats now share bounded checks for separators, row boundaries, closing syntax and the final newline.
+- Compare exports, interactions and all seven mixer modes with the verified v2.0.103 site in Chromium, Firefox and WebKit. Each engine produces a downloadable performance report in GitHub Actions.
+
 ## 2.0.107 — December 24, 2026
 
 - The browser verifies large hexadecimal files directly from the downloaded bytes. An independent decoder checks the values without regenerating the file or allocating a 32 KiB comparison buffer.

@@ -46,7 +46,9 @@ jobs:
       !cancelled() && (github.event_name != 'push' || !github.event.deleted) &&
       needs.lookup.outputs.run == ''
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
+    env:
+      COMPARE_ENGINE: ${{ matrix.node == 22 && 'firefox' || matrix.node == 26 && 'webkit' || 'chromium' }}
     strategy:
       fail-fast: false
       matrix:
@@ -79,7 +81,6 @@ jobs:
         if: matrix.node == 24
         run: npm run test:exports
       - name: Install browser engines
-        if: matrix.node == 24
         run: bash .github/scripts/install-browsers.sh
       - name: Check the build in Chromium, Firefox and WebKit
         if: matrix.node == 24
@@ -113,6 +114,16 @@ jobs:
           name: BounceMe-Quality
           path: coverage/
           if-no-files-found: warn
+          overwrite: true
+      - name: Compare 51 exports, mixer and interaction times with v2.0.103
+        run: bash .github/scripts/run-browser-tests.sh verification/compare-browsers.mjs "$COMPARE_ENGINE"
+      - name: Save browser comparison
+        if: always() && !cancelled()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: BounceMe-Comparison-${{ env.COMPARE_ENGINE }}
+          path: coverage/comparison-${{ env.COMPARE_ENGINE }}.json
+          if-no-files-found: error
           overwrite: true
       - name: Save ready-to-host site
         if: matrix.node == 24

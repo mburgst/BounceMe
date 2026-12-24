@@ -51,23 +51,31 @@ export async function preparePage(page, url) {
       sample.slices++;
       active = undefined;
     }
+    // Account for both task-boundary mechanisms used by the engine. A browser
+    // without scheduler.yield uses setTimeout(0), including on the reference site.
+    function resumeSlice(timer, resume) {
+      timer.start = performance.now();
+      active = timer;
+      resume();
+      queueMicrotask(() => finishSlice(timer));
+    }
     const suspend = window.scheduler?.yield?.bind(window.scheduler);
-    if (suspend)
+    if (suspend) {
       window.scheduler.yield = () => {
         const timer = active;
         if (!timer) return suspend();
         finishSlice(timer);
-        return new Promise((resume, reject) => {
-          suspend().then(() => {
-            timer.start = performance.now();
-            active = timer;
-            // Resume validation first. Its next yield closes this slice, or this
-            // microtask closes the final slice before the queued UI updates.
-            resume();
-            queueMicrotask(() => finishSlice(timer));
-          }, reject);
-        });
+        return new Promise((resume, reject) => suspend().then(() => resumeSlice(timer, resume), reject));
       };
+    } else {
+      const later = window.setTimeout.bind(window);
+      window.setTimeout = (callback, delay, ...args) => {
+        const timer = active;
+        if (!timer || delay !== 0 || typeof callback !== 'function') return later(callback, delay, ...args);
+        finishSlice(timer);
+        return later(() => resumeSlice(timer, () => callback.apply(window, args)), delay);
+      };
+    }
     const realWorker = window.Worker;
     window.Worker = class extends realWorker {
       get onmessage() {

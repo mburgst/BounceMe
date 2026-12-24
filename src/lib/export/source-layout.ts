@@ -82,19 +82,18 @@ function javaChunks(count: number, hexadecimal: boolean): SourceLayout {
   };
 }
 
-/** Decimal directives store two's-complement bits at the requested width. */
-export function decimalLayout(format: TextFormat, info: TypeInfo, count: number) {
-  const memoryWidth = isDirective(format) ? info.width : undefined;
-  const layout = sourceLayout(format, info, count, false);
+/** Only memory directives store two's-complement bits at the requested width. */
+export function byteLayout(format: TextFormat, info: TypeInfo, count: number, hexadecimal = false) {
+  const layout = sourceLayout(format, info, count, hexadecimal);
   return {
     ...layout,
-    memoryWidth,
+    memoryWidth: isDirective(format) ? info.width : undefined,
     c: format === 'c',
     comma: layout.separator.charCodeAt(0),
     space: layout.separator.length === 2 ? layout.separator.charCodeAt(1) : 0,
   };
 }
-export type DecimalLayout = ReturnType<typeof decimalLayout>;
+export type ByteLayout = ReturnType<typeof byteLayout>;
 
 export function punctuationSize({ head, separator, row, tail, columns }: SourceLayout, count: number) {
   const breaks = Math.floor((count - 1) / columns);

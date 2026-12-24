@@ -1,14 +1,14 @@
+import { checkBlocks, delimiterEnd, matchesToken } from './byte-validation';
 import { HEX_PAIRS } from './literals';
 import { INT32_MIN, type TypeInfo, type Width } from './settings';
 import {
   ascii,
   C_INT32_MIN,
   hexPrefix,
-  isDirective,
   masmDigit,
   needsLong,
   punctuationSize,
-  sourceLayout,
+  byteLayout,
   type TextFormat,
   unsigned,
 } from './source-layout';
@@ -37,29 +37,23 @@ function extraBytes(values: Int32Array, format: TextFormat, width: Width, signed
   return extra;
 }
 
-/** Fixed-width ASCII is already UTF-8. Never allocate a token or string per sample. */
-function hexWriter(values: Int32Array, format: TextFormat, info: TypeInfo) {
-  const layout = sourceLayout(format, info, values.length, true);
-  const { head, separator, row, columns } = layout;
-  const tail = layout.tail + '\n';
-  const c = format === 'c';
+/** Write directly into the final buffer. Keep the two-byte lookup and
+ * prefix codes outside the per-value loop. */
+export function encodeHex(values: Int32Array, format: TextFormat, info: TypeInfo) {
+  const layout = byteLayout(format, info, values.length, true);
+  const { head, comma, space, row, tail, columns, c, memoryWidth } = layout;
+  const signed = !memoryWidth;
   const masm = format === 'masm';
-  const signed = !isDirective(format);
   const prefix = hexPrefix(format, values.length);
   const { width } = info;
-  const comma = separator.charCodeAt(0);
-  const space = separator.length === 2 ? separator.charCodeAt(1) : 0;
   const first = prefix.length ? prefix.charCodeAt(0) : 0;
   const second = prefix.length === 2 ? prefix.charCodeAt(1) : 0;
+  const token = 2 * width + prefix.length + Number(masm);
+  const size =
+    punctuationSize(layout, values.length) + values.length * token + extraBytes(values, format, width, signed);
+  const bytes = new Uint8Array(size);
 
-  function size() {
-    const token = 2 * width + prefix.length + Number(masm);
-    return (
-      punctuationSize(layout, values.length) + values.length * token + extraBytes(values, format, width, signed)
-    );
-  }
-
-  function literal(bytes: Uint8Array, offset: number, value: number) {
+  function literal(offset: number, value: number) {
     if (c && value === INT32_MIN) return ascii(bytes, offset, C_INT32_MIN);
     if (signed && value < 0) bytes[offset++] = 45;
     if (masm && masmDigit(value, width)) bytes[offset++] = 48;
@@ -76,25 +70,18 @@ function hexWriter(values: Int32Array, format: TextFormat, info: TypeInfo) {
     return offset;
   }
 
-  function write(bytes: Uint8Array) {
-    let offset = 0;
-    for (let i = 0; i < values.length; i++) {
-      if (i % columns === 0) offset = ascii(bytes, offset, i === 0 ? head : row);
-      else {
-        bytes[offset++] = comma;
-        if (space) bytes[offset++] = space;
-      }
-      offset = literal(bytes, offset, values[i]!);
+  let offset = 0;
+  for (let i = 0; i < values.length; i++) {
+    if (i % columns === 0) offset = ascii(bytes, offset, i === 0 ? head : row);
+    else {
+      bytes[offset++] = comma;
+      if (space) bytes[offset++] = space;
     }
-    return ascii(bytes, offset, tail);
+    offset = literal(offset, values[i]!);
   }
-  return { size, write };
-}
-
-export function encodeHex(values: Int32Array, format: TextFormat, info: TypeInfo) {
-  const writer = hexWriter(values, format, info);
-  const bytes = new Uint8Array(writer.size());
-  if (writer.write(bytes) !== bytes.length) throw new Error('Incorrect hex export size.');
+  offset = ascii(bytes, offset, tail);
+  if (offset !== size - 1) throw new Error('Incorrect hex export size.');
+  bytes[offset] = 10;
   return bytes;
 }
 
@@ -103,11 +90,6 @@ export function encodeHex(values: Int32Array, format: TextFormat, info: TypeInfo
 const nibbles = new Uint8Array(256).fill(255);
 for (let i = 0; i < 10; i++) nibbles[48 + i] = i;
 for (let i = 0; i < 6; i++) nibbles[65 + i] = 10 + i;
-
-function matchesToken(bytes: Uint8Array, offset: number, token: string) {
-  for (let i = 0; i < token.length; i++) if (bytes[offset + i] !== token.charCodeAt(i)) return false;
-  return true;
-}
 
 function hexEnd(bytes: Uint8Array, offset: number, digits: number, expected: number) {
   const end = offset + digits;
@@ -123,46 +105,33 @@ function hexEnd(bytes: Uint8Array, offset: number, digits: number, expected: num
 
 /** Validate the downloaded bytes in place. A full export uses Java chunks
  * above the preview limit, so its hexadecimal literals carry no prefix. */
-export function* matchesHex(values: Int32Array, format: TextFormat, info: TypeInfo, bytes: Uint8Array) {
-  const { head, separator, row, tail, columns } = sourceLayout(format, info, values.length, true);
-  const c = format === 'c';
+export function matchesHex(values: Int32Array, format: TextFormat, info: TypeInfo, bytes: Uint8Array) {
+  const layout = byteLayout(format, info, values.length, true);
+  const { c, tail, memoryWidth } = layout;
   const masm = format === 'masm';
-  const memory = isDirective(format);
   const { width } = info;
   const prefix = hexPrefix(format, values.length);
 
   function literalEnd(offset: number, value: number) {
     if (c && value === INT32_MIN)
       return matchesToken(bytes, offset, C_INT32_MIN) ? offset + C_INT32_MIN.length : -1;
-    if (!memory && value < 0 && bytes[offset++] !== 45) return -1;
+    if (!memoryWidth && value < 0 && bytes[offset++] !== 45) return -1;
     if (masm && masmDigit(value, width) && bytes[offset++] !== 48) return -1;
     if (!matchesToken(bytes, offset, prefix)) return -1;
-    const expected = memory ? unsigned(value, width) : Math.abs(value);
+    const expected = memoryWidth ? unsigned(value, memoryWidth) : Math.abs(value);
     return hexEnd(bytes, offset + prefix.length, 2 * width, expected);
   }
 
-  function blockEnd(start: number, end: number, offset: number) {
+  return checkBlocks(values.length, bytes, tail, (start, end, offset) => {
     for (let i = start; i < end; i++) {
-      const token = i === 0 ? head : i % columns === 0 ? row : separator;
-      if (!matchesToken(bytes, offset, token)) return -1;
+      offset = delimiterEnd(bytes, offset, i, layout);
+      if (offset < 0) return -1;
       const n = values[i]!;
-      offset = literalEnd(offset + token.length, n);
+      offset = literalEnd(offset, n);
       if (offset < 0) return -1;
       if (masm && bytes[offset++] !== 104) return -1;
       if (c && n !== INT32_MIN && needsLong(n) && bytes[offset++] !== 76) return -1;
     }
     return offset;
-  }
-
-  let offset = 0;
-  for (let start = 0; start < values.length; start += 1024) {
-    if (start) yield;
-    offset = blockEnd(start, Math.min(start + 1024, values.length), offset);
-    if (offset < 0) return false;
-  }
-  return (
-    offset + tail.length + 1 === bytes.length &&
-    matchesToken(bytes, offset, tail) &&
-    bytes[offset + tail.length] === 10
-  );
+  });
 }

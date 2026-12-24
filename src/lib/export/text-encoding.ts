@@ -1,4 +1,5 @@
-import { ascii, C_INT32_MIN, punctuationSize, unsigned, type DecimalLayout } from './source-layout';
+import { checkBlocks, delimiterEnd, matchesToken } from './byte-validation';
+import { ascii, C_INT32_MIN, punctuationSize, unsigned, type ByteLayout } from './source-layout';
 import { INT32_MIN, type ExportResult } from './settings';
 
 const ENCODING_CHUNK_CHARACTERS = 64 * 1024;
@@ -124,60 +125,28 @@ function decimalEnd(bytes: Uint8Array, offset: number, value: number) {
   return actual === magnitude ? end : -1;
 }
 
-function matchesToken(bytes: Uint8Array, offset: number, token: string) {
-  for (let i = 0; i < token.length; i++) if (bytes[offset + i] !== token.charCodeAt(i)) return false;
-  return true;
-}
-
-function decimalBlockEnd(
-  values: Int32Array,
-  bytes: Uint8Array,
-  layout: DecimalLayout,
-  offset: number,
-  start: number,
-  end: number,
-) {
-  const { head, comma, space, row, columns, memoryWidth, c } = layout;
-  for (let i = start; i < end; i++) {
-    if (i % columns === 0) {
-      const prefix = i === 0 ? head : row;
-      if (!matchesToken(bytes, offset, prefix)) return -1;
-      offset += prefix.length;
-    } else {
-      if (bytes[offset++] !== comma) return -1;
-      if (space && bytes[offset++] !== space) return -1;
+/** Validate decimal digits and C's signed minimum directly from the file. */
+export function matchesDecimalList(values: Int32Array, bytes: Uint8Array, layout: ByteLayout) {
+  const { memoryWidth, c, tail } = layout;
+  return checkBlocks(values.length, bytes, tail, (start, end, offset) => {
+    for (let i = start; i < end; i++) {
+      offset = delimiterEnd(bytes, offset, i, layout);
+      if (offset < 0) return -1;
+      const n = memoryWidth ? unsigned(values[i]!, memoryWidth) : values[i]!;
+      if (c && n === INT32_MIN) {
+        if (!matchesToken(bytes, offset, C_INT32_MIN)) return -1;
+        offset += C_INT32_MIN.length;
+        continue;
+      }
+      offset = decimalEnd(bytes, offset, n);
+      if (offset < 0) return -1;
     }
-    const n = memoryWidth ? unsigned(values[i]!, memoryWidth) : values[i]!;
-    if (c && n === INT32_MIN) {
-      if (!matchesToken(bytes, offset, C_INT32_MIN)) return -1;
-      offset += C_INT32_MIN.length;
-      continue;
-    }
-    offset = decimalEnd(bytes, offset, n);
-    if (offset < 0) return -1;
-  }
-  return offset;
-}
-
-/** Validate every decimal digit and every delimiter, including the final newline. */
-export function* matchesDecimalList(values: Int32Array, bytes: Uint8Array, layout: DecimalLayout) {
-  const { tail } = layout;
-  let offset = 0;
-  const block = 1024;
-  for (let start = 0; start < values.length; start += block) {
-    if (start) yield;
-    offset = decimalBlockEnd(values, bytes, layout, offset, start, Math.min(start + block, values.length));
-    if (offset < 0) return false;
-  }
-  return (
-    offset + tail.length + 1 === bytes.length &&
-    matchesToken(bytes, offset, tail) &&
-    bytes[offset + tail.length] === 10
-  );
+    return offset;
+  });
 }
 
 /** Fill a single exact-size UTF-8 buffer with ASCII punctuation and digits. */
-export function decimalList(values: Int32Array, layout: DecimalLayout) {
+export function decimalList(values: Int32Array, layout: ByteLayout) {
   const { head, comma, space, row, tail, columns, memoryWidth, c } = layout;
   let length = punctuationSize(layout, values.length);
   for (let i = 0; i < values.length; i++) {
