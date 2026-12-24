@@ -48,10 +48,10 @@ Open the local address printed by Vite. Add `-- --host 0.0.0.0` to the developme
 | `npm run test:browser` | Test the built site in Chromium, including automated accessibility checks |
 | `npm run test:browsers` | Run the functional checks in Chromium, Firefox and WebKit |
 | `npm run test:coverage` | Check coverage of TypeScript modules exercised by the Node tests and write `coverage/lcov.info` |
-| `npm run test:quality` | Compare screenshots, seven mixer outputs, interaction times and 35 download variants in Chromium. Check validation, cache reuse, memory, 3,000 edits, retry, throttled Int32 exports and clipboard preparation. Requires Python 3 and curl or a local reference ZIP. See [verification](docs/VERIFICATION.md) |
+| `npm run test:quality` | Compare screenshots, seven mixer outputs, interaction times and 51 download variants in Chromium. Check validation, cache reuse, memory, 3,000 edits, retry, throttled Int32 exports and clipboard preparation. Requires Python 3 and curl or a local reference ZIP. See [verification](docs/VERIFICATION.md) |
 | `node verification/benchmark-browser.mjs` | Measure time to Ready and worker payload sizes in Chromium |
-| `npm run benchmark:exports` | Compare worker and validation time for 16 signed Int16 and Int32 text exports of 999,999 values. Each row includes the exact byte count and SHA-256 digest. |
-| `npm run test:exports` | Compile and run C, C++, JavaScript and Java exports with GCC, G++ and a JDK |
+| `npm run benchmark:exports` | Compare worker and validation time for 50 signed Int8, Int16 and Int32 text exports of 999,999 values. Each row includes the exact byte count and SHA-256 digest. |
+| `npm run test:exports` | Run C, C++, JavaScript and Java worker downloads through GCC, G++, Node and a JDK. Check 50 large text files against the hashes from v2.0.98 |
 
 For all browser checks, run `npx playwright install chromium firefox webkit --only-shell` after installing dependencies. For Chromium alone, use `npx playwright install chromium --only-shell` or set `BOUNCEME_BROWSER_CHANNEL=msedge` to use an installed Microsoft Edge. See the [verification report](docs/VERIFICATION.md) for the test and benchmark scope.
 

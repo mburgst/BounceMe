@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.101 · December 24, 2026
+
+Run npm run test:exports with GCC, G++, Node and a JDK. The application worker transfers 8,209 square-wave samples to a Node thread adapter. Compiler fixtures also cover inputs outside the UI range. Recreate export-digests-2.0.98.json by copying verification/benchmark-exports.mjs into a clean v2.0.98 tree and running node --import tsx verification/benchmark-exports.mjs --print. Check all 50 SHA-256 digests with --check. Browser measurements use the previous published build on the same runner.
+
 ## Version 2.0.100 · December 24, 2026
 
 Compare existing file fixtures, previews, complete worker downloads and checks at each row boundary. Exercise Java declarations at 4,096 and 4,097 values, signed minima and all assembler widths. Check all 35 browser variants against 2.0.99.

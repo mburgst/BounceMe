@@ -10,9 +10,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { exportData } from '../src/lib/export/index.ts';
+import { compilerSource, workerValues } from './worker-download.mjs';
 
 const fixtures = [
+  ['int32', workerValues],
   ['uint8', [0, 1, 127, 128, 254, 255]],
   ['int8', [-128, -127, -1, 0, 1, 126, 127]],
   ['uint16', [0, 1, 255, 256, 32767, 32768, 65534, 65535]],
@@ -64,7 +65,7 @@ try {
   }
   for (const [elementType, values] of fixtures) {
     for (const numberBase of ['decimal', 'hex']) {
-      const source = exportData(values, { format: 'c', elementType, numberBase }).text;
+      const source = (await compilerSource(values, { format: 'c', elementType, numberBase })).text;
       const harness =
         source +
         '\n#include <stdio.h>\n#include <inttypes.h>\n' +
@@ -110,7 +111,7 @@ try {
         passed: false,
       };
       report.cases.push(result);
-      const javascript = exportData(values, { format: 'javascript', elementType, numberBase }).text;
+      const javascript = (await compilerSource(values, { format: 'javascript', elementType, numberBase })).text;
       const actual = new Function(javascript + '\nreturn sineTable;')();
       result.executed = true;
       assert.deepEqual(actual, values, `javascript/${elementType}/${numberBase}`);

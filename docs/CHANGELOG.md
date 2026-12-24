@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.101 — December 24, 2026
+
+- Compile and execute transferred worker downloads for C, C++, JavaScript and Java. Independent tests check decimal assembler syntax and signed boundary values.
+- Check 50 complete text files against the archived v2.0.98 digests. Browser performance comparisons now cover 51 downloads, including every supported signed 16-bit and 32-bit text format.
+
 ## 2.0.100 — December 24, 2026
 
 - Centralize row layout, separators, language wrappers and assembler directives for all nine text formats. The preview and full-file paths now share these rules.

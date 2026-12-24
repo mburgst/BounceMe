@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { exportData } from '../src/lib/export/index.ts';
+import { compilerSource, workerCount, workerValues } from './worker-download.mjs';
 
 const java = process.env.BOUNCEME_JAVA || 'java';
 const directory = mkdtempSync(join(tmpdir(), 'bounceme-java-audit-'));
@@ -80,11 +80,11 @@ ${declaration}
 try {
   const version = run(['-version']);
   report.javaVersion = version.stderr || version.stdout;
-  for (const count of [4096, 4097, 12000, 999999]) {
-    const values = data(count);
+  for (const count of [4096, 4097, workerCount, 12000, 999999]) {
+    const values = count === workerCount ? workerValues : data(count);
     const hash = expectedHash(values);
     for (const numberBase of ['decimal', 'hex']) {
-      const exported = exportData(values, { format: 'java', numberBase, elementType: 'int32' });
+      const exported = await compilerSource(values, { format: 'java', numberBase, elementType: 'int32' });
       for (const context of ['method', 'field']) {
         const name = `Audit_${count}_${numberBase}_${context}`;
         const path = join(directory, `${name}.java`);

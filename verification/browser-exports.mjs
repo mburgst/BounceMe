@@ -38,7 +38,8 @@ export async function fullExports(page) {
 /** Reuse the same timing and hash checks for signed files larger than the preview cache. */
 export async function signedExports(page) {
   const stats = {};
-  const variants = ['csv', 'kick', 'csv-hex', 'kick-hex', 'c-hex', 'masm-hex', 'java-hex', 'javascript-hex'];
+  const wide = formats.filter(name => name !== 'binary' && name !== 'turbo');
+  const variants = [...wide, ...wide.map(name => name + '-hex')];
   for (const [type, bound] of [
     ['int16', 30000],
     ['int32', 999999],
