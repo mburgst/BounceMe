@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.102 · December 24, 2026
+
+Compare full and partial rows for every supported assembler width using an independent unsigned conversion. Reject damaged headers, values and final line endings. Require exact buffer capacity and no intermediate TextEncoder calls for large decimal directives. Verify the 50 complete reference files and all 51 browser download cases.
+
 ## Version 2.0.101 · December 24, 2026
 
 Run npm run test:exports with GCC, G++, Node and a JDK. The application worker transfers 8,209 square-wave samples to a Node thread adapter. Compiler fixtures also cover inputs outside the UI range. Recreate export-digests-2.0.98.json by copying verification/benchmark-exports.mjs into a clean v2.0.98 tree and running node --import tsx verification/benchmark-exports.mjs --print. Check all 50 SHA-256 digests with --check. Browser measurements use the previous published build on the same runner.

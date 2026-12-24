@@ -48,3 +48,17 @@ test('assembler decimal downloads store unsigned bit patterns with exact directi
     }
   }
 });
+test('large decimal directives bypass intermediate UTF-8 conversion and keep the exact buffer', context => {
+  const encode = context.mock.method(TextEncoder.prototype, 'encode');
+  const into = context.mock.method(TextEncoder.prototype, 'encodeInto');
+  for (const [format] of directives) {
+    const elementType = format === 'turbo' ? 'int8' : 'int32';
+    const source = new Int32Array(65537).fill(-1);
+    const { exported } = new TableEncoder().encode(source, { format, elementType, numberBase: 'decimal' });
+    assert.equal(exported.bytes.byteLength, exported.bytes.buffer.byteLength);
+    assert.ok(exported.bytes.length > source.length);
+    assert.equal(exported.bytes.at(-1), 10);
+  }
+  assert.equal(encode.mock.callCount(), 0);
+  assert.equal(into.mock.callCount(), 0);
+});

@@ -22,7 +22,13 @@ import { encodeBinary, binaryPreview } from './binary';
 import { encodeHex, matchesHex } from './hex-encoding';
 import { previewPlan } from './preview';
 import { formattedRows } from './literals';
-import { sourceLayout } from './source-layout';
+import { decimalLayout, isDirective } from './source-layout';
+
+function isList(
+  format: ExportSettings['format'],
+): format is Exclude<ExportSettings['format'], 'binary' | 'java' | 'javascript' | 'c'> {
+  return format !== 'binary' && (format === 'csv' || format === 'kick' || isDirective(format));
+}
 
 /** Source formats use ASCII literals. Check one bounded row at a time, including
  * delimiters and the final newline, without decoding or copying the whole file. */
@@ -40,15 +46,11 @@ export function* matchesSource(
   ) {
     return yield* matchesHex(values, settings.format, typeInfo[type], source);
   }
-  if (
-    typeof source !== 'string' &&
-    settings.numberBase === 'decimal' &&
-    (settings.format === 'csv' || settings.format === 'kick')
-  ) {
+  if (typeof source !== 'string' && settings.numberBase === 'decimal' && isList(settings.format)) {
     return yield* matchesDecimalList(
       values,
       source,
-      sourceLayout(settings.format, typeInfo[type], values.length, false),
+      decimalLayout(settings.format, typeInfo[type], values.length),
     );
   }
   const { parts, separator } = formattedRows(values, settings, typeInfo[type]);
@@ -153,8 +155,7 @@ export class TableEncoder {
 function workerSource(values: Int32Array, settings: ExportSettings, info: TypeInfo) {
   if (settings.numberBase === 'hex' && settings.format !== 'binary')
     return encodeHex(values, settings.format, info);
-  if (settings.format === 'csv' || settings.format === 'kick')
-    return decimalList(values, sourceLayout(settings.format, info, values.length, false));
+  if (isList(settings.format)) return decimalList(values, decimalLayout(settings.format, info, values.length));
   const { parts, separator } = formattedRows(values, settings, info);
   return encodeWorkerRows(parts, separator, values.length);
 }

@@ -1,4 +1,4 @@
-import { ascii, punctuationSize, type SourceLayout } from './source-layout';
+import { ascii, punctuationSize, unsigned, type DecimalLayout } from './source-layout';
 import type { ExportResult } from './settings';
 
 const ENCODING_CHUNK_CHARACTERS = 64 * 1024;
@@ -132,14 +132,15 @@ function matchesToken(bytes: Uint8Array, offset: number, token: string) {
 }
 
 /** Validate every decimal digit and every delimiter, including the final newline. */
-export function* matchesDecimalList(values: Int32Array, bytes: Uint8Array, layout: SourceLayout) {
-  const { head, separator, row, tail, columns } = layout;
+export function* matchesDecimalList(values: Int32Array, bytes: Uint8Array, layout: DecimalLayout) {
+  const { head, separator, row, tail, columns, memoryWidth } = layout;
   let offset = 0;
   for (let i = 0; i < values.length; i++) {
     if (i % 1024 === 1023) yield;
     const token = i === 0 ? head : i % columns === 0 ? row : separator;
     if (!matchesToken(bytes, offset, token)) return false;
-    offset = decimalEnd(bytes, offset + token.length, values[i]!);
+    const n = memoryWidth ? unsigned(values[i]!, memoryWidth) : values[i]!;
+    offset = decimalEnd(bytes, offset + token.length, n);
     if (offset < 0) return false;
   }
   return (
@@ -150,18 +151,19 @@ export function* matchesDecimalList(values: Int32Array, bytes: Uint8Array, layou
 }
 
 /** Fill a single exact-size UTF-8 buffer with ASCII punctuation and digits. */
-export function decimalList(values: Int32Array, layout: SourceLayout) {
-  const { head, separator, row, tail, columns } = layout;
+export function decimalList(values: Int32Array, layout: DecimalLayout) {
+  const { head, separator, row, tail, columns, memoryWidth } = layout;
   let length = punctuationSize(layout, values.length);
   for (let i = 0; i < values.length; i++) {
-    const n = values[i]!;
+    const n = memoryWidth ? unsigned(values[i]!, memoryWidth) : values[i]!;
     length += n < 0 ? 1 + digitCount(-n) : digitCount(n);
   }
   const bytes = new Uint8Array(length);
   let offset = 0;
   for (let i = 0; i < values.length; i++) {
     offset = ascii(bytes, offset, i === 0 ? head : i % columns === 0 ? row : separator);
-    offset = writeDecimal(bytes, offset, values[i]!);
+    const n = memoryWidth ? unsigned(values[i]!, memoryWidth) : values[i]!;
+    offset = writeDecimal(bytes, offset, n);
   }
   offset = ascii(bytes, offset, tail);
   if (offset !== length - 1) throw new Error('Incorrect decimal export size.');

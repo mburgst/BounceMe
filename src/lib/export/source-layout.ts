@@ -70,6 +70,13 @@ function javaChunks(count: number, hexadecimal: boolean) {
 
 export type SourceLayout = ReturnType<typeof sourceLayout>;
 
+/** Decimal directives store two's-complement bits at the requested width. */
+export function decimalLayout(format: TextFormat, info: TypeInfo, count: number) {
+  const memoryWidth = isDirective(format) ? info.width : undefined;
+  return { ...sourceLayout(format, info, count, false), memoryWidth };
+}
+export type DecimalLayout = ReturnType<typeof decimalLayout>;
+
 export function punctuationSize({ head, separator, row, tail, columns }: SourceLayout, count: number) {
   const breaks = Math.floor((count - 1) / columns);
   return head.length + (count - 1 - breaks) * separator.length + breaks * row.length + tail.length + 1;

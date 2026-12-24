@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.102 — December 24, 2026
+
+- Decimal Turbo Assembler, ACME, DASM and MASM downloads now write directly into the final byte buffer. Signed inputs retain their 8-bit, 16-bit or 32-bit memory representation.
+- Validate digits, directives, separators and line endings in bounded steps without allocating formatted row strings.
+
 ## 2.0.101 — December 24, 2026
 
 - Compile and execute transferred worker downloads for C, C++, JavaScript and Java. Independent tests check decimal assembler syntax and signed boundary values.
