@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.99 — December 24, 2026
+
+- Separate the public export API from the worker’s text output. The browser only ships the encoders it needs for previews and downloads.
+- Both APIs still use the same binary export code. Direct exports keep their original text after a byte transfer.
+
 ## 2.0.98 — December 24, 2026
 
 - Mixer checks now report the first differing sample, expected and actual values, channel order, operation and full input settings. The offline reference covers all 13,860 cases.

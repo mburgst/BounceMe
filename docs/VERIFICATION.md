@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.99 · December 24, 2026
+
+Check both export paths at 8,191, 8,192, 8,193 and 65,537 samples. Verify transferred bytes and retained text, and compare the uncompressed production scripts with the 138,352 bytes in 2.0.98. Keep the 136 KiB ceiling.
+
 ## Version 2.0.98 · December 24, 2026
 
 Regenerate the sample archive in a clean temporary copy of commit 096ef372f86aee2817b87dc0cf3973ddbd703ddb. Copy verification/mixer-reference.mjs, mixer-samples.mjs and mixer-reference-2.0.83.json into its verification directory, then run node --import tsx verification/mixer-reference.mjs --capture using the installed tsx loader. Capture refuses to overwrite an existing archive and requires all 45 original fingerprints to match. Compare the decompressed bytes with mixer-samples-2.0.83.br. Inject a changed preview, anchor, absolute value, delta and exported value to check diagnostics.

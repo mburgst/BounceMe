@@ -86,7 +86,7 @@ test('decimal worker output matches the reference at every Int32 digit transitio
 });
 test('worker row streaming preserves every text dialect, base, row boundary and type', () => {
   const encoder = new TableEncoder();
-  for (const size of [8193, 65537]) {
+  for (const size of [TEXT_PREVIEW_LIMIT - 1, TEXT_PREVIEW_LIMIT, TEXT_PREVIEW_LIMIT + 1, 65537]) {
     for (const elementType of ['int8', 'int32'] as const) {
       const values = Int32Array.from({ length: size }, (_, i) =>
         elementType === 'int8' ? (i % 256) - 128 : [-2147483648, 2147483647, -32768, -1, 0, 1][i % 6]!,

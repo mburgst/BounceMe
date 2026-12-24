@@ -135,7 +135,32 @@ export function exportText(values: ArrayLike<number>, settings: ExportSettings):
 /** Export a completed calculation without changing or generating any sample. */
 export function exportData(values: ArrayLike<number>, settings: ExportSettings): ExportResult {
   const { actualElementType } = validateExport(values, settings);
-  return encodeExport(values, settings, actualElementType);
+  if (settings.format === 'binary') return binaryResult(values, actualElementType, false);
+  // Direct callers can transfer or change the bytes and still request the original text.
+  const source = textSource(values, settings, typeInfo[actualElementType]);
+  const encoded = encodeSource(source);
+  return textResult(encoded.bytes, encoded.text, encoded.text === undefined ? source : undefined, {
+    ...exportMetadata(settings.format),
+    actualElementType,
+  });
+}
+
+function binaryResult(
+  values: ArrayLike<number>,
+  actualElementType: ActualElementType,
+  previewOnly: boolean,
+): ExportResult {
+  const bytes = encodeBinary(
+    values,
+    typeInfo[actualElementType].width,
+    previewOnly ? BINARY_PREVIEW_BYTES : undefined,
+  );
+  return {
+    text: binaryPreview(bytes, actualElementType, values.length),
+    bytes: previewOnly ? new Uint8Array(0) : bytes,
+    ...exportMetadata('binary'),
+    actualElementType,
+  };
 }
 
 /** Per worker. Only the engine owns these immutable arrays, never cache external inputs. */
@@ -158,7 +183,9 @@ export class TableEncoder {
       max,
       plan,
       deferred,
-      exported: encodeExport(source, settings, actualElementType, deferred, true),
+      exported: binary
+        ? binaryResult(source, actualElementType, deferred)
+        : workerText(source, settings, actualElementType, deferred),
     };
   }
 }
@@ -172,33 +199,18 @@ function workerSource(values: Int32Array, settings: ExportSettings, info: TypeIn
   return encodeWorkerRows(parts, separator, values.length);
 }
 
-function encodeExport(
-  values: ArrayLike<number>,
+function workerText(
+  values: Int32Array,
   settings: ExportSettings,
   actualElementType: ActualElementType,
-  previewOnly = false,
-  workerOwned = false,
+  previewOnly: boolean,
 ): ExportResult {
   const info = typeInfo[actualElementType];
   const metadata = { ...exportMetadata(settings.format), actualElementType };
-  if (settings.format === 'binary') {
-    const bytes = encodeBinary(values, info.width, previewOnly ? BINARY_PREVIEW_BYTES : undefined);
-    return {
-      text: binaryPreview(bytes, actualElementType, values.length),
-      bytes: previewOnly ? new Uint8Array(0) : bytes,
-      ...metadata,
-    };
-  }
-  if (workerOwned && !previewOnly && values.length > TEXT_PREVIEW_LIMIT && values instanceof Int32Array) {
+  if (!previewOnly && values.length > TEXT_PREVIEW_LIMIT) {
     return textResult(workerSource(values, settings, info), undefined, undefined, metadata);
   }
-  const source = textSource(values, settings, info);
-  if (previewOnly)
-    return {
-      text: joinSource(source),
-      bytes: new Uint8Array(0),
-      ...metadata,
-    };
-  const encoded = encodeSource(source);
-  return textResult(encoded.bytes, encoded.text, encoded.text === undefined ? source : undefined, metadata);
+  // The text is already needed by the preview. Only encode it for a complete file.
+  const text = joinSource(textSource(values, settings, info));
+  return { text, bytes: previewOnly ? new Uint8Array(0) : new TextEncoder().encode(text), ...metadata };
 }
