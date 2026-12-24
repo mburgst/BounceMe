@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.94 · December 24, 2026
+
+Run TypeScript with noUncheckedIndexedAccess, Svelte diagnostics, release fixtures, accessible number controls and the complete waveform suite. Verify that missing array elements are handled without suppressing the new diagnostics.
+
 ## Version 2.0.93 · December 24, 2026
 
 Validate the workflows with actionlint. Test concurrent pushes, mismatched versions, failed runs, missing or expired archives and repository or commit mismatches. For this release, check the successful main matrix, the tag lookup and the published ZIP against the original main artifact digest. Confirm the full release check runs on the downloaded ZIP.

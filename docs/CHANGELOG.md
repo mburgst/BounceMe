@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.94 — December 24, 2026
+
+- Enable stricter TypeScript checks for array and dictionary access throughout the app and its tests.
+- Check the release fixture and accessibility attributes explicitly, and keep the sine reference points as typed pairs.
+
 ## 2.0.93 — December 24, 2026
 
 - A version tag can now reuse the verified ZIP from a successful main build of the same commit and version. If no suitable archive is available, GitHub runs the full verification matrix on the tag.

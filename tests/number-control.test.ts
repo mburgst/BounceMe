@@ -154,9 +154,11 @@ test('percentage controls describe the unit for both inputs without replacing th
     const inputs = html.match(/<input\b[^>]*>/g)!;
     assert.equal(inputs.length, 2);
     for (const input of inputs) {
-      const descriptions = input.match(/aria-describedby="([^"]+)"/)?.[1].split(' ');
+      const descriptionIds = input.match(/aria-describedby="([^"]+)"/)?.[1];
+      assert.ok(descriptionIds);
+      const descriptions = descriptionIds.split(' ');
       assert.deepEqual(descriptions, [`${id}-help`, `${id}-unit`, `${id}-error`]);
-      for (const description of descriptions!) assert.ok(html.includes(`id="${description}"`));
+      for (const description of descriptions) assert.ok(html.includes(`id="${description}"`));
     }
     assert.ok(html.includes(`<label for="${id}" class="field-label" title="Existing help.">${label}</label>`));
     assert.ok(inputs[0]!.includes(`aria-label="${label} · slider"`));

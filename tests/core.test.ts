@@ -199,7 +199,7 @@ test('full sine uses exact quadrant axes and consistent ties-to-even zero crossi
     [45, 1],
     [90, 0],
     [135, -1],
-  ]) {
+  ] as const) {
     for (const shift of [-360, -180, 0, 180, 360]) {
       assert.equal(pattern.evaluate(phase + shift), expected, `phase ${phase + shift}`);
     }
