@@ -10,6 +10,7 @@ import {
   punctuationSize,
   sourceLayout,
   type TextFormat,
+  unsigned,
 } from './source-layout';
 
 // The text preview and the byte writer share the same uppercase alphabet.
@@ -75,9 +76,9 @@ function hexWriter(values: Int32Array, format: TextFormat, info: TypeInfo) {
     return offset;
   }
 
-  function write(bytes: Uint8Array, start: number, end: number) {
+  function write(bytes: Uint8Array) {
     let offset = 0;
-    for (let i = start; i < end; i++) {
+    for (let i = 0; i < values.length; i++) {
       if (i % columns === 0) offset = ascii(bytes, offset, i === 0 ? head : row);
       else {
         bytes[offset++] = comma;
@@ -85,7 +86,7 @@ function hexWriter(values: Int32Array, format: TextFormat, info: TypeInfo) {
       }
       offset = literal(bytes, offset, values[i]!);
     }
-    return end === values.length ? ascii(bytes, offset, tail) : offset;
+    return ascii(bytes, offset, tail);
   }
   return { size, write };
 }
@@ -93,22 +94,75 @@ function hexWriter(values: Int32Array, format: TextFormat, info: TypeInfo) {
 export function encodeHex(values: Int32Array, format: TextFormat, info: TypeInfo) {
   const writer = hexWriter(values, format, info);
   const bytes = new Uint8Array(writer.size());
-  if (writer.write(bytes, 0, values.length) !== bytes.length) throw new Error('Incorrect hex export size.');
+  if (writer.write(bytes) !== bytes.length) throw new Error('Incorrect hex export size.');
   return bytes;
 }
 
-// One bounded scratch block per validation. No second full-size file.
+// Decode canonical uppercase digits independently of the writer. Mark every
+// other byte invalid, including lowercase, whitespace and non-ASCII bytes.
+const nibbles = new Uint8Array(256).fill(255);
+for (let i = 0; i < 10; i++) nibbles[48 + i] = i;
+for (let i = 0; i < 6; i++) nibbles[65 + i] = 10 + i;
+
+function matchesToken(bytes: Uint8Array, offset: number, token: string) {
+  for (let i = 0; i < token.length; i++) if (bytes[offset + i] !== token.charCodeAt(i)) return false;
+  return true;
+}
+
+function hexEnd(bytes: Uint8Array, offset: number, digits: number, expected: number) {
+  const end = offset + digits;
+  if (end > bytes.length) return -1;
+  let actual = 0;
+  while (offset < end) {
+    const digit = nibbles[bytes[offset++]!]!;
+    if (digit > 15) return -1;
+    actual = (actual << 4) | digit;
+  }
+  return actual >>> 0 === expected ? end : -1;
+}
+
+/** Validate the downloaded bytes in place. A full export uses Java chunks
+ * above the preview limit, so its hexadecimal literals carry no prefix. */
 export function* matchesHex(values: Int32Array, format: TextFormat, info: TypeInfo, bytes: Uint8Array) {
-  const writer = hexWriter(values, format, info);
-  const block = new Uint8Array(32768);
+  const { head, separator, row, tail, columns } = sourceLayout(format, info, values.length, true);
+  const c = format === 'c';
+  const masm = format === 'masm';
+  const memory = isDirective(format);
+  const { width } = info;
+  const prefix = hexPrefix(format, values.length);
+
+  function literalEnd(offset: number, value: number) {
+    if (c && value === INT32_MIN)
+      return matchesToken(bytes, offset, C_INT32_MIN) ? offset + C_INT32_MIN.length : -1;
+    if (!memory && value < 0 && bytes[offset++] !== 45) return -1;
+    if (masm && masmDigit(value, width) && bytes[offset++] !== 48) return -1;
+    if (!matchesToken(bytes, offset, prefix)) return -1;
+    const expected = memory ? unsigned(value, width) : Math.abs(value);
+    return hexEnd(bytes, offset + prefix.length, 2 * width, expected);
+  }
+
+  function blockEnd(start: number, end: number, offset: number) {
+    for (let i = start; i < end; i++) {
+      const token = i === 0 ? head : i % columns === 0 ? row : separator;
+      if (!matchesToken(bytes, offset, token)) return -1;
+      const n = values[i]!;
+      offset = literalEnd(offset + token.length, n);
+      if (offset < 0) return -1;
+      if (masm && bytes[offset++] !== 104) return -1;
+      if (c && n !== INT32_MIN && needsLong(n) && bytes[offset++] !== 76) return -1;
+    }
+    return offset;
+  }
+
   let offset = 0;
   for (let start = 0; start < values.length; start += 1024) {
-    const length = writer.write(block, start, Math.min(start + 1024, values.length));
-    if (length > block.length) throw new Error('Hex block overflow.');
-    for (let i = 0; i < length; i++) {
-      if (bytes[offset++] !== block[i]) return false;
-    }
-    yield;
+    if (start) yield;
+    offset = blockEnd(start, Math.min(start + 1024, values.length), offset);
+    if (offset < 0) return false;
   }
-  return offset === bytes.length;
+  return (
+    offset + tail.length + 1 === bytes.length &&
+    matchesToken(bytes, offset, tail) &&
+    bytes[offset + tail.length] === 10
+  );
 }

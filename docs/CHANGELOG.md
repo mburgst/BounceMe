@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.107 — December 24, 2026
+
+- The browser verifies large hexadecimal files directly from the downloaded bytes. An independent decoder checks the values without regenerating the file or allocating a 32 KiB comparison buffer.
+- Keep validation interruptible and reject altered digits, lowercase letters, suffixes and row delimiters.
+
 ## 2.0.106 — December 24, 2026
 
 - Large hexadecimal exports now write precomputed numeric byte pairs directly into the download buffer. Prefix and separator bytes are prepared once per format.

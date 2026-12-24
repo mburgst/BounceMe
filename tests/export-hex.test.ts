@@ -27,6 +27,41 @@ test('the byte writer emits every unsigned word with canonical padding in CSV an
   assert.equal(new TextDecoder().decode(masm.bytes), directives.join('\n') + '\n');
 });
 
+test('hex verification enforces canonical digits, signs, suffixes and late row boundaries', () => {
+  const values = Int32Array.from(
+    { length: 9219 },
+    (_, i) => [-2147483648, -32768, 0xabcdef, -1, 0, 2147483647][i % 6]!,
+  );
+  for (const [format, tokens] of [
+    ['c', ['INT32_MIN', '-0x00008000L', '0x00ABCDEF', ',\n    ', '\n};\n']],
+    ['masm', ['0FFFFFFFFh', '80000000h', '\n    dd ']],
+    ['java', ['-80000000', '00ABCDEF', '",\n        "', 'split(",")']],
+    ['dasm', ['$FFFFFFFF', '\n    dc.l ']],
+  ] as const) {
+    const settings = { format, elementType: 'int32', numberBase: 'hex' } as const;
+    const { bytes, text } = exportData(values, settings);
+    function valid(input: Uint8Array) {
+      const scan = matchesSource(values, settings, 'int32', input);
+      for (;;) {
+        const step = scan.next();
+        if (step.done) return step.value;
+      }
+    }
+    assert.ok(valid(bytes));
+    for (const token of tokens) {
+      const start = text.lastIndexOf(token);
+      assert.ok(start > 0, format + ' ' + token);
+      for (let i = start; i < start + token.length; i++) {
+        const bad = bytes.slice();
+        const code = bad[i]!;
+        bad[i] = code >= 65 && code <= 70 ? code + 32 : code === 48 ? 49 : 255;
+        assert.equal(valid(bad), false, format + ' changed ' + token + ' at ' + i);
+      }
+      assert.equal(valid(bytes.subarray(0, start + 1)), false);
+    }
+  }
+});
+
 for (const { id: format } of exportFormats) {
   if (format === 'binary') continue;
   test(format + ' hexadecimal worker bytes match the text API at complete and partial row boundaries', () => {

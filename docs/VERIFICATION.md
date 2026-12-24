@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.107 · December 24, 2026
+
+Check signed limits, unsigned directives, C macros, MASM padding and Java chunk boundaries using bytes from the text API. Mutate tokens in the final rows and truncate each file within selected tokens. Recheck all supported formats across multiple validation steps.
+
 ## Version 2.0.106 · December 24, 2026
 
 Compare every unsigned 16-bit word from the worker against independently formatted CSV and MASM files. Exercise all supported widths and formats at row boundaries, compiler fixtures, the 50 archived file hashes and the 51 browser comparisons.
