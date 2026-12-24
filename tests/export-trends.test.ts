@@ -36,3 +36,44 @@ test('only identical files contribute historical data and previous-run mismatche
   assert.deepEqual(result.comparisons['csv elapsed']?.historicMs, { '2.0.103': 100 });
   assert.throws(() => exportTrends({ ...input, previous: other }));
 });
+
+function familyReport(changes: number[][]) {
+  const base = [20, 20, 20];
+  const file = (validation: number[]) => ({
+    bytes: 42,
+    sha256: 'same',
+    samples: { worker: base, validation, elapsed: base },
+  });
+  const files = (rows: number[][]) =>
+    Object.fromEntries(
+      ['csv', 'c', 'int32-java', 'csv-hex', 'c-hex', 'int32-java-hex', 'binary'].map((name, i) => [
+        name,
+        file(rows[i] ?? base),
+      ]),
+    );
+  return exportTrends({
+    version: 'new',
+    reference: { version: 'old' },
+    previous: { exports: files([]) },
+    exports: files(changes),
+  });
+}
+
+test('paired group totals catch small widespread changes without pooling bases or binary files', () => {
+  const result = familyReport([
+    [24, 24, 20],
+    [24, 24, 20],
+    [21, 21, 21],
+  ]);
+  assert.deepEqual(result.warnings, []);
+  assert.deepEqual(result.groupWarnings, ['decimal validation']);
+  assert.equal(result.groups['decimal validation']?.affected, 3);
+  assert.equal(result.groups['hex validation']?.files, 3);
+  assert.equal(result.groups['decimal validation']?.changeMs, 9);
+});
+
+test('one costly file, one slow round or mismatched rounds cannot produce a group warning', () => {
+  assert.deepEqual(familyReport([[100, 100, 100]]).groupWarnings, []);
+  assert.deepEqual(familyReport(Array(3).fill([25, 20, 20])).groupWarnings, []);
+  assert.throws(() => familyReport([[23, 24, 23, 24, 23]]));
+});

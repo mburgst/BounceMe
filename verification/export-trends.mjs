@@ -24,6 +24,45 @@ export function compareRounds(previous, current) {
   };
 }
 
+export function exportGroup(id) {
+  if (id === 'binary') return 'binary';
+  return id.endsWith('-hex') ? 'hex' : 'decimal';
+}
+
+// Sum corresponding rounds, not the historical medians. A single slow file
+// must not speak for a whole family, even if it is slow in every round.
+function familyTrends(report) {
+  /** @type {Record<string, ReturnType<typeof compareRounds> & {affected:number, files:number}>} */
+  const groups = {};
+  for (const group of ['decimal', 'hex']) {
+    const names = Object.keys(report.exports).filter(id => exportGroup(id) === group);
+    if (names.length < 3) continue;
+    for (const key of metrics) {
+      const samples = files => names.map(name => files[name].samples[key]);
+      const before = samples(report.previous.exports);
+      const after = samples(report.exports);
+      const rounds = before[0].length;
+      assert.ok(
+        [...before, ...after].every(row => row.length === rounds),
+        'Unpaired export rounds',
+      );
+      const totals = rows => Array.from({ length: rounds }, (_, i) => rows.reduce((n, row) => n + row[i], 0));
+      const result = compareRounds(totals(before), totals(after));
+      const affected = after.filter((row, i) => {
+        const prior = before[i];
+        return median(row) > median(prior) && row.filter((v, j) => v > prior[j]).length > rounds / 2;
+      }).length;
+      groups[group + ' ' + key] = {
+        ...result,
+        affected,
+        files: names.length,
+        warn: result.warn && affected > names.length / 2,
+      };
+    }
+  }
+  return groups;
+}
+
 export function exportTrends(report, history = []) {
   /** @type {Record<string, ReturnType<typeof compareRounds> & {historicMs: Record<string, number>}>} */
   const comparisons = {};
@@ -47,5 +86,14 @@ export function exportTrends(report, history = []) {
       if (result.warn) warnings.push(metric);
     }
   }
-  return { version: report.version, reference: report.reference.version, comparisons, warnings };
+  const groups = familyTrends(report);
+  const groupWarnings = Object.keys(groups).filter(name => groups[name].warn);
+  return {
+    version: report.version,
+    reference: report.reference.version,
+    comparisons,
+    warnings,
+    groups,
+    groupWarnings,
+  };
 }

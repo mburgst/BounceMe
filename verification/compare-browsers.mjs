@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { chromium, firefox, webkit } from 'playwright';
-import { exportTrends } from './export-trends.mjs';
+import { exportGroup, exportTrends } from './export-trends.mjs';
 import { withReference } from './reference-site.mjs';
 import { withSite, preparePage, benchmark, scriptBytes } from './measure-browser.mjs';
 import { fullExports, signedExports } from './browser-exports.mjs';
@@ -68,11 +68,8 @@ async function compare(name, current, previous) {
     }
     assert.deepEqual(Object.keys(report.timings), Object.keys(report.previous.timings));
     report.totals = {};
-    for (const [group, select] of Object.entries({
-      decimal: id => id !== 'binary' && !id.endsWith('-hex'),
-      hex: id => id.endsWith('-hex'),
-      binary: id => id === 'binary',
-    })) {
+    for (const group of ['decimal', 'hex', 'binary']) {
+      const select = id => exportGroup(id) === group;
       const before = totals(report.previous.exports, select);
       const after = totals(report.exports, select);
       report.totals[group] = { before, after };

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.109 — December 24, 2026
+
+- Detect repeated slowdowns across decimal and hexadecimal exports, including small changes spread across many formats.
+- Report affected files and paired rounds in GitHub Actions while keeping individual warnings and existing release checks.
+
 ## 2.0.108 — December 24, 2026
 
 - Consolidate decimal and hexadecimal layout and validation code. Both formats now share bounded checks for separators, row boundaries, closing syntax and the final newline.

@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.109 · December 24, 2026
+
+Sum the worker, validation and download times for each paired round separately by number base. Flag increases of at least 8 ms and 5% in both the median and most paired rounds only when most files also have higher medians and take longer in most rounds. Exclude binary files from both groups. Exercise outliers and mismatched sample lengths.
+
 ## Version 2.0.108 · December 24, 2026
 
 Use npm run benchmark:browsers after building. Each browser runs both builds on the same host. The Node 22, 24 and 26 verification jobs run Firefox, Chromium and WebKit respectively. Each browser records three rounds for 51 downloads per build and verifies file sizes, SHA-256 digests and mixer hashes. The measurements include active validation time for both scheduler.yield and the timer fallback. Compare times within one browser and runner. The existing Chromium quality gates against the preceding release still apply.

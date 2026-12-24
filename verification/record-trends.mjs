@@ -89,5 +89,22 @@ if (result.warnings.length) {
       '::warning::' + result.warnings.length + ' sustained export timing increases. See the job summary.',
     );
 }
+if (result.groupWarnings.length) {
+  summary.push(
+    '',
+    '| Group | Previous ms | Current ms | Slower files | Slower rounds |',
+    '|---|---:|---:|---:|---:|',
+  );
+  for (const label of result.groupWarnings) {
+    const row = result.groups[label];
+    summary.push(
+      '| ' +
+        [label, row.before, row.after, row.affected + '/' + row.files, row.slower + '/' + row.rounds].join(' | ') +
+        ' |',
+    );
+  }
+  if (process.env.GITHUB_ACTIONS)
+    console.log('::warning::Repeated export slowdowns across ' + result.groupWarnings.join(', '));
+}
 console.log(summary.join('\n'));
 if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, summary.join('\n') + '\n');
