@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.112 · December 24, 2026
+
+Compare both CSV formats with independently constructed strings at 12,289 signed values. Check separators at the 1,024-value validation, 4,096-value row and 8,192-value preview boundaries. Reject whitespace substitutions, trailing commas, missing newlines and repeated newlines. Keep all 50 archived signed export digests unchanged.
+
 ## Version 2.0.111 · December 24, 2026
 
 Exercise signed limits, the unsigned 32-bit maximum and extra digits around row and 1,024-value block boundaries. Confirm that nonzero digits increase the accumulator until it reaches or exceeds the expected magnitude within ten digits. Require the exact delimiter or end of file even after a matching prefix.

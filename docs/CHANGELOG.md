@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.112 — December 24, 2026
+
+- Use dedicated decimal and hexadecimal CSV loops for large downloads. Write one comma per value and replace the final comma with a newline.
+- Verify CSV bytes directly across validation blocks without processing source-code headers or row breaks. Preserve signs, hexadecimal prefixes and padding.
+
 ## 2.0.111 — December 24, 2026
 
 - Validate decimal values directly against the expected magnitude without counting digits first. Locate the next row once per block and check separators in place.

@@ -1,5 +1,5 @@
 import { checkBlocks, matchesToken, rowPrefixEnd } from './byte-validation';
-import { ascii, C_INT32_MIN, punctuationSize, unsigned, type ByteLayout } from './source-layout';
+import { ascii, finishCsv, C_INT32_MIN, punctuationSize, unsigned, type ByteLayout } from './source-layout';
 import { INT32_MIN, type ExportResult } from './settings';
 
 const ENCODING_CHUNK_CHARACTERS = 64 * 1024;
@@ -81,6 +81,10 @@ function digitCount(n: number) {
   return n < 10000000 ? 7 : n < 100000000 ? 8 : n < 1000000000 ? 9 : 10;
 }
 
+function decimalSize(n: number) {
+  return n < 0 ? 1 + digitCount(-n) : digitCount(n);
+}
+
 // Store 00..99 once, so each division can emit two digits, including interior zeroes.
 const decimalPairs = new Uint8Array(200);
 for (let i = 0; i < 100; i++) {
@@ -130,6 +134,21 @@ function decimalEnd(bytes: Uint8Array, offset: number, value: number) {
 /** Validate decimal digits and C's signed minimum directly from the file. */
 export function matchesDecimalList(values: Int32Array, bytes: Uint8Array, layout: ByteLayout) {
   const { memoryWidth, c, tail, columns, comma, space } = layout;
+  if (layout.csv) {
+    return checkBlocks(values.length, bytes, '', (start, end, offset) => {
+      if (!start) {
+        offset = decimalEnd(bytes, offset, values[0]!);
+        if (offset < 0) return -1;
+        start = 1;
+      }
+      for (let i = start; i < end; i++) {
+        if (bytes[offset++] !== comma) return -1;
+        offset = decimalEnd(bytes, offset, values[i]!);
+        if (offset < 0) return -1;
+      }
+      return offset;
+    });
+  }
   return checkBlocks(values.length, bytes, tail, (start, end, offset) => {
     // A block can start partway through a row. Locate the first boundary once.
     let nextRow = Math.ceil(start / columns) * columns;
@@ -155,14 +174,28 @@ export function matchesDecimalList(values: Int32Array, bytes: Uint8Array, layout
   });
 }
 
+function decimalCsv(values: Int32Array, comma: number) {
+  // One punctuation byte per value including the final newline.
+  let size = values.length;
+  for (let i = 0; i < values.length; i++) size += decimalSize(values[i]!);
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (let i = 0; i < values.length; i++) {
+    offset = writeDecimal(bytes, offset, values[i]!);
+    bytes[offset++] = comma;
+  }
+  return finishCsv(bytes, offset);
+}
+
 /** Fill a single exact-size UTF-8 buffer with ASCII punctuation and digits. */
 export function decimalList(values: Int32Array, layout: ByteLayout) {
   const { head, comma, space, row, tail, columns, memoryWidth, c } = layout;
+  if (layout.csv) return decimalCsv(values, comma);
   let length = punctuationSize(layout, values.length);
   for (let i = 0; i < values.length; i++) {
     const n = memoryWidth ? unsigned(values[i]!, memoryWidth) : values[i]!;
     if (c && n === INT32_MIN) length += C_INT32_MIN.length;
-    else length += n < 0 ? 1 + digitCount(-n) : digitCount(n);
+    else length += decimalSize(n);
   }
   const bytes = new Uint8Array(length);
   let offset = 0;

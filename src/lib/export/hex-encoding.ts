@@ -3,6 +3,7 @@ import { HEX_PAIRS } from './literals';
 import { INT32_MIN, type TypeInfo, type Width } from './settings';
 import {
   ascii,
+  finishCsv,
   C_INT32_MIN,
   hexPrefix,
   masmDigit,
@@ -53,6 +54,15 @@ export function encodeHex(values: Int32Array, format: TextFormat, info: TypeInfo
     punctuationSize(layout, values.length) + values.length * token + extraBytes(values, format, width, signed);
   const bytes = new Uint8Array(size);
 
+  function writeDigits(offset: number, magnitude: number) {
+    for (let bit = (width - 1) * 8; bit >= 0; bit -= 8) {
+      const index = ((magnitude >>> bit) & 255) * 2;
+      bytes[offset++] = hexBytes[index]!;
+      bytes[offset++] = hexBytes[index + 1]!;
+    }
+    return offset;
+  }
+
   function literal(offset: number, value: number) {
     if (c && value === INT32_MIN) return ascii(bytes, offset, C_INT32_MIN);
     if (signed && value < 0) bytes[offset++] = 45;
@@ -60,17 +70,24 @@ export function encodeHex(values: Int32Array, format: TextFormat, info: TypeInfo
     if (first) bytes[offset++] = first;
     if (second) bytes[offset++] = second;
     const magnitude = signed ? Math.abs(value) : value;
-    for (let bit = (width - 1) * 8; bit >= 0; bit -= 8) {
-      const index = ((magnitude >>> bit) & 255) * 2;
-      bytes[offset++] = hexBytes[index]!;
-      bytes[offset++] = hexBytes[index + 1]!;
-    }
+    offset = writeDigits(offset, magnitude);
     if (masm) bytes[offset++] = 104;
     if (c && needsLong(value)) bytes[offset++] = 76;
     return offset;
   }
 
   let offset = 0;
+  if (layout.csv) {
+    for (let i = 0; i < values.length; i++) {
+      const value = values[i]!;
+      if (value < 0) bytes[offset++] = 45;
+      bytes[offset++] = first;
+      bytes[offset++] = second;
+      offset = writeDigits(offset, Math.abs(value));
+      bytes[offset++] = comma;
+    }
+    return finishCsv(bytes, offset);
+  }
   for (let i = 0; i < values.length; i++) {
     if (i % columns === 0) offset = ascii(bytes, offset, i === 0 ? head : row);
     else {
@@ -122,6 +139,23 @@ export function matchesHex(values: Int32Array, format: TextFormat, info: TypeInf
     return hexEnd(bytes, offset + prefix.length, 2 * width, expected);
   }
 
+  if (layout.csv) {
+    const { comma } = layout;
+    const first = prefix.charCodeAt(0);
+    const second = prefix.charCodeAt(1);
+    const digits = 2 * width;
+    return checkBlocks(values.length, bytes, '', (start, end, offset) => {
+      for (let i = start; i < end; i++) {
+        if (i && bytes[offset++] !== comma) return -1;
+        const value = values[i]!;
+        if (value < 0 && bytes[offset++] !== 45) return -1;
+        if (bytes[offset++] !== first || bytes[offset++] !== second) return -1;
+        offset = hexEnd(bytes, offset, digits, Math.abs(value));
+        if (offset < 0) return -1;
+      }
+      return offset;
+    });
+  }
   return checkBlocks(values.length, bytes, tail, (start, end, offset) => {
     for (let i = start; i < end; i++) {
       offset = delimiterEnd(bytes, offset, i, layout);

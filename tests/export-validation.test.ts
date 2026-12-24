@@ -150,3 +150,34 @@ test('decimal language bytes preserve signed extrema, Java chunk boundaries and 
     }
   }
 });
+
+for (const numberBase of ['decimal', 'hex'] as const) {
+  test(numberBase + ' CSV uses one comma across block and preview row boundaries and only one final LF', () => {
+    const settings = { format: 'csv', elementType: 'int32', numberBase } as const;
+    const tokens = [-2147483648, 0, 2147483647, -1, 10, 100];
+    const values = Int32Array.from({ length: 12289 }, (_, i) => tokens[i % tokens.length]!);
+    const { bytes } = new TableEncoder().encode(values, settings).exported;
+    const fields = Array.from(values, n =>
+      numberBase === 'decimal'
+        ? String(n)
+        : (n < 0 ? '-0x' : '0x') + Math.abs(n).toString(16).toUpperCase().padStart(8, '0'),
+    );
+    const expected = fields.join(',') + '\n';
+    assert.equal(new TextDecoder().decode(bytes), expected);
+    assert.equal(bytes.byteLength, bytes.buffer.byteLength);
+    assert.deepEqual(scan(values, settings, bytes), { valid: true, pauses: 12 });
+    for (const index of [1, 1024, 4096, 8192, 12288]) {
+      const comma = fields.slice(0, index).join(',').length;
+      assert.equal(bytes[comma], 44);
+      for (const at of [comma - 1, comma, comma + 1]) {
+        const corrupted = bytes.slice();
+        corrupted[at] = 32;
+        assert.equal(scan(values, settings, corrupted).valid, false);
+      }
+    }
+    for (const ending of ['', ',', ',\n', '\r\n', '\n\n']) {
+      const altered = new TextEncoder().encode(expected.slice(0, -1) + ending);
+      assert.equal(scan(values, settings, altered).valid, false);
+    }
+  });
+}
