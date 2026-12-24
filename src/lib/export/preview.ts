@@ -1,4 +1,15 @@
-import { BINARY_PREVIEW_BYTES, TEXT_PREVIEW_LIMIT, type ActualElementType, typeInfo } from './settings';
+import {
+  BINARY_PREVIEW_BYTES,
+  TEXT_PREVIEW_LIMIT,
+  type ActualElementType,
+  type ExportSettings,
+  typeInfo,
+} from './settings';
+
+/** Callers bind this key to one immutable generation and the fixed UI preview size. */
+export function previewKey(settings: ExportSettings, type: ActualElementType) {
+  return [settings.format, settings.numberBase, type].join('/');
+}
 
 /** Use the type selected from the full table, even when only a prefix is visible. */
 export function previewPlan(

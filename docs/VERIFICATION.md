@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.116 · December 25, 2026
+
+Compare the number of validation steps before and after consuming a matching preview for C, CSV, Java and MASM in both bases. Exercise changed text, format, base, type and waveform, cancellation and damaged bytes at the beginning, middle and end. Confirm that each full file remains interruptible and completely validated.
+
 ## Version 2.0.115 · December 25, 2026
 
 Test repeated increases from 162 to 170.1 ms, 164 to 172.2 ms, the 8 ms floor, and observations one nanosecond either side. Require the same behavior for grouped files and reject unsafe timer values.

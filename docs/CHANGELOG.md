@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.116 — December 25, 2026
+
+- Reuse the validated text preview on the following download when the generation, format, number base, resolved type and complete preview text match.
+- Keep the full byte scan, including row delimiters and the final newline. Store only a bounded string and key, and commit reuse only after successful validation.
+
 ## 2.0.115 — December 25, 2026
 
 - Use integer nanoseconds for export timing comparisons and group totals. Exact 5% and 8 ms increases now count consistently.

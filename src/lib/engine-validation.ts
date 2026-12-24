@@ -1,4 +1,4 @@
-import { previewPlan } from './export/preview';
+import { previewKey, previewPlan } from './export/preview';
 import { binaryPreview, encodeBinary } from './export/binary';
 import { type ExportSettings, validateExport, exportMetadata } from './export/settings';
 import { matchesSource } from './export';
@@ -9,6 +9,15 @@ import { ExtremaBatch } from './sample-extrema';
 import { validateBinary } from './engine-samples';
 
 export type { Delivery, Expectation } from './engine-generation';
+
+// Only an export-only reply can reuse the same Delivery. Cache one bounded
+// string per live delivery, without retaining its snapshot or download bytes.
+const previews = new WeakMap<Delivery, { key: string; text: string }>();
+
+function alreadyChecked(delivery: Delivery, key: string, text: string) {
+  const prior = previews.get(delivery);
+  return prior?.key === key && prior.text === text;
+}
 
 function validateMetadata(
   snapshot: EngineTransportSnapshot,
@@ -89,9 +98,11 @@ function* validateFile(
   }
   // A limited source is a standalone program. Its closing syntax and even
   // its Java array length can differ from the beginning of the full file.
-  if (!(yield* matchesSource(values.subarray(0, shown), format, actualElementType, text)))
+  const key = previewKey(format, actualElementType);
+  const verified = limited && !deferred && alreadyChecked(delivery, key, text);
+  if (!verified && !(yield* matchesSource(values.subarray(0, shown), format, actualElementType, text)))
     throw new Error('Source preview does not match the waveform.');
-  if (deferred) return;
+  if (deferred) return { key, text };
   const valid = limited
     ? yield* matchesSource(values, format, actualElementType, bytes)
     : bytes.length === text.length && new TextDecoder().decode(bytes) === text;
@@ -102,9 +113,11 @@ function* validateFile(
 export function* checkDelivery(data: WorkerSuccess, current: Expectation, previous?: Delivery) {
   const batch = new ExtremaBatch();
   const delivery = yield* readGeneration(data, current, batch, previous);
-  yield* validateFile(data.snapshot, delivery, current);
+  const preview = yield* validateFile(data.snapshot, delivery, current);
   const snapshot = restoreEngineSnapshot(data.snapshot, delivery.generation);
   batch.commit();
+  if (preview) previews.set(delivery, preview);
+  else previews.delete(delivery);
   return { delivery, snapshot };
 }
 

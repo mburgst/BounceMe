@@ -2,6 +2,7 @@ import type { GeneratorSettings } from './core/types';
 import type { EngineSnapshot } from './engine-protocol';
 import { GenerationCache } from './generation-cache';
 import { encodeTable } from './export/table-encoder';
+import { previewKey } from './export/preview';
 import { TEXT_PREVIEW_LIMIT, exportText, type ExportSettings } from './export';
 
 export { TEXT_PREVIEW_LIMIT };
@@ -38,7 +39,7 @@ export class EngineSession {
     const { shown: previewSampleCount, limited: previewLimited } = plan;
     let previewText: string;
     if (previewLimited && !exported.isBinary) {
-      const key = [exportSettings.format, exportSettings.numberBase, exported.actualElementType].join('/');
+      const key = previewKey(exportSettings, exported.actualElementType);
       previewText = deferred
         ? exported.text
         : this.lastPreview?.key === key
