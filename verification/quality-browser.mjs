@@ -6,7 +6,7 @@ import { benchmark, preparePage, withSite, scriptBytes } from './measure-browser
 import { compareScreens } from './visual-check.mjs';
 import { measureRetained, measureMixerMemory, measureDownloads } from './browser-memory.mjs';
 import { benchmarkMixer } from './browser-mixer.mjs';
-import { checkRecovery, fullExports, download } from './browser-exports.mjs';
+import { checkRecovery, fullExports, signedExports, download } from './browser-exports.mjs';
 import { checkLargeTables } from './browser-large-tables.mjs';
 import { checkCacheTransitions } from './browser-cache.mjs';
 import { checkSliderQueue } from './browser-slider-queue.mjs';
@@ -227,6 +227,7 @@ async function measure(browser, url, current, directory) {
       await ready(page);
       stats.stress = await stressInputs(page);
     }
+    Object.assign(stats.exports, await signedExports(page));
     assert.deepEqual(errors, []);
     return stats;
   } finally {
@@ -251,6 +252,9 @@ function comparePerformance(current, previous) {
     if (name !== 'binary')
       assert.ok(row.initialMs < 50, `${name} blocked the UI for ${row.initialMs} ms on receipt`);
     assert.equal(row.sha256, before.sha256, 'Changed output for ' + name);
+    assert.equal(row.bytes, before.bytes, 'Changed byte count for ' + name);
+    assert.ok(row.validation >= 0 && before.validation >= 0, 'Missing validation time for ' + name);
+    record(name + ' validation', row.validation, before.validation);
     record(name + ' worker', row.worker, before.worker);
     record(name + ' download', row.elapsed, before.elapsed);
   }

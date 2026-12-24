@@ -48,7 +48,7 @@ Open the local address printed by Vite. Add `-- --host 0.0.0.0` to the developme
 | `npm run test:browser` | Test the built site in Chromium, including automated accessibility checks |
 | `npm run test:browsers` | Run the functional checks in Chromium, Firefox and WebKit |
 | `npm run test:coverage` | Check coverage of TypeScript modules exercised by the Node tests and write `coverage/lcov.info` |
-| `npm run test:quality` | Compare screenshots, seven mixer outputs, interaction times and 19 download variants in Chromium. Check validation, cache reuse, memory, 3,000 edits, retry, throttled Int32 exports and clipboard preparation. Requires Python 3 and curl or a local reference ZIP. See [verification](docs/VERIFICATION.md) |
+| `npm run test:quality` | Compare screenshots, seven mixer outputs, interaction times and 35 download variants in Chromium. Check validation, cache reuse, memory, 3,000 edits, retry, throttled Int32 exports and clipboard preparation. Requires Python 3 and curl or a local reference ZIP. See [verification](docs/VERIFICATION.md) |
 | `node verification/benchmark-browser.mjs` | Measure time to Ready and worker payload sizes in Chromium |
 | `npm run benchmark:exports` | Compare worker and validation time for 16 signed Int16 and Int32 text exports of 999,999 values. Each row includes the exact byte count and SHA-256 digest. |
 | `npm run test:exports` | Compile and run C, C++, JavaScript and Java exports with GCC, G++ and a JDK |
@@ -84,6 +84,8 @@ Dependabot checks npm packages and GitHub Actions weekly. The Node.js type decla
 ### Mixer regression reference
 
 `npm run test:reference` runs offline as part of `npm run verify`. It replays 13,860 calculations in one session, including level changes, channel swaps, noise, delta and crossfade endpoints. The check compares both previews, the absolute and final tables, the delta anchor and all signed Int32 export bytes with one SHA-256 fingerprint per pattern.
+
+The compressed sample reference also identifies the first differing index, expected and actual values, mixer settings and channel order. It contains only the two previews and the absolute table from v2.0.83. The check derives the signed differences and inspects every little-endian Int32 in the export independently. These fixtures never enter the web build.
 
 The [reference data](verification/mixer-reference-2.0.83.json) came from [v2.0.83](https://github.com/mburgst/BounceMe/tree/096ef372f86aee2817b87dc0cf3973ddbd703ddb). To reproduce it, extract that commit's `src/lib` and `package.json` into a separate directory and copy the current `verification/mixer-reference.mjs` there under `verification/`. From the current checkout, run `node --import tsx <directory>/verification/mixer-reference.mjs --print`. The command prints fingerprints without replacing the checked-in reference.
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.98 — December 24, 2026
+
+- Mixer checks now report the first differing sample, expected and actual values, channel order, operation and full input settings. The offline reference covers all 13,860 cases.
+- GitHub Actions compares 35 real download variants with the preceding release. The report separates worker time, active validation time and total download time, and checks file sizes and SHA-256 digests.
+
 ## 2.0.97 — December 24, 2026
 
 - Large hexadecimal downloads now write directly into an exact-size UTF-8 buffer using a shared table of byte pairs. The browser verifies the result in bounded blocks.

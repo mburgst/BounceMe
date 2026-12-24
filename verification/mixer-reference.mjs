@@ -2,7 +2,9 @@
 // (little endian), the delta anchor and the complete binary export, in order.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
+import { brotliCompressSync, brotliDecompressSync, constants } from 'node:zlib';
+import { checkSamples } from './mixer-samples.mjs';
 import { endianness } from 'node:os';
 import { defaultSettings, patterns } from '../src/lib/core/index.ts';
 import { EngineSession } from '../src/lib/engine-task.ts';
@@ -60,6 +62,17 @@ function* scenarios(i) {
   }
 }
 
+const print = process.argv.includes('--print');
+const capture = process.argv.includes('--capture');
+const cases = 13860;
+const length = cases * 3 * size;
+const archive = new URL('./mixer-samples-2.0.83.br', import.meta.url);
+async function loadSamples() {
+  const data = brotliDecompressSync(await readFile(archive), { maxOutputLength: length });
+  assert.equal(data.byteLength, length);
+  return new Int8Array(data.buffer, data.byteOffset, data.byteLength);
+}
+const rows = capture ? new Int8Array(length) : print ? null : await loadSamples();
 const session = new EngineSession();
 const fingerprints = {};
 let checked = 0;
@@ -68,6 +81,13 @@ for (const [i, pattern] of patterns.entries()) {
   const hash = createHash('sha256');
   for (const input of scenarios(i)) {
     const { generation, exported } = session.run(input, format);
+    if (capture) {
+      const start = checked * 3 * size;
+      rows.set(generation.pattern1Values, start);
+      rows.set(generation.pattern2Values, start + size);
+      rows.set(generation.absoluteValues, start + 2 * size);
+    }
+    if (!print) checkSamples(rows, checked, input, generation, exported.bytes);
     anchor.writeInt32LE(generation.startValue);
     hash.update(anchor);
     samples(hash, generation.pattern1Values);
@@ -80,9 +100,9 @@ for (const [i, pattern] of patterns.entries()) {
   }
   fingerprints[pattern.id] = hash.digest('hex');
 }
-assert.equal(checked, 13860);
+assert.equal(checked, cases);
 assert.equal(Object.keys(fingerprints).length, 45);
-if (process.argv.includes('--print')) {
+if (print) {
   console.log(JSON.stringify(fingerprints, null, 2));
 } else {
   const file = new URL('./mixer-reference-2.0.83.json', import.meta.url);
@@ -90,6 +110,11 @@ if (process.argv.includes('--print')) {
   assert.deepEqual(Object.keys(fingerprints), Object.keys(reference));
   for (const id of Object.keys(reference)) {
     assert.equal(fingerprints[id], reference[id], 'Mixer output differs from v2.0.83 for ' + id);
+  }
+  if (capture) {
+    // Never refresh the archive unless all original SHA-256 fingerprints agree.
+    const data = brotliCompressSync(rows, { params: { [constants.BROTLI_PARAM_QUALITY]: 6 } });
+    await writeFile(archive, data, { flag: 'wx' });
   }
   console.log('Matched ' + checked + ' cached calculations and complete Int32 exports against v2.0.83.');
 }

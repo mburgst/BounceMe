@@ -30,17 +30,51 @@ export async function fullExports(page) {
     (await select.locator('option').evaluateAll(options => options.map(o => o.value))).sort(),
     [...formats].sort(),
   );
-  const stats = {};
   const source = formats.filter(name => name !== 'binary');
   const variants = [...source, ...source.map(name => name + '-hex'), 'binary'];
+  return measureExports(page, variants);
+}
+
+/** Reuse the same timing and hash checks for signed files larger than the preview cache. */
+export async function signedExports(page) {
+  const stats = {};
+  const variants = ['csv', 'kick', 'csv-hex', 'kick-hex', 'c-hex', 'masm-hex', 'java-hex', 'javascript-hex'];
+  for (const [type, bound] of [
+    ['int16', 30000],
+    ['int32', 999999],
+  ]) {
+    await page.reload();
+    await ready(page);
+    for (const [id, value] of [
+      ['minimum', -bound],
+      ['maximum', bound],
+      ['point-count', 999999],
+    ]) {
+      await page.locator('#' + id).fill(String(value));
+      await ready(page);
+    }
+    await page.locator('#element-type').selectOption(type);
+    await ready(page);
+    const measurements = await measureExports(page, variants, type);
+    for (const [key, row] of Object.entries(measurements)) stats[type + '-' + key] = row;
+  }
+  return stats;
+}
+
+async function measureExports(page, variants, signedType) {
+  const stats = {};
+  const select = page.locator('#export-format');
   const base = page.locator('#number-base');
+  let numberBase = await base.inputValue();
   // Cycle through every format before repeating one to evict the small file cache.
   for (let round = 0; round < 3; round++) {
     for (const variant of variants) {
       const format = variant.split('-')[0];
       // Change base on the previous text format, outside the timed interval.
-      if (variant === 'csv-hex' || variant === 'binary') {
-        await base.selectOption(variant === 'binary' ? 'decimal' : 'hex');
+      const desired = variant.endsWith('-hex') ? 'hex' : 'decimal';
+      if (numberBase !== desired) {
+        await base.selectOption(desired);
+        numberBase = desired;
         await ready(page);
       }
       // Separate consecutive browser downloads even on very fast runners.
@@ -57,6 +91,10 @@ export async function fullExports(page) {
       const result = replies.at(-1);
       assert.equal(result?.deferred, false, format + ' did not produce a new complete file');
       assert.equal(result.fileBytes, bytes.length, format);
+      if (signedType) {
+        assert.equal(result.elementType, signedType);
+        assert.ok(result.minimum < 0 && result.maximum > 0, 'Expected both signs for ' + variant);
+      }
       if (format === 'binary') assert.equal(bytes.length, 999999);
       else {
         assert.equal(replies[0].deferred, true, format);
@@ -67,6 +105,7 @@ export async function fullExports(page) {
         bytes: bytes.length,
         sha256,
         worker: [],
+        validation: [],
         elapsed: [],
         initialMs: [],
         longestMs: [],
@@ -77,6 +116,7 @@ export async function fullExports(page) {
       row.initialMs.push(result.initialMs);
       assert.equal(row.sha256, sha256, 'Inconsistent ' + variant + ' download');
       row.worker.push(result.calculation);
+      row.validation.push(result.totalValidationMs);
       row.elapsed.push(elapsed);
     }
   }
@@ -88,6 +128,7 @@ export async function fullExports(page) {
         bytes: row.bytes,
         sha256: row.sha256,
         worker: median(row.worker),
+        validation: median(row.validation),
         elapsed: median(row.elapsed),
         initialMs: median(row.initialMs),
         longestMs: median(row.longestMs),

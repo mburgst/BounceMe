@@ -44,7 +44,9 @@ export async function preparePage(page, url) {
     function finishSlice(timer) {
       if (active !== timer) return;
       const { sample, start } = timer;
-      sample.validationMs = Math.max(sample.validationMs, performance.now() - start);
+      const duration = performance.now() - start;
+      sample.validationMs = Math.max(sample.validationMs, duration);
+      sample.totalValidationMs += duration;
       sample.longestMs = sample.validationMs;
       sample.slices++;
       active = undefined;
@@ -79,6 +81,7 @@ export async function preparePage(page, url) {
             if (!sample) return handler.call(this, event);
             sample.longestMs = 0;
             sample.validationMs = 0;
+            sample.totalValidationMs = 0;
             sample.slices = 0;
             const start = performance.now();
             const timer = { sample, start };
@@ -139,6 +142,9 @@ export async function preparePage(page, url) {
           ];
           window.samples.push({
             calculation: s.computeMs,
+            elementType: s.exported.actualElementType,
+            minimum: s.min,
+            maximum: s.max,
             deferred: !!s.deferred,
             fileBytes: s.exported.bytes.byteLength,
             arrays: arrays.length,

@@ -1,5 +1,11 @@
 # Web application verification
 
+## Version 2.0.98 · December 24, 2026
+
+Regenerate the sample archive in a clean temporary copy of commit 096ef372f86aee2817b87dc0cf3973ddbd703ddb. Copy verification/mixer-reference.mjs, mixer-samples.mjs and mixer-reference-2.0.83.json into its verification directory, then run node --import tsx verification/mixer-reference.mjs --capture using the installed tsx loader. Capture refuses to overwrite an existing archive and requires all 45 original fingerprints to match. Compare the decompressed bytes with mixer-samples-2.0.83.br. Inject a changed preview, anchor, absolute value, delta and exported value to check diagnostics.
+
+Run the browser comparison on both builds with 999,999 values, signed ranges of ±30,000 and ±999,999, and three downloads per setting. The validation time sums active slices and excludes scheduler waits. The comparison retains the existing 50 ms limit on the median longest task and applies the same relative regression budget to validation, encoding and download time.
+
 ## Version 2.0.97 · December 24, 2026
 
 Compare raw worker downloads with the text API across all supported element widths, including 8,703, 8,704 and 8,705 entries. Test all 65,536 hex words and high unsigned bits. Check truncation, appended bytes and changed data across multiple validation steps. Re-run the signed benchmarks and compare all 16 digests with 2.0.95.
