@@ -1,26 +1,42 @@
 import assert from 'node:assert/strict';
-import { median } from './browser-helpers.mjs';
 
 const metrics = ['worker', 'validation', 'elapsed'];
 const round = value => Math.round(value * 10) / 10;
+const nsPerMs = 1_000_000;
+
+// Normalize timer noise once. Keep sums, differences and the inclusive 5%
+// boundary in integer nanoseconds. Only the displayed results use tenths of a ms.
+function nanos(value) {
+  const ns = Math.round(value * nsPerMs);
+  assert.ok(Number.isFinite(value) && value >= 0 && Number.isSafeInteger(ns));
+  return ns;
+}
+
+function middle(values) {
+  return values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)];
+}
 
 // Compare the same rounds from the same runner. An isolated slow download cannot
 // trigger a warning, and neither can a large percentage of a very small time.
 export function compareRounds(previous, current) {
+  return compareNanos(previous.map(nanos), current.map(nanos));
+}
+
+function compareNanos(previous, current) {
   assert.ok(current.length >= 3 && current.length === previous.length && current.length % 2 === 1);
-  assert.ok([...previous, ...current].every(n => Number.isFinite(n) && n >= 0));
-  const before = median(previous);
-  const after = median(current);
-  const threshold = Math.max(8, before * 0.05);
+  assert.ok([...previous, ...current].every(Number.isSafeInteger));
+  const before = middle(previous);
+  const after = middle(current);
+  const threshold = Math.max(8 * nsPerMs, Math.ceil(before / 20));
   const slower = current.filter((value, i) => value - previous[i] >= threshold).length;
   return {
-    before,
-    after,
-    changeMs: round(after - before),
+    before: round(before / nsPerMs),
+    after: round(after / nsPerMs),
+    changeMs: round((after - before) / nsPerMs),
     changePercent: before ? round((100 * (after - before)) / before) : null,
     slower,
     rounds: current.length,
-    warn: round(after - before) >= threshold && slower > current.length / 2,
+    warn: after - before >= threshold && slower > current.length / 2,
   };
 }
 
@@ -38,7 +54,7 @@ function familyTrends(report) {
     const names = Object.keys(report.exports).filter(id => exportGroup(id) === group);
     if (names.length < 3) continue;
     for (const key of metrics) {
-      const samples = files => names.map(name => files[name].samples[key]);
+      const samples = files => names.map(name => files[name].samples[key].map(nanos));
       const before = samples(report.previous.exports);
       const after = samples(report.exports);
       const rounds = before[0].length;
@@ -47,10 +63,10 @@ function familyTrends(report) {
         'Unpaired export rounds',
       );
       const totals = rows => Array.from({ length: rounds }, (_, i) => rows.reduce((n, row) => n + row[i], 0));
-      const result = compareRounds(totals(before), totals(after));
+      const result = compareNanos(totals(before), totals(after));
       const affected = after.filter((row, i) => {
         const prior = before[i];
-        return median(row) > median(prior) && row.filter((v, j) => v > prior[j]).length > rounds / 2;
+        return middle(row) > middle(prior) && row.filter((v, j) => v > prior[j]).length > rounds / 2;
       }).length;
       groups[group + ' ' + key] = {
         ...result,

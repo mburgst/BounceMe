@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.115 — December 25, 2026
+
+- Use integer nanoseconds for export timing comparisons and group totals. Exact 5% and 8 ms increases now count consistently.
+- Round display values only after evaluating the median and paired rounds.
+
 ## 2.0.114 — December 25, 2026
 
 - Reject zero, negative, fractional, non-finite and unsafe preview limits instead of returning inconsistent counts or a full file.

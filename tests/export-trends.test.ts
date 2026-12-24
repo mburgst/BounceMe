@@ -14,6 +14,24 @@ test('performance warnings require both a material median change and repeated sl
     assert.throws(() => compareRounds(base, invalid));
 });
 
+test('inclusive 5% and 8 ms boundaries do not depend on floating point or displayed precision', () => {
+  for (const [before, after] of [
+    [162, 170.1],
+    [164, 172.2],
+    [160, 168],
+    [100.1, 108.1],
+    [200.12, 210.126],
+  ] as const) {
+    const reference = [before, before, before];
+    const exact = compareRounds(reference, [after, after, before]);
+    assert.equal(exact.slower, 2);
+    assert.ok(exact.warn);
+    assert.ok(!compareRounds(reference, [after, after - 0.000001, before]).warn);
+    assert.ok(compareRounds(reference, [after + 0.000001, after, before]).warn);
+  }
+  assert.throws(() => compareRounds([1, 1, 1], [1, 1, Number.MAX_VALUE]));
+});
+
 test('only identical files contribute historical data and previous-run mismatches fail', () => {
   const file = {
     sha256: 'same',
@@ -37,8 +55,8 @@ test('only identical files contribute historical data and previous-run mismatche
   assert.throws(() => exportTrends({ ...input, previous: other }));
 });
 
-function familyReport(changes: number[][]) {
-  const base = [20, 20, 20];
+function familyReport(changes: number[][], baseline = 20) {
+  const base = [baseline, baseline, baseline];
   const file = (validation: number[]) => ({
     bytes: 42,
     sha256: 'same',
@@ -76,4 +94,12 @@ test('one costly file, one slow round or mismatched rounds cannot produce a grou
   assert.deepEqual(familyReport([[100, 100, 100]]).groupWarnings, []);
   assert.deepEqual(familyReport(Array(3).fill([25, 20, 20])).groupWarnings, []);
   assert.throws(() => familyReport([[23, 24, 23, 24, 23]]));
+});
+
+test('family totals use the same exact threshold even when individual files are below 8 ms', () => {
+  const exact = familyReport(Array(3).fill([56.7, 56.7, 54]), 54);
+  assert.deepEqual(exact.warnings, []);
+  assert.deepEqual(exact.groupWarnings, ['decimal validation']);
+  const below = familyReport(Array(3).fill([56.7, 56.699999, 54]), 54);
+  assert.deepEqual(below.groupWarnings, []);
 });

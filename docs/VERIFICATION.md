@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.115 · December 25, 2026
+
+Test repeated increases from 162 to 170.1 ms, 164 to 172.2 ms, the 8 ms floor, and observations one nanosecond either side. Require the same behavior for grouped files and reject unsafe timer values.
+
 ## Version 2.0.114 · December 25, 2026
 
 Exercise invalid limits in both text and binary mode. Check one value, partial and exact counts, oversized safe limits, omitted limits and 32-bit binary previews across the byte boundary.
