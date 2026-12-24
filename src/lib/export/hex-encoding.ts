@@ -1,66 +1,27 @@
-import { assemblyDirective } from './assembly';
-import { javaHead, javaTail, JAVA_VALUES_PER_CHUNK, cHeader } from './languages';
-import { HEX_PAIRS, VALUES_PER_LINE } from './literals';
-import { INT32_MIN, type TypeInfo, type ExportFormat } from './settings';
+import { HEX_PAIRS } from './literals';
+import { INT32_MIN, type TypeInfo, type Width } from './settings';
+import {
+  ascii,
+  hexPrefix,
+  isDirective,
+  masmDigit,
+  needsLong,
+  punctuationSize,
+  sourceLayout,
+  type TextFormat,
+} from './source-layout';
 
-type TextFormat = Exclude<ExportFormat, 'binary'>;
-
-// For large files each row boundary replaces one ordinary separator. The first
-// and last row include the surrounding program, even for a partial last row.
-function layout(format: TextFormat, info: TypeInfo, count: number) {
-  const columns = VALUES_PER_LINE;
-  const separator = ', ';
-  switch (format) {
-    case 'csv':
-      return { head: '', separator: ',', row: ',', tail: '\n', columns };
-    case 'kick':
-      return {
-        head: '.var sineTable = List()\n.eval sineTable.add(',
-        separator,
-        row: ')\n.eval sineTable.add(',
-        tail: ')\n',
-        columns,
-      };
-    case 'java':
-      return {
-        head: javaHead(count).join('\n') + '\n        "',
-        separator: ',',
-        row: '",\n        "',
-        tail: '"\n' + javaTail(true).join('\n') + '\n',
-        columns: JAVA_VALUES_PER_CHUNK,
-      };
-    case 'c':
-    case 'javascript':
-      return {
-        head: (format === 'c' ? cHeader(info) : 'const sineTable = [') + '\n    ',
-        separator,
-        row: ',\n    ',
-        tail: format === 'c' ? '\n};\n' : '\n];\n',
-        columns,
-      };
-    default: {
-      const head = '    ' + assemblyDirective(format, info.width) + ' ';
-      return { head, separator, row: '\n' + head, tail: '\n', columns };
-    }
-  }
-}
-
-function ascii(target: Uint8Array, offset: number, text: string) {
-  for (let i = 0; i < text.length; i++) target[offset++] = text.charCodeAt(i);
-  return offset;
-}
-
-function extraBytes(values: Int32Array, format: TextFormat, shift: number, signed: boolean) {
+function extraBytes(values: Int32Array, format: TextFormat, width: Width, signed: boolean) {
   let extra = 0;
   if (format === 'masm') {
-    for (let i = 0; i < values.length; i++) extra += Number(((values[i]! >>> shift) & 15) >= 10);
+    for (let i = 0; i < values.length; i++) extra += Number(masmDigit(values[i]!, width));
   } else if (signed) {
     for (let i = 0; i < values.length; i++) {
       const value = values[i]!;
       if (value >= 0) continue;
       // C spells the smallest Int32 as INT32_MIN instead of a ten-character literal.
       if (format === 'c' && value === INT32_MIN) extra--;
-      else extra += format === 'c' && value < -32767 ? 2 : 1;
+      else extra += format === 'c' && needsLong(value) ? 2 : 1;
     }
   }
   return extra;
@@ -68,33 +29,35 @@ function extraBytes(values: Int32Array, format: TextFormat, shift: number, signe
 
 /** Fixed-width ASCII is already UTF-8. Never allocate a token or string per sample. */
 function hexWriter(values: Int32Array, format: TextFormat, info: TypeInfo) {
-  const { head, separator, row, tail, columns } = layout(format, info, values.length);
+  const layout = sourceLayout(format, info, values.length, true);
+  const { head, separator, row, columns } = layout;
+  const tail = layout.tail + '\n';
   const c = format === 'c';
   const masm = format === 'masm';
-  const signed = c || format === 'javascript' || format === 'csv' || format === 'java' || format === 'kick';
-  const prefix = format === 'java' || masm ? '' : !signed || format === 'kick' ? '$' : '0x';
-  const shift = info.width * 8 - 4;
+  const signed = !isDirective(format);
+  const prefix = hexPrefix(format, values.length);
+  const { width } = info;
 
   function size() {
-    const breaks = Math.floor((values.length - 1) / columns);
-    const gaps = (values.length - 1 - breaks) * separator.length + breaks * row.length;
-    const token = 2 * info.width + prefix.length + Number(masm);
-    return head.length + gaps + tail.length + values.length * token + extraBytes(values, format, shift, signed);
+    const token = 2 * width + prefix.length + Number(masm);
+    return (
+      punctuationSize(layout, values.length) + values.length * token + extraBytes(values, format, width, signed)
+    );
   }
 
   function literal(bytes: Uint8Array, offset: number, value: number) {
     if (c && value === INT32_MIN) return ascii(bytes, offset, 'INT32_MIN');
     if (signed && value < 0) bytes[offset++] = 45;
-    if (masm && ((value >>> shift) & 15) >= 10) bytes[offset++] = 48;
+    if (masm && masmDigit(value, width)) bytes[offset++] = 48;
     offset = ascii(bytes, offset, prefix);
     const magnitude = signed ? Math.abs(value) : value;
-    for (let bit = shift - 4; bit >= 0; bit -= 8) {
+    for (let bit = (width - 1) * 8; bit >= 0; bit -= 8) {
       const pair = HEX_PAIRS[(magnitude >>> bit) & 255]!;
       bytes[offset++] = pair.charCodeAt(0);
       bytes[offset++] = pair.charCodeAt(1);
     }
     if (masm) bytes[offset++] = 104;
-    if (c && value < -32767) bytes[offset++] = 76;
+    if (c && needsLong(value)) bytes[offset++] = 76;
     return offset;
   }
 

@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.100 · December 24, 2026
+
+Compare existing file fixtures, previews, complete worker downloads and checks at each row boundary. Exercise Java declarations at 4,096 and 4,097 values, signed minima and all assembler widths. Check all 35 browser variants against 2.0.99.
+
 ## Version 2.0.99 · December 24, 2026
 
 Check both export paths at 8,191, 8,192, 8,193 and 65,537 samples. Verify transferred bytes and retained text, and compare the uncompressed production scripts with the 138,352 bytes in 2.0.98. Keep the 136 KiB ceiling.

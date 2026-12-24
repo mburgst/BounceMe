@@ -1,3 +1,4 @@
+import { ascii, punctuationSize, type SourceLayout } from './source-layout';
 import type { ExportResult } from './settings';
 
 const ENCODING_CHUNK_CHARACTERS = 64 * 1024;
@@ -110,9 +111,6 @@ function writeDecimal(bytes: Uint8Array, offset: number, magnitude: number) {
   return offset;
 }
 
-const kickHeader = new TextEncoder().encode('.var sineTable = List()\n');
-const kickOpening = new TextEncoder().encode('.eval sineTable.add(');
-
 // Compare canonical ASCII without creating a row string. The known digit count
 // forbids leading zeroes and keeps the accumulator exact even on malformed input.
 function decimalEnd(bytes: Uint8Array, offset: number, value: number) {
@@ -128,64 +126,46 @@ function decimalEnd(bytes: Uint8Array, offset: number, value: number) {
   return actual === magnitude ? end : -1;
 }
 
-function hasPrefix(bytes: Uint8Array, offset: number, token: Uint8Array) {
-  for (let i = 0; i < token.length; i++) {
-    if (bytes[offset + i] !== token[i]) return false;
-  }
+function matchesToken(bytes: Uint8Array, offset: number, token: string) {
+  for (let i = 0; i < token.length; i++) if (bytes[offset + i] !== token.charCodeAt(i)) return false;
   return true;
 }
 
-function kickSeparator(bytes: Uint8Array, offset: number, end: boolean) {
-  return bytes[offset] === (end ? 41 : 44) && bytes[offset + 1] === (end ? 10 : 32);
-}
-
-/** Keep row punctuation, line endings and the entire tail in the integrity check. */
-export function* matchesDecimalList(values: Int32Array, bytes: Uint8Array, kick: boolean, columns: number) {
-  if (kick && !hasPrefix(bytes, 0, kickHeader)) return false;
-  let offset = kick ? kickHeader.length : 0;
+/** Validate every decimal digit and every delimiter, including the final newline. */
+export function* matchesDecimalList(values: Int32Array, bytes: Uint8Array, layout: SourceLayout) {
+  const { head, separator, row, tail, columns } = layout;
+  let offset = 0;
   for (let i = 0; i < values.length; i++) {
     if (i % 1024 === 1023) yield;
-    if (kick && i % columns === 0) {
-      if (!hasPrefix(bytes, offset, kickOpening)) return false;
-      offset += kickOpening.length;
-    }
-    offset = decimalEnd(bytes, offset, values[i]!);
+    const token = i === 0 ? head : i % columns === 0 ? row : separator;
+    if (!matchesToken(bytes, offset, token)) return false;
+    offset = decimalEnd(bytes, offset + token.length, values[i]!);
     if (offset < 0) return false;
-    const last = i + 1 === values.length;
-    if (kick) {
-      const end = last || (i + 1) % columns === 0;
-      if (!kickSeparator(bytes, offset, end)) return false;
-      offset += 2;
-    } else if (bytes[offset++] !== (last ? 10 : 44)) return false;
   }
-  return offset === bytes.length;
+  return (
+    offset + tail.length + 1 === bytes.length &&
+    matchesToken(bytes, offset, tail) &&
+    bytes[offset + tail.length] === 10
+  );
 }
 
-/** Decimal CSV and Kick lists need only ASCII digits, minus signs and fixed punctuation.
- * Size the result exactly, then write each magnitude backwards into its own digit span. */
-export function decimalList(values: Int32Array, kick: boolean, columns: number) {
-  const rows = Math.ceil(values.length / columns);
-  let length = kick ? kickHeader.length + rows * kickOpening.length + 2 * values.length : values.length;
+/** Fill a single exact-size UTF-8 buffer with ASCII punctuation and digits. */
+export function decimalList(values: Int32Array, layout: SourceLayout) {
+  const { head, separator, row, tail, columns } = layout;
+  let length = punctuationSize(layout, values.length);
   for (let i = 0; i < values.length; i++) {
     const n = values[i]!;
     length += n < 0 ? 1 + digitCount(-n) : digitCount(n);
   }
   const bytes = new Uint8Array(length);
-  if (kick) bytes.set(kickHeader);
-  let offset = kick ? kickHeader.length : 0;
+  let offset = 0;
   for (let i = 0; i < values.length; i++) {
-    if (kick && i % columns === 0) {
-      bytes.set(kickOpening, offset);
-      offset += kickOpening.length;
-    }
+    offset = ascii(bytes, offset, i === 0 ? head : i % columns === 0 ? row : separator);
     offset = writeDecimal(bytes, offset, values[i]!);
-    const last = i + 1 === values.length;
-    if (kick) {
-      const end = last || (i + 1) % columns === 0;
-      bytes[offset++] = end ? 41 : 44;
-      bytes[offset++] = end ? 10 : 32;
-    } else bytes[offset++] = last ? 10 : 44;
   }
+  offset = ascii(bytes, offset, tail);
+  if (offset !== length - 1) throw new Error('Incorrect decimal export size.');
+  bytes[offset] = 10;
   return bytes;
 }
 

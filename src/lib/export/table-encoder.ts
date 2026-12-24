@@ -1,7 +1,6 @@
 import {
   TEXT_PREVIEW_LIMIT,
   BINARY_PREVIEW_BYTES,
-  type Width,
   type TypeInfo,
   type ActualElementType,
   exportMetadata,
@@ -21,52 +20,9 @@ import {
 } from './text-encoding';
 import { encodeBinary, binaryPreview } from './binary';
 import { encodeHex, matchesHex } from './hex-encoding';
-import { languageRows } from './languages';
-import { assemblyRows, kickList } from './assembly';
 import { previewPlan } from './preview';
-import { VALUES_PER_LINE, chunk, signedLiteral } from './literals';
-
-function* csv(values: ArrayLike<number>, hexadecimal: boolean, width: Width): Iterable<string> {
-  // Native joins avoid one temporary JS array per 16 values. Even 4096
-  // signed Int32 literals plus separators fit within one encoding block.
-  if (!hexadecimal && values instanceof Int32Array && ArrayBuffer.isView(values)) {
-    const size = 4096;
-    for (let i = 0; i < values.length; i += size) yield values.subarray(i, i + size).join(',');
-    return;
-  }
-  const format = (value: number) => signedLiteral(value, hexadecimal, '0x', width);
-
-  for (let start = 0; start < values.length; start += VALUES_PER_LINE) {
-    yield chunk(values, start, format, ',');
-  }
-}
-
-function formattedRows(values: ArrayLike<number>, settings: ExportSettings, info: TypeInfo) {
-  const width = info.width;
-  const hexadecimal = settings.numberBase === 'hex';
-  let parts: Iterable<string>;
-  switch (settings.format) {
-    case 'kick':
-      parts = kickList(values, hexadecimal, width);
-      break;
-    case 'csv':
-      return { parts: csv(values, hexadecimal, width), separator: ',' };
-    case 'turbo':
-    case 'acme':
-    case 'dasm':
-    case 'masm':
-      parts = assemblyRows(values, settings.format, hexadecimal, width);
-      break;
-    case 'c':
-    case 'java':
-    case 'javascript':
-      parts = languageRows(values, settings.format, hexadecimal, info);
-      break;
-    default:
-      throw new TypeError('Binary data does not have source text.');
-  }
-  return { parts, separator: '\n' };
-}
+import { formattedRows } from './literals';
+import { sourceLayout } from './source-layout';
 
 /** Source formats use ASCII literals. Check one bounded row at a time, including
  * delimiters and the final newline, without decoding or copying the whole file. */
@@ -89,7 +45,11 @@ export function* matchesSource(
     settings.numberBase === 'decimal' &&
     (settings.format === 'csv' || settings.format === 'kick')
   ) {
-    return yield* matchesDecimalList(values, source, settings.format === 'kick', VALUES_PER_LINE);
+    return yield* matchesDecimalList(
+      values,
+      source,
+      sourceLayout(settings.format, typeInfo[type], values.length, false),
+    );
   }
   const { parts, separator } = formattedRows(values, settings, typeInfo[type]);
   let offset = 0;
@@ -194,7 +154,7 @@ function workerSource(values: Int32Array, settings: ExportSettings, info: TypeIn
   if (settings.numberBase === 'hex' && settings.format !== 'binary')
     return encodeHex(values, settings.format, info);
   if (settings.format === 'csv' || settings.format === 'kick')
-    return decimalList(values, settings.format === 'kick', VALUES_PER_LINE);
+    return decimalList(values, sourceLayout(settings.format, info, values.length, false));
   const { parts, separator } = formattedRows(values, settings, info);
   return encodeWorkerRows(parts, separator, values.length);
 }

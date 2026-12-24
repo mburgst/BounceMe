@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.100 — December 24, 2026
+
+- Centralize row layout, separators, language wrappers and assembler directives for all nine text formats. The preview and full-file paths now share these rules.
+- Reuse the same signed-literal, C suffix, MASM prefix and Java chunk rules across output sizes.
+
 ## 2.0.99 — December 24, 2026
 
 - Separate the public export API from the worker’s text output. The browser only ships the encoders it needs for previews and downloads.
