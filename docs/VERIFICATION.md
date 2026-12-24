@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.105 · December 24, 2026
+
+Compare worker, active validation and end-to-end times separately for each of the 51 downloads. A warning requires both a median increase of at least 5% and 8 ms and a majority of paired rounds exceeding that threshold. Use file size and SHA-256 to filter history. Expired artifacts may reduce historical coverage. Test noisy samples, invalid data and damaged file references.
+
 ## Version 2.0.104 · December 24, 2026
 
 Reuse a single Int32Array, replace 0 with 300 and check both automatic UInt16 output and rejection of UInt8. Check changes of sign, a changed sample beyond the preview limit and a detached buffer. Re-run the worker download comparisons.

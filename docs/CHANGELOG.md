@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.105 — December 24, 2026
+
+- Record all three export timing rounds and flag repeated slowdowns in the GitHub Actions summary. Existing correctness and performance checks remain mandatory.
+- Include historical medians for matching files from up to three successful main builds in the quality artifact.
+
 ## 2.0.104 — December 24, 2026
 
 - Reusing a TableEncoder after changing the input array now rechecks the full range. Automatic binary exports choose the correct width and explicit types reject out-of-range values.

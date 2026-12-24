@@ -128,6 +128,7 @@ async function measureExports(page, variants, signedType) {
       {
         bytes: row.bytes,
         sha256: row.sha256,
+        samples: { worker: row.worker, validation: row.validation, elapsed: row.elapsed },
         worker: median(row.worker),
         validation: median(row.validation),
         elapsed: median(row.elapsed),

@@ -49,6 +49,7 @@ Open the local address printed by Vite. Add `-- --host 0.0.0.0` to the developme
 | `npm run test:browsers` | Run the functional checks in Chromium, Firefox and WebKit |
 | `npm run test:coverage` | Check coverage of TypeScript modules exercised by the Node tests and write `coverage/lcov.info` |
 | `npm run test:quality` | Compare screenshots, seven mixer outputs, interaction times and 51 download variants in Chromium. Check validation, cache reuse, memory, 3,000 edits, retry, throttled Int32 exports and clipboard preparation. Requires Python 3 and curl or a local reference ZIP. See [verification](docs/VERIFICATION.md) |
+| `node verification/record-trends.mjs` | Analyze three paired rounds after the browser quality run. GitHub Actions also lists medians for identical exports from up to three prior successful main builds in `coverage/export-trends.json`. |
 | `node verification/benchmark-browser.mjs` | Measure time to Ready and worker payload sizes in Chromium |
 | `npm run benchmark:exports` | Compare worker and validation time for 50 signed Int8, Int16 and Int32 text exports of 999,999 values. Each row includes the exact byte count and SHA-256 digest. |
 | `npm run test:exports` | Run C, C++, JavaScript and Java worker downloads through GCC, G++, Node and a JDK. Check 50 large text files against the hashes from v2.0.98 |

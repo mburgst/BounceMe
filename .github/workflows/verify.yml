@@ -38,6 +38,9 @@ jobs:
         run: node scripts/verified-build.mjs
 
   verify:
+    permissions:
+      contents: read
+      actions: read
     needs: lookup
     if: >-
       !cancelled() && (github.event_name != 'push' || !github.event.deleted) &&
@@ -91,6 +94,11 @@ jobs:
       - name: Check visual output, full exports, performance, memory and rapid edits
         if: matrix.node == 24
         run: bash .github/scripts/run-browser-tests.sh verification/quality-browser.mjs
+      - name: Check repeated export timings and historical runs
+        if: matrix.node == 24
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node verification/record-trends.mjs
       - name: Compare uncompressed JavaScript with the preceding release
         if: matrix.node == 24
         run: |
