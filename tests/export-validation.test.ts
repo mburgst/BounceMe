@@ -75,6 +75,40 @@ test('decimal pairs preserve every four-digit combination and interior zeroes', 
   }
 });
 
+test('decimal validation rejects matching prefixes, leading zeroes and overflow in a later block', () => {
+  const settings = { format: 'kick', elementType: 'int32', numberBase: 'decimal' } as const;
+  const values = new Int32Array(2050);
+  values.set([10, -2147483648, 2147483647], 2047);
+  const { text, bytes } = exportData(values, settings);
+  assert.deepEqual(scan(values, settings, bytes), { valid: true, pauses: 2 });
+  for (const [original, malformed] of [
+    ['10', '100'],
+    ['10', '010'],
+    ['-2147483648', '-214748364'],
+    ['-2147483648', '-02147483648'],
+    ['2147483647', '6442450943'],
+    ['2147483647', '1'.repeat(10000)],
+  ] as const) {
+    const invalid = text.replace(original, malformed);
+    assert.notEqual(invalid, text);
+    assert.equal(scan(values, settings, new TextEncoder().encode(invalid)).valid, false);
+  }
+});
+
+test('decimal validation preserves the last unsigned 32-bit value across a row and pause', () => {
+  const settings = { format: 'dasm', elementType: 'int32', numberBase: 'decimal' } as const;
+  const values = new Int32Array(1025).fill(-1);
+  const { bytes, text } = exportData(values, settings);
+  assert.ok(text.endsWith('    dc.l 4294967295\n'));
+  assert.deepEqual(scan(values, settings, bytes), { valid: true, pauses: 1 });
+  const boundary = text.lastIndexOf('dc.l');
+  for (const i of [boundary - 5, boundary, boundary + 4, bytes.length - 2]) {
+    const bad = bytes.slice();
+    bad[i] = 0;
+    assert.equal(scan(values, settings, bad).valid, false);
+  }
+});
+
 test('decimal language bytes preserve signed extrema, Java chunk boundaries and C minimum macros', () => {
   const edges = [-2147483648, 2147483647, -1000000000, 1000000000, 0, -1, 1, 100, 99999, -99999];
   for (const format of ['c', 'java', 'javascript'] as const) {

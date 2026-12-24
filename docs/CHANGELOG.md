@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.111 — December 24, 2026
+
+- Validate decimal values directly against the expected magnitude without counting digits first. Locate the next row once per block and check separators in place.
+- Keep validation interruptible every 1,024 values. Reject altered signs, numeric prefixes, leading zeroes, overflow and damaged row boundaries.
+
 ## 2.0.110 — December 24, 2026
 
 - Alternate the order of the previous and current build in paired export benchmarks for all three browsers and the Chromium quality run.

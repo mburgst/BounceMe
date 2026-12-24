@@ -5,13 +5,14 @@ export function matchesToken(bytes: Uint8Array, offset: number, token: string) {
   return true;
 }
 
-/** Start a row or consume one value separator. Both numeric readers use the
- * same layout and report a malformed token as a negative byte offset. */
+export function rowPrefixEnd(bytes: Uint8Array, offset: number, i: number, layout: ByteLayout) {
+  const prefix = i === 0 ? layout.head : layout.row;
+  return matchesToken(bytes, offset, prefix) ? offset + prefix.length : -1;
+}
+
+/** Start a row or consume one value separator. A negative offset signals malformed input. */
 export function delimiterEnd(bytes: Uint8Array, offset: number, i: number, layout: ByteLayout) {
-  if (i % layout.columns === 0) {
-    const prefix = i === 0 ? layout.head : layout.row;
-    return matchesToken(bytes, offset, prefix) ? offset + prefix.length : -1;
-  }
+  if (i % layout.columns === 0) return rowPrefixEnd(bytes, offset, i, layout);
   if (bytes[offset++] !== layout.comma) return -1;
   if (layout.space && bytes[offset++] !== layout.space) return -1;
   return offset;

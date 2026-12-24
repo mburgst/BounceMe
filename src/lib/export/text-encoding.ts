@@ -1,4 +1,4 @@
-import { checkBlocks, delimiterEnd, matchesToken } from './byte-validation';
+import { checkBlocks, matchesToken, rowPrefixEnd } from './byte-validation';
 import { ascii, C_INT32_MIN, punctuationSize, unsigned, type ByteLayout } from './source-layout';
 import { INT32_MIN, type ExportResult } from './settings';
 
@@ -110,28 +110,38 @@ function writeDecimal(bytes: Uint8Array, offset: number, magnitude: number) {
   return end;
 }
 
-// Compare canonical ASCII without creating a row string. The known digit count
-// forbids leading zeroes and keeps the accumulator exact even on malformed input.
+// A nonzero leading digit makes the accumulator strictly increasing. Once
+// it reaches the expected magnitude the next byte must be punctuation.
+// Even a malformed Int32 literal needs at most ten digits to reach that bound.
 function decimalEnd(bytes: Uint8Array, offset: number, value: number) {
   if (value < 0 && bytes[offset++] !== 45) return -1;
   const magnitude = Math.abs(value);
-  const end = offset + digitCount(magnitude);
-  let actual = 0;
-  while (offset < end) {
+  let actual = bytes[offset++]! - 48;
+  if (actual === 0) return magnitude === 0 ? offset : -1;
+  if (!(actual >= 1 && actual <= 9)) return -1;
+  while (actual < magnitude) {
     const digit = bytes[offset++]! - 48;
     if (!(digit >= 0 && digit <= 9)) return -1;
     actual = actual * 10 + digit;
   }
-  return actual === magnitude ? end : -1;
+  return actual === magnitude ? offset : -1;
 }
 
 /** Validate decimal digits and C's signed minimum directly from the file. */
 export function matchesDecimalList(values: Int32Array, bytes: Uint8Array, layout: ByteLayout) {
-  const { memoryWidth, c, tail } = layout;
+  const { memoryWidth, c, tail, columns, comma, space } = layout;
   return checkBlocks(values.length, bytes, tail, (start, end, offset) => {
+    // A block can start partway through a row. Locate the first boundary once.
+    let nextRow = Math.ceil(start / columns) * columns;
     for (let i = start; i < end; i++) {
-      offset = delimiterEnd(bytes, offset, i, layout);
-      if (offset < 0) return -1;
+      if (i === nextRow) {
+        offset = rowPrefixEnd(bytes, offset, i, layout);
+        if (offset < 0) return -1;
+        nextRow += columns;
+      } else {
+        if (bytes[offset++] !== comma) return -1;
+        if (space && bytes[offset++] !== space) return -1;
+      }
       const n = memoryWidth ? unsigned(values[i]!, memoryWidth) : values[i]!;
       if (c && n === INT32_MIN) {
         if (!matchesToken(bytes, offset, C_INT32_MIN)) return -1;

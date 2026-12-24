@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.111 · December 24, 2026
+
+Exercise signed limits, the unsigned 32-bit maximum and extra digits around row and 1,024-value block boundaries. Confirm that nonzero digits increase the accumulator until it reaches or exceeds the expected magnitude within ten digits. Require the exact delimiter or end of file even after a matching prefix.
+
 ## Version 2.0.110 · December 24, 2026
 
 Check three alternating rounds per table width. Unsigned and Int32 batches start with the previous build. Int16 starts with the current build. Both pages process every format before repeating a measurement. Compare all 51 files and seven mixer modes, check page errors, and stop on incomplete rounds.
