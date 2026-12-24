@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.104 · December 24, 2026
+
+Reuse a single Int32Array, replace 0 with 300 and check both automatic UInt16 output and rejection of UInt8. Check changes of sign, a changed sample beyond the preview limit and a detached buffer. Re-run the worker download comparisons.
+
 ## Version 2.0.103 · December 24, 2026
 
 Compare every four-digit combination with native decimal formatting, including pairs with interior zeroes. Test signed extrema, corrupted headers, line breaks, incomplete rows, trailing bytes and the Java chunk boundary. Re-run the compiler audits and 50 complete file comparisons. Compare all 51 browser download cases with the preceding release and measure the signed exports against 2.0.98.

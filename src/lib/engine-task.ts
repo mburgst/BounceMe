@@ -1,7 +1,8 @@
 import type { GeneratorSettings } from './core/types';
 import type { EngineSnapshot } from './engine-protocol';
 import { GenerationCache } from './generation-cache';
-import { TEXT_PREVIEW_LIMIT, TableEncoder, exportText, type ExportSettings } from './export';
+import { encodeTable } from './export/table-encoder';
+import { TEXT_PREVIEW_LIMIT, exportText, type ExportSettings } from './export';
 
 export { TEXT_PREVIEW_LIMIT };
 export { canonicalGenerationSettings, generationSettingsKey } from './generation-identity';
@@ -16,7 +17,7 @@ export type {
 /** One calculation is shared by the graph, preview, clipboard and download. */
 export class EngineSession {
   private readonly generations = new GenerationCache();
-  private readonly encoder = new TableEncoder();
+  private lastRange?: { source: Int32Array; min: number; max: number };
   private lastPreview?: { source: Int32Array; key: string; text: string };
 
   releaseMixer() {
@@ -27,11 +28,13 @@ export class EngineSession {
     const started = performance.now();
     const generation = this.generations.calculate(settings);
     if (this.lastPreview?.source !== generation.values) this.lastPreview = undefined;
-    const { exported, min, max, deferred, plan } = this.encoder.encode(
+    const { exported, min, max, deferred, plan } = encodeTable(
       generation.values,
       exportSettings,
       previewOnly ? TEXT_PREVIEW_LIMIT : undefined,
+      this.lastRange?.source === generation.values ? this.lastRange : undefined,
     );
+    this.lastRange = { source: generation.values, min, max };
     const { shown: previewSampleCount, limited: previewLimited } = plan;
     let previewText: string;
     if (previewLimited && !exported.isBinary) {

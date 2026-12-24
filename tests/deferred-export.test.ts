@@ -84,6 +84,35 @@ test('decimal worker output matches the reference at every Int32 digit transitio
     }
   }
 });
+test('a caller can change and reuse a typed array without truncating binary data', () => {
+  const values = Int32Array.of(12, 0);
+  const encoder = new TableEncoder();
+  const options = { ...defaultExportSettings(), format: 'binary' as const };
+  assert.equal(encoder.encode(values, options).exported.actualElementType, 'uint8');
+  values[1] = 300;
+  assert.throws(() => encoder.encode(values, { ...options, elementType: 'uint8' }), /300 at index 1/);
+  const result = encoder.encode(values, options);
+  assert.equal(result.exported.actualElementType, 'uint16');
+  assert.deepEqual([...result.exported.bytes], [12, 0, 44, 1]);
+  values[1] = -1;
+  assert.equal(encoder.encode(values, options).exported.actualElementType, 'int8');
+});
+
+test('mutable input tails and detached buffers never reuse a stale preview range', () => {
+  const encoder = new TableEncoder();
+  const values = new Int32Array(TEXT_PREVIEW_LIMIT + 1);
+  const options = { ...defaultExportSettings(), format: 'c' as const };
+  const preview = () => encoder.encode(values, options, TEXT_PREVIEW_LIMIT);
+  assert.equal(preview().max, 0);
+  values[TEXT_PREVIEW_LIMIT] = 65536;
+  const changed = preview();
+  assert.equal(changed.max, 65536);
+  assert.match(changed.exported.text, /int32_t sineTable/);
+  assert.equal(changed.deferred, true);
+  structuredClone(values, { transfer: [values.buffer] });
+  assert.throws(preview, /no values/);
+});
+
 test('worker row streaming preserves every text dialect, base, row boundary and type', () => {
   const encoder = new TableEncoder();
   for (const size of [TEXT_PREVIEW_LIMIT - 1, TEXT_PREVIEW_LIMIT, TEXT_PREVIEW_LIMIT + 1, 65537]) {

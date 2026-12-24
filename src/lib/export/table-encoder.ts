@@ -117,31 +117,38 @@ function binaryResult(
   };
 }
 
-/** Per worker. Only the engine owns these immutable arrays, never cache external inputs. */
+/** Caller-owned typed arrays can change in place between exports. */
 export class TableEncoder {
-  private last?: { source: Int32Array; min: number; max: number };
   encode(values: Int32Array, settings: ExportSettings, previewLimit?: number) {
-    const known = this.last?.source === values ? this.last : undefined;
-    const {
-      actualElementType,
-      range: { min, max },
-    } = validateExport(values, settings, known);
-    this.last = { source: values, min, max };
-    const binary = settings.format === 'binary';
-    const plan = previewPlan(values.length, actualElementType, binary, previewLimit);
-    const deferred = previewLimit !== undefined && plan.limited;
-    // The full range selects the type and validates even undisplayed values.
-    const source = deferred && !binary ? values.subarray(0, plan.shown) : values;
-    return {
-      min,
-      max,
-      plan,
-      deferred,
-      exported: binary
-        ? binaryResult(source, actualElementType, deferred)
-        : workerText(source, settings, actualElementType, deferred),
-    };
+    return encodeTable(values, settings, previewLimit);
   }
+}
+
+/** Only an engine session can supply the range of its immutable generation. */
+export function encodeTable(
+  values: Int32Array,
+  settings: ExportSettings,
+  previewLimit?: number,
+  knownRange?: { min: number; max: number },
+) {
+  const {
+    actualElementType,
+    range: { min, max },
+  } = validateExport(values, settings, knownRange);
+  const binary = settings.format === 'binary';
+  const plan = previewPlan(values.length, actualElementType, binary, previewLimit);
+  const deferred = previewLimit !== undefined && plan.limited;
+  // The full range selects the type and validates even undisplayed values.
+  const source = deferred && !binary ? values.subarray(0, plan.shown) : values;
+  return {
+    min,
+    max,
+    plan,
+    deferred,
+    exported: binary
+      ? binaryResult(source, actualElementType, deferred)
+      : workerText(source, settings, actualElementType, deferred),
+  };
 }
 
 function workerSource(values: Int32Array, settings: ExportSettings, info: TypeInfo) {

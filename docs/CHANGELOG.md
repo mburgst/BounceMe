@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.104 — December 24, 2026
+
+- Reusing a TableEncoder after changing the input array now rechecks the full range. Automatic binary exports choose the correct width and explicit types reject out-of-range values.
+- Keep range reuse inside the worker session for unchanged, engine-owned tables.
+
 ## 2.0.103 — December 24, 2026
 
 - Large decimal C, Java and JavaScript downloads now write directly into one exact-size UTF-8 buffer. The worker no longer needs temporary row strings or growing buffers for these files.
