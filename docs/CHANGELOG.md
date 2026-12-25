@@ -3,6 +3,7 @@
 ## 2.0.121 — December 25, 2026
 
 - Speed up large decimal downloads of unsigned bytes and 8-bit memory directives. A 1 KiB table supplies the digits and length of each byte in one lookup. Wider integers keep their existing writer.
+- Reuse complete, identical rows of byte values within the same download. A change to any sample ends the run. The independent validator still checks the entire file.
 - Check short CSV prefixes, interior zeroes, signed extremes and all signed and unsigned byte values against the independent text formatter.
 - Report decimal timings separately for UInt8, Int16 and Int32 in all three browser engines. Compare with the published 2.0.120 ZIP while retaining the original output sizes and SHA-256 digests from 2.0.113.
 

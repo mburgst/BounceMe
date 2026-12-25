@@ -156,6 +156,30 @@ test('every 8-bit decimal value matches the text formatter in all dialects', () 
   }
 });
 
+test('repeated byte rows preserve the header, partial tail and isolated changes at either edge', () => {
+  const encoder = new TableEncoder();
+  for (const [format, columns] of [
+    ['csv', 4096],
+    ['java', 512],
+    ['kick', 16],
+    ['masm', 16],
+    ['c', 16],
+  ] as const) {
+    const options = { ...defaultExportSettings(), format };
+    const length = Math.max(16384, 11 * columns);
+    for (const tail of [0, 1, columns - 1]) {
+      const values = Int32Array.from({ length: length + tail }, (_, i) => ((i % columns) * 73) % 256);
+      // Break runs at both ends of a row and change the encoded widths.
+      values[2 * columns] = 255;
+      values[7 * columns - 1] = 0;
+      values[values.length - 1] = 7;
+      const actual = encoder.encode(values, options).exported;
+      assert.equal(actual.bytes.buffer.byteLength, actual.bytes.length);
+      assert.deepEqual(actual.bytes, exportData(values, options).bytes, format + '/' + tail);
+    }
+  }
+});
+
 test('a caller can change and reuse a typed array without truncating binary data', () => {
   const values = Int32Array.of(12, 0);
   const encoder = new TableEncoder();

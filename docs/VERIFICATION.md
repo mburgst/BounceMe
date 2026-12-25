@@ -2,6 +2,8 @@
 
 ## Version 2.0.121 · December 25, 2026
 
+Check repeated rows of 16, 512 and 4,096 values against the independent formatter. Include a distinct header, changes at either edge of a row and partial tails. The writer compares each value before copying a complete row. The first row is always written separately.
+
 Run `npm run verify` and `npm run test:exports`. The decimal tests exercise the start of the exact-size CSV buffer, every byte literal, signed extremes, interior zeroes and incomplete rows. The independent string formatter and the receiving byte validator remain separate from the packed digit table. The timing report splits the decimal totals into nine UInt8 files, eight Int16 files and eight Int32 files.
 
 Run `npm run benchmark:browsers` followed by `node verification/check-consistency.mjs`. For offline runs, set `BOUNCEME_EXPORT_ARCHIVE` to the original 2.0.120 ZIP. The browser comparison uses this archive for timing and keeps the file sizes and digests in `verification/browser-digests-2.0.113.json` for correctness. Inspect `totals.decimal` in each comparison report. Compare worker time, validation and complete downloads separately across 25 decimal cases at 999,999 values. Check the per-format samples and warning groups as well as the totals. Each pair alternates execution order on the same runner.

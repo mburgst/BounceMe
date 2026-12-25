@@ -229,12 +229,30 @@ function byteList(values: Int32Array, layout: ByteLayout) {
   bytes[length - 1] = 10;
   let offset = prependText(bytes, length - 1, tail);
   let rowStart = Math.floor((values.length - 1) / columns) * columns;
+  let rowEnd = offset;
   const separator = (comma << 8) | space;
   for (let i = values.length - 1; i >= 0; i--) {
     offset = prependByte(view, offset, byteDigits[values[i]! & 255]!);
     if (i === rowStart) {
       offset = prependText(bytes, offset, i === 0 ? head : row);
-      rowStart -= columns;
+      // Only complete rows have the same prefix and number of elements.
+      // Compare with the following row, stopping before the distinct header.
+      if (i >= 2 * columns && i + columns <= values.length) {
+        let start = i;
+        while (start > columns && values[start - 1] === values[start - 1 + columns]) start--;
+        const repeats = Math.floor((i - start) / columns);
+        i -= repeats * columns;
+        // The encoded suffix doubles with each copy, even on a long plateau.
+        let remaining = repeats * (rowEnd - offset);
+        while (remaining > 0) {
+          const size = Math.min(remaining, rowEnd - offset);
+          bytes.copyWithin(offset - size, offset, offset + size);
+          offset -= size;
+          remaining -= size;
+        }
+      }
+      rowEnd = offset;
+      rowStart = i - columns;
     } else if (space) {
       offset -= 2;
       view.setUint16(offset, separator);
