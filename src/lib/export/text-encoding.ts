@@ -159,8 +159,12 @@ function decimalEnd(bytes: Uint8Array, view: DataView, offset: number, value: nu
     const pairs = ((digits >>> 8) & 0xff00ff) * 10 + (digits & 0xff00ff);
     return (pairs >>> 16) * 100 + (pairs & 255) === magnitude - first * 10000 ? offset + 4 : -1;
   }
-  // A nonzero leading digit makes the accumulator strictly increasing.
-  // Even a malformed Int32 literal takes at most ten digits to reach the bound.
+  return scanMagnitude(bytes, offset, magnitude);
+}
+
+// A nonzero leading digit makes the accumulator strictly increasing.
+// Even a malformed Int32 literal takes at most ten digits to reach the bound.
+function scanMagnitude(bytes: Uint8Array, offset: number, magnitude: number) {
   let actual = bytes[offset++]! - 48;
   if (actual === 0) return magnitude === 0 ? offset : -1;
   if (!(actual >= 1 && actual <= 9)) return -1;
