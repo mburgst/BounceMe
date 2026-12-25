@@ -1,4 +1,5 @@
-import { ready, median } from './browser-helpers.mjs';
+import { summarizeSamples } from './browser-samples.mjs';
+import { ready } from './browser-helpers.mjs';
 import assert from 'node:assert/strict';
 
 const modes = ['average', 'crossfade', 'add', 'subtract', 'multiply', 'minimum', 'maximum'];
@@ -53,7 +54,11 @@ export async function benchmarkMixer(page) {
       const hash = await crypto.subtle.digest('SHA-256', values);
       return Array.from(new Uint8Array(hash), n => n.toString(16).padStart(2, '0')).join('');
     });
-    stats[mode] = { runs: times.length, toReady: median(times), worker: median(calculation), sha256 };
+    stats[mode] = {
+      runs: times.length,
+      ...summarizeSamples('mixer', { toReady: times, worker: calculation }),
+      sha256,
+    };
   }
   return stats;
 }

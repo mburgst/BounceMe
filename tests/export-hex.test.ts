@@ -11,6 +11,23 @@ test('hex byte pairs preserve every word, leading zeros and high unsigned bits',
   }
 });
 
+test('only the exact uppercase character is accepted in each half of every hexadecimal pair', () => {
+  const values = new Int32Array(8193).fill(0x7fffffff);
+  const settings = { format: 'csv', numberBase: 'hex', elementType: 'int32' } as const;
+  const { bytes } = new TableEncoder().encode(values, settings).exported;
+  for (let offset = 2; offset < 10; offset++) {
+    const original = bytes[offset]!;
+    for (let byte = 0; byte <= 255; byte++) {
+      if (byte === original) continue;
+      bytes[offset] = byte;
+      const step = matchesSource(values, settings, 'int32', bytes).next();
+      assert.equal(step.done, true);
+      assert.equal(step.value, false);
+    }
+    bytes[offset] = original;
+  }
+});
+
 test('the byte writer emits every unsigned word with canonical padding in CSV and MASM', () => {
   const values = Int32Array.from({ length: 65536 }, (_, i) => i);
   const words = Array.from(values, n => n.toString(16).toUpperCase().padStart(4, '0'));

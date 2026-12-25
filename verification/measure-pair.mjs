@@ -1,3 +1,4 @@
+import { checkPair } from './browser-contract.mjs';
 import assert from 'node:assert/strict';
 import { benchmark, preparePage, scriptBytes } from './measure-browser.mjs';
 import { measureExports } from './browser-exports.mjs';
@@ -31,7 +32,9 @@ export async function measurePair(browser, previous, current, { checkCurrent, ch
     if (checkBoundaries) exportOrder.boundaries = await checkBoundaries(pair);
     assert.deepEqual(errors, []);
     for (const { stats } of pair) assert.equal(Object.keys(stats.exports).length, 51);
-    return { previous: pair[0].stats, ...pair[1].stats, exportOrder };
+    const result = { previous: pair[0].stats, ...pair[1].stats, exportOrder };
+    checkPair(result, previous, Boolean(checkBoundaries));
+    return result;
   } finally {
     await Promise.all(pair.map(({ page }) => page.close()));
   }

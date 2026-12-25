@@ -1,4 +1,5 @@
-import { ready, median } from './browser-helpers.mjs';
+import { summarizeSamples } from './browser-samples.mjs';
+import { ready } from './browser-helpers.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -132,8 +133,10 @@ async function measureRound(page, variants, signedType, stats, round) {
       elapsed: [],
       initialMs: [],
       longestMs: [],
+      previewLongestMs: [],
       slices: [],
     });
+    row.previewLongestMs.push(Math.max(0, ...replies.slice(0, -1).map(reply => reply.longestMs)));
     row.longestMs.push(result.longestMs);
     row.slices.push(result.slices);
     row.initialMs.push(result.initialMs);
@@ -145,17 +148,8 @@ async function measureRound(page, variants, signedType, stats, round) {
 }
 
 function summarize(row) {
-  return {
-    bytes: row.bytes,
-    sha256: row.sha256,
-    samples: { worker: row.worker, validation: row.validation, elapsed: row.elapsed },
-    worker: median(row.worker),
-    validation: median(row.validation),
-    elapsed: median(row.elapsed),
-    initialMs: median(row.initialMs),
-    longestMs: median(row.longestMs),
-    slices: median(row.slices),
-  };
+  const { bytes, sha256, ...samples } = row;
+  return { bytes, sha256, ...summarizeSamples('exports', samples) };
 }
 
 export async function checkRecovery(browser, url) {

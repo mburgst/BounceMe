@@ -2,6 +2,7 @@ import type { GenerationResult, GeneratorSettings } from './core';
 import type { GenerationIdentity as Identity } from './generation-identity';
 import { scanSize as blockSize, type ExtremaBatch, type MeasureRange } from './sample-extrema';
 import { valueRange } from './export/settings';
+import { roundToEven } from './core/quantization';
 
 export interface CheckedSamples {
   identity: Identity;
@@ -32,15 +33,33 @@ function* sampleRange(values: Int32Array, batch: ExtremaBatch, measure?: Measure
   return { min, max };
 }
 
+function* requireEqual(a: Int32Array, b: Int32Array) {
+  if (a === b) return;
+  yield* scan(a.length, (start, end) => {
+    for (let i = start; i < end; i++) {
+      if (a[i] !== b[i]) throw new Error('Inconsistent generation values.');
+    }
+  });
+}
+
+// Only these plans can be verified exactly from rounded previews. Fractional
+// gains and arithmetic mixes need the unrounded sources held by the worker.
 function* validateSelection(
   identity: Identity,
-  { pattern1Values: a, pattern2Values: b, absoluteValues }: GenerationResult,
+  { pattern1Values: a, pattern2Values: b, absoluteValues: output }: GenerationResult,
+  range: { min: number; max: number },
 ) {
-  const selected = identity.output === 'mix' ? null : identity.output === 'a' ? a : b;
-  if (selected && selected !== absoluteValues) {
-    yield* scan(absoluteValues.length, (start, end) => {
+  if (identity.keyA === identity.keyB) yield* requireEqual(a, b);
+  const { plan, settings } = identity;
+  if (plan.kind === 'channel') return yield* requireEqual(plan.selected === 0 ? a : b, output);
+  if (plan.kind === 'midpoint') {
+    const midpoint = roundToEven((settings.minimum + settings.maximum) / 2);
+    if (range.min !== midpoint || range.max !== midpoint) throw new Error('Inconsistent mixer midpoint.');
+  } else if (plan.kind === 'extremum') {
+    const select = plan.mixer.mixMode === 'minimum' ? Math.min : Math.max;
+    yield* scan(output.length, (start, end) => {
       for (let i = start; i < end; i++) {
-        if (selected[i] !== absoluteValues[i]) throw new Error('Inconsistent generation values.');
+        if (output[i] !== select(a[i]!, b[i]!)) throw new Error('Inconsistent mixer extremum.');
       }
     });
   }
@@ -54,7 +73,6 @@ export function* validateSamples(
   received?: CheckedSamples,
 ) {
   const { values, absoluteValues, pattern1Values: a, pattern2Values: b } = generation;
-  yield* validateSelection(identity, generation);
   // Only immutable arrays from the immediately preceding delivery can be reused.
   // A new buffer is always scanned even if all of its settings look familiar.
   const ranges: CheckedSamples['ranges'] = new Map();
@@ -65,6 +83,7 @@ export function* validateSamples(
     if (range.min < minimum || range.max > maximum) throw new Error('Inconsistent generation values.');
     ranges.set(samples, range);
   }
+  yield* validateSelection(identity, generation, ranges.get(absoluteValues)!);
   if (
     received &&
     values === received.generation.values &&

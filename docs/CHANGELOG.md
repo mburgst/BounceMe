@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.119 — December 25, 2026
+
+- Check equivalent waveforms, muted mixes and full-level minimum and maximum against the received channels before displaying or exporting a result. Keep checks interruptible even for 999,999 values.
+- Validate hexadecimal downloads two digits at a time and track row starts without a division per value. Preserve all export formats and reject invalid characters in either half of a digit pair.
+- Check every browser case against a fixed list of case identifiers, byte counts and SHA-256 digests. Reject missing or substituted cases, invalid timings, incorrect medians and out-of-order rounds.
+- Keep the individual timing samples and report isolated and repeated long tasks separately for each browser. Use the same pinned performance archive for local and automated browser comparisons.
+
 ## 2.0.118 — December 25, 2026
 
 - Write decimal pairs backwards into the exact-size output buffer to avoid a second digit count. Store hexadecimal pairs in display order at any byte alignment and track row boundaries without per-value division.

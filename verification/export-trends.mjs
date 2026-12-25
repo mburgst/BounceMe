@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 
 const metrics = ['worker', 'validation', 'elapsed'];
-const round = value => Math.round(value * 10) / 10;
+// JSON encodes negative zero as 0. Keep live and reloaded reports identical.
+const round = value => Math.round(value * 10) / 10 || 0;
 const nsPerMs = 1_000_000;
 
 // Normalize timer noise once. Keep sums, differences and the inclusive 5%

@@ -10,14 +10,6 @@ export function rowPrefixEnd(bytes: Uint8Array, offset: number, i: number, layou
   return matchesToken(bytes, offset, prefix) ? offset + prefix.length : -1;
 }
 
-/** Start a row or consume one value separator. A negative offset signals malformed input. */
-export function delimiterEnd(bytes: Uint8Array, offset: number, i: number, layout: ByteLayout) {
-  if (i % layout.columns === 0) return rowPrefixEnd(bytes, offset, i, layout);
-  if (bytes[offset++] !== layout.comma) return -1;
-  if (layout.space && bytes[offset++] !== layout.space) return -1;
-  return offset;
-}
-
 /** Keep the inner loops synchronous. Yield between blocks so the UI can
  * interrupt validation, then require exactly one final LF and no extra data. */
 export function* checkBlocks(

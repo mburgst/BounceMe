@@ -1,4 +1,4 @@
-import { checkBlocks, delimiterEnd, matchesToken } from './byte-validation';
+import { checkBlocks, rowPrefixEnd, matchesToken } from './byte-validation';
 import { HEX_PAIRS } from './literals';
 import { INT32_MIN, type TypeInfo, type Width } from './settings';
 import {
@@ -130,11 +130,14 @@ for (let i = 0; i < 6; i++) nibbles[65 + i] = 10 + i;
 function hexEnd(bytes: Uint8Array, offset: number, digits: number, expected: number) {
   const end = offset + digits;
   if (end > bytes.length) return -1;
+  // Decode two nibbles per iteration. A 255 sentinel in either half
+  // must be rejected even if subsequent shifts would discard it.
   let actual = 0;
   while (offset < end) {
-    const digit = nibbles[bytes[offset++]!]!;
-    if (digit > 15) return -1;
-    actual = (actual << 4) | digit;
+    const high = nibbles[bytes[offset++]!]!;
+    const low = nibbles[bytes[offset++]!]!;
+    if ((high | low) > 15) return -1;
+    actual = (actual << 8) | (high << 4) | low;
   }
   return actual >>> 0 === expected ? end : -1;
 }
@@ -175,10 +178,18 @@ export function matchesHex(values: Int32Array, format: TextFormat, info: TypeInf
       return offset;
     });
   }
+  const { columns, comma, space } = layout;
   return checkBlocks(values.length, bytes, tail, (start, end, offset) => {
+    let nextRow = Math.ceil(start / columns) * columns;
     for (let i = start; i < end; i++) {
-      offset = delimiterEnd(bytes, offset, i, layout);
-      if (offset < 0) return -1;
+      if (i === nextRow) {
+        offset = rowPrefixEnd(bytes, offset, i, layout);
+        if (offset < 0) return -1;
+        nextRow += columns;
+      } else {
+        if (bytes[offset++] !== comma) return -1;
+        if (space && bytes[offset++] !== space) return -1;
+      }
       const n = values[i]!;
       offset = literalEnd(offset, n);
       if (offset < 0) return -1;

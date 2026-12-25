@@ -1,6 +1,7 @@
+import { metrics, summarizeSamples } from './browser-samples.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { ready, median } from './browser-helpers.mjs';
+import { ready } from './browser-helpers.mjs';
 import { download, pairedRounds } from './browser-exports.mjs';
 
 // Pin the public file and preview boundaries independently of application code.
@@ -50,24 +51,8 @@ function summarize(rows) {
   assert.equal(rows.length, 3);
   const { sha256, bytes, deferred } = rows[0];
   assert.ok(rows.every(row => row.sha256 === sha256 && row.bytes === bytes && row.deferred === deferred));
-  const result = { sha256, bytes, deferred, samples: {} };
-  for (const key of [
-    'previewWorker',
-    'previewValidation',
-    'fileWorker',
-    'fileValidation',
-    'longestMs',
-    'elapsed',
-  ]) {
-    const samples = rows.map(row => row[key]);
-    assert.ok(
-      samples.every(n => Number.isFinite(n) && n >= 0),
-      key,
-    );
-    result.samples[key] = samples;
-    result[key] = median(samples);
-  }
-  return result;
+  const samples = Object.fromEntries(metrics.boundaries.map(key => [key, rows.map(row => row[key])]));
+  return { sha256, bytes, deferred, ...summarizeSamples('boundaries', samples) };
 }
 
 async function runBatch({ page, rows }) {

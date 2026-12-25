@@ -2,31 +2,12 @@ import assert from 'node:assert/strict';
 import { appendFile, readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 
-export const performanceReference = {
-  version: '2.0.113',
-  digest: '70f208e41b8a935234154e895eff93348cf012889b38196cc901766241961eb1',
-};
+import { checkPair, performanceReference } from './browser-contract.mjs';
+import { exportTotals, validationPeaks } from './browser-samples.mjs';
+import { exportTrends } from './export-trends.mjs';
 
+export { performanceReference };
 const engines = ['chromium', 'firefox', 'webkit'];
-
-function digests(report, section, count) {
-  const entries = Object.entries(report[section]);
-  assert.equal(entries.length, count, report.engine + ' ' + section);
-  return Object.fromEntries(
-    entries.map(([name, row]) => {
-      const label = [report.engine, section, name].join(' ');
-      const previous = report.previous[section][name];
-      assert.match(row.sha256, /^[a-f0-9]{64}$/, label);
-      assert.equal(row.sha256, previous?.sha256, label + ' changed from reference');
-      if (section !== 'mixer') {
-        assert.ok(Number.isSafeInteger(row.bytes) && row.bytes > 0, label);
-        assert.equal(row.bytes, previous.bytes, label + ' size');
-        return [name, { sha256: row.sha256, bytes: row.bytes }];
-      }
-      return [name, row.sha256];
-    }),
-  );
-}
 
 // No timing thresholds across machines. The same fixtures must produce
 // exactly the same bytes in each engine, independent of runner hardware.
@@ -37,20 +18,11 @@ export function checkConsistency(reports, version) {
     assert.equal(report.passed, true, report.engine);
     assert.equal(report.version, version);
     assert.deepEqual(report.reference, performanceReference);
-    assert.equal(report.previous.version, performanceReference.version);
-    const files = {
-      exports: digests(report, 'exports', 51),
-      boundaries: digests(report, 'boundaries', 22),
-      mixer: digests(report, 'mixer', 7),
-    };
-    if (!expected) {
-      expected = files;
-      continue;
-    }
-    for (const section of Object.keys(files)) {
-      for (const [name, row] of Object.entries(expected[section]))
-        assert.deepEqual(files[section][name], row, report.engine + ' mismatch for ' + section + ' ' + name);
-    }
+    const files = checkPair(report, performanceReference, true);
+    assert.deepEqual(report.totals, exportTotals(report), report.engine + ' totals');
+    assert.deepEqual(report.trends, exportTrends(report), report.engine + ' trends');
+    if (expected) assert.deepEqual(files, expected, report.engine + ' mismatch');
+    else expected = files;
   }
   return { version, reference: performanceReference, engines, ...expected };
 }
@@ -78,6 +50,7 @@ async function run() {
     '|---|---|---:|---:|---:|---:|',
   ];
   result.timings = {};
+  result.peaks = {};
   for (const report of reports) {
     result.timings[report.engine] = report.totals;
     for (const group of ['decimal', 'hex', 'binary']) {
@@ -113,6 +86,37 @@ async function run() {
       });
       summary.push('| ' + [report.engine, count, ...totals].join(' | ') + ' |');
     }
+  }
+  summary.push(
+    '',
+    '### Longest tasks across all rounds',
+    '',
+    'Counts include large exports and boundary downloads. A single slow round remains visible separately from repeat events.',
+    '',
+    '| Engine | Peak ms, reference → current | Cases ≥50 ms once | Cases ≥50 ms repeatedly |',
+    '|---|---:|---:|---:|',
+  );
+  for (const report of reports) {
+    const before = validationPeaks(report.previous),
+      after = validationPeaks(report);
+    result.peaks[report.engine] = { before, after };
+    summary.push(
+      '| ' +
+        [
+          report.engine,
+          before.maximumMs.toFixed(1) + ' → ' + after.maximumMs.toFixed(1),
+          after.isolated.length,
+          after.repeated.length,
+        ].join(' | ') +
+        ' |',
+    );
+    if (after.repeated.length)
+      console.log(
+        '::warning::' +
+          report.engine +
+          ' repeated export tasks of at least 50 ms: ' +
+          after.repeated.map(row => row.id).join(', '),
+      );
   }
   await writeFile('coverage/consistency.json', JSON.stringify(result, null, 2) + '\n');
   console.log(summary.join('\n'));

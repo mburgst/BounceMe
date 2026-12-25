@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.119 · December 25, 2026
+
+Exercise independent matching and conflicting preview buffers, midpoint ties, full-level extrema, fractional gains and interrupted or rejected updates. Check all 255 incorrect bytes at each position of an eight-digit hexadecimal literal. Compare both builds in each browser against verification/browser-digests-2.0.113.json. That file records the outputs of the original 2.0.113 archive, verified against all three engines in the 2.0.118 run. Run npm run benchmark:browsers followed by node verification/check-consistency.mjs. Inspect the peak task times and the number of cases crossing 50 ms once or repeatedly. For offline quality checks, pass the 2.0.27 visual baseline as the first positional argument and set BOUNCEME_EXPORT_ARCHIVE to the original 2.0.113 ZIP. GitHub also compares Chromium with the previous release.
+
 ## Version 2.0.118 · December 25, 2026
 
 Use npm run profile:worker to sample the same worker functions used by the browser. Ensure all 50 signed file hashes match the archived reference. Exercise odd byte offsets, partial rows and Int32 extrema in both bases. Compare the production ZIP with v2.0.113 across three browsers, 51 large exports, 22 preview boundary downloads and seven mixer modes.

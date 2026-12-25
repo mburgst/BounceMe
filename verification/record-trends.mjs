@@ -1,3 +1,4 @@
+import { validationPeaks } from './browser-samples.mjs';
 import { execFileSync } from 'node:child_process';
 import { appendFile, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -60,6 +61,7 @@ if (process.env.GH_TOKEN && process.env.GITHUB_ACTIONS) {
   }
 }
 const result = exportTrends(report, history);
+result.validationPeaks = { before: validationPeaks(report.previous), after: validationPeaks(report) };
 result.history = history.map(({ version, databaseId }) => ({ version, databaseId }));
 await writeFile('coverage/export-trends.json', JSON.stringify(result, null, 2) + '\n');
 const summary = [
@@ -106,5 +108,18 @@ if (result.groupWarnings.length) {
   if (process.env.GITHUB_ACTIONS)
     console.log('::warning::Repeated export slowdowns across ' + result.groupWarnings.join(', '));
 }
+const { maximumMs, isolated, repeated } = result.validationPeaks.after;
+summary.push(
+  '',
+  'Longest measured task across all export rounds: ' +
+    maximumMs.toFixed(1) +
+    ' ms. Files reaching 50 ms once: ' +
+    isolated.length +
+    '. Files reaching it repeatedly: ' +
+    repeated.length +
+    '.',
+);
+if (repeated.length)
+  console.log('::warning::Repeated export tasks of at least 50 ms: ' + repeated.map(row => row.id).join(', '));
 console.log(summary.join('\n'));
 if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, summary.join('\n') + '\n');

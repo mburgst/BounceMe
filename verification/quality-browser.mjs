@@ -1,3 +1,4 @@
+import { performanceReference } from './browser-contract.mjs';
 import { ready, requests } from './browser-helpers.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -244,7 +245,9 @@ function comparePerformance(current, previous) {
 
 const { version } = JSON.parse(await readFile('package.json', 'utf8'));
 const releases = process.env.BOUNCEME_RELEASES;
-const reference = releases ? previousRelease(JSON.parse(await readFile(releases, 'utf8')), version) : baseline;
+const reference = releases
+  ? previousRelease(JSON.parse(await readFile(releases, 'utf8')), version)
+  : performanceReference;
 await mkdir('coverage', { recursive: true });
 const browser = await chromium.launch({ channel: process.env.BOUNCEME_BROWSER_CHANNEL, args: ['--disable-gpu'] });
 const report = { browser: browser.version(), version, limits, baseline, reference };
@@ -268,7 +271,11 @@ try {
       },
       process.argv[2],
     );
-    if (!report.previous) Object.assign(report, await withReference(reference, measure));
+    if (!report.previous)
+      Object.assign(
+        report,
+        await withReference(reference, measure, releases ? undefined : process.env.BOUNCEME_EXPORT_ARCHIVE),
+      );
     report.scripts = {
       current: report.scriptBytes,
       previous: report.previous.scriptBytes,
