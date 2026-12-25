@@ -83,12 +83,6 @@ export function encodeSource(source: TextSource): { bytes: Uint8Array; text?: st
   return { bytes };
 }
 
-function digitCount(n: number) {
-  if (n < 65536) return decimalWidths[n]!;
-  if (n < 1000000) return n < 100000 ? 5 : 6;
-  return n < 10000000 ? 7 : n < 100000000 ? 8 : n < 1000000000 ? 9 : 10;
-}
-
 // Cover all 16-bit magnitudes, including unsigned memory directives.
 const decimalWidths = new Uint8Array(65536);
 for (let n = 1, start = 0; start < decimalWidths.length; n++) {
@@ -98,7 +92,22 @@ for (let n = 1, start = 0; start < decimalWidths.length; n++) {
 }
 
 function decimalSize(n: number) {
-  return (n < 0 ? 1 : 0) + digitCount(Math.abs(n));
+  const m = Math.abs(n);
+  const width =
+    m < 65536
+      ? decimalWidths[m]!
+      : m < 100000
+        ? 5
+        : m < 1000000
+          ? 6
+          : m < 10000000
+            ? 7
+            : m < 100000000
+              ? 8
+              : m < 1000000000
+                ? 9
+                : 10;
+  return (n < 0 ? 1 : 0) + width;
 }
 
 // Pack ASCII digits in DataView's default big-endian order, preserving interior zeroes.
@@ -114,24 +123,24 @@ for (let i = 0; i < decimalGroups.length; i++) {
 
 function prependDecimal(view: DataView, cursor: number, value: number) {
   let n = Math.abs(value);
-  while (n >= 65536) {
+  while (n >= 10000) {
     const high = (n / 10000) >>> 0;
     view.setUint32(cursor - 4, decimalGroups[n - high * 10000]!);
     cursor -= 4;
     n = high;
   }
-  if (cursor >= 5) {
-    // At most five digits remain. Earlier punctuation and signs replace padding.
-    const high = (n / 10000) >>> 0;
-    view.setUint32(cursor - 4, decimalGroups[n - high * 10000]!);
-    view.setUint8(cursor - 5, 48 + high);
-    cursor -= decimalWidths[n]!;
+  if (n < 10) view.setUint8(--cursor, 48 + n);
+  else if (n < 100) {
+    cursor -= 2;
+    view.setUint16(cursor, decimalPairs[n]!);
+  } else if (cursor >= 4) {
+    // For three digits, the next sign, separator or header overwrites the padding byte.
+    view.setUint32(cursor - 4, decimalGroups[n]!);
+    cursor -= n < 1000 ? 3 : 4;
   } else {
-    // Only the very first CSV literals can lack room for a padded store.
-    do {
-      view.setUint8(--cursor, 48 + (n % 10));
-      n = (n / 10) >>> 0;
-    } while (n);
+    view.setUint16(1, decimalPairs[n % 100]!);
+    view.setUint8(0, 48 + ((n / 100) >>> 0));
+    cursor = 0;
   }
   if (value < 0) view.setUint8(--cursor, 45);
   return cursor;
@@ -143,28 +152,12 @@ function prependText(bytes: Uint8Array, end: number, text: string) {
   return offset;
 }
 
-function decimalEnd(bytes: Uint8Array, view: DataView, offset: number, value: number) {
+// A nonzero leading digit makes the accumulator strictly increasing. Once
+// it reaches the expected magnitude the next byte must be punctuation.
+// Even a malformed Int32 literal needs at most ten digits to reach that bound.
+function decimalEnd(bytes: Uint8Array, offset: number, value: number) {
   if (value < 0 && bytes[offset++] !== 45) return -1;
   const magnitude = Math.abs(value);
-  if (magnitude >= 1000 && magnitude < 100000) {
-    const first = (magnitude / 10000) >>> 0;
-    if (first && bytes[offset++] !== 48 + first) return -1;
-    if (offset + 4 > bytes.length) return -1;
-    // Subtract ASCII '0' in four lanes. A valid lane is 0..9, so adding
-    // 0x76 leaves its high bit clear. The lowest invalid lane always sets
-    // a high bit in one of the two words, even if it borrows from its neighbour.
-    const digits = view.getUint32(offset) - 0x30303030;
-    if ((digits | (digits + 0x76767676)) & 0x80808080) return -1;
-    // Decode the two pairs independently of the writer's lookup tables.
-    const pairs = ((digits >>> 8) & 0xff00ff) * 10 + (digits & 0xff00ff);
-    return (pairs >>> 16) * 100 + (pairs & 255) === magnitude - first * 10000 ? offset + 4 : -1;
-  }
-  return scanMagnitude(bytes, offset, magnitude);
-}
-
-// A nonzero leading digit makes the accumulator strictly increasing.
-// Even a malformed Int32 literal takes at most ten digits to reach the bound.
-function scanMagnitude(bytes: Uint8Array, offset: number, magnitude: number) {
   let actual = bytes[offset++]! - 48;
   if (actual === 0) return magnitude === 0 ? offset : -1;
   if (!(actual >= 1 && actual <= 9)) return -1;
@@ -179,17 +172,16 @@ function scanMagnitude(bytes: Uint8Array, offset: number, magnitude: number) {
 /** Validate decimal digits and C's signed minimum directly from the file. */
 export function matchesDecimalList(values: Int32Array, bytes: Uint8Array, layout: ByteLayout) {
   const { memoryWidth, c, tail, columns, comma, space } = layout;
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   if (layout.csv) {
     return checkBlocks(values.length, bytes, '', (start, end, offset) => {
       if (!start) {
-        offset = decimalEnd(bytes, view, offset, values[0]!);
+        offset = decimalEnd(bytes, offset, values[0]!);
         if (offset < 0) return -1;
         start = 1;
       }
       for (let i = start; i < end; i++) {
         if (bytes[offset++] !== comma) return -1;
-        offset = decimalEnd(bytes, view, offset, values[i]!);
+        offset = decimalEnd(bytes, offset, values[i]!);
         if (offset < 0) return -1;
       }
       return offset;
@@ -213,38 +205,60 @@ export function matchesDecimalList(values: Int32Array, bytes: Uint8Array, layout
         offset += C_INT32_MIN.length;
         continue;
       }
-      offset = decimalEnd(bytes, view, offset, n);
+      offset = decimalEnd(bytes, offset, n);
       if (offset < 0) return -1;
     }
     return offset;
   });
 }
 
+// One table covers signed literals and unsigned memory directives. Allocate it
+// only on the first large 16-bit decimal export in a supported worker.
+let wordTable: readonly [Uint32Array, Uint32Array] | undefined;
+
+function wordDigits() {
+  if (wordTable) return wordTable;
+  const highDigits = new Uint32Array(98304);
+  const lowDigits = new Uint32Array(98304);
+  for (let index = 0; index < highDigits.length; index++) {
+    const value = index - 32768;
+    const n = Math.abs(value);
+    const width = decimalWidths[n]!;
+    // The upper byte holds the length. The two low bytes are "-1" through "-6"
+    // for five-digit magnitudes, or just "-" for four-digit negatives.
+    // Earlier punctuation or values overwrite all unused leading bytes.
+    highDigits[index] = ((width + (value >>> 31)) << 24) | (width === 5 ? 0x2d30 + ((n / 10000) >>> 0) : 45);
+    // XOR changes the preceding ASCII zero (0x30) to a minus (0x2d).
+    lowDigits[index] = decimalGroups[n % 10000]! ^ (value < 0 && width < 4 ? 0x1d << (width * 8) : 0);
+  }
+
+  wordTable = [highDigits, lowDigits];
+  return wordTable;
+}
+
 // A byte literal fits in three ASCII bytes. Store its length in the high
 // byte, followed by its three zero-padded digits in display order.
 const byteDigits = new Uint32Array(256);
 for (let n = 0; n < byteDigits.length; n++) {
-  byteDigits[n] = (digitCount(n) << 24) | ((48 + Math.floor(n / 100)) << 16) | decimalPairs[n % 100]!;
+  byteDigits[n] = (decimalWidths[n]! << 24) | (decimalGroups[n]! & 0xffffff);
 }
 
-function prependByte(view: DataView, cursor: number, digits: number) {
-  const width = digits >>> 24;
-  if (cursor >= 4) {
-    // The next value, separator or header overwrites the unused high bytes.
-    view.setUint32(cursor - 4, digits);
-  } else {
-    // Only the first CSV values can have fewer than four writable bytes.
-    for (let i = 0; i < width; i++) view.setUint8(cursor - 1 - i, digits >>> (8 * i));
-  }
-  return cursor - width;
+function checkedDecimal(bytes: Uint8Array, offset: number) {
+  if (offset !== 0) throw new Error('Incorrect decimal export size.');
+  return bytes;
 }
 
-// A byte needs only one group. For assembler directives the low eight bits
-// also give the required unsigned representation of a signed byte.
-function byteList(values: Int32Array, layout: ByteLayout) {
+function compactList(
+  values: Int32Array,
+  layout: ByteLayout,
+  mask: number,
+  bias: number,
+  high: Uint32Array,
+  low?: Uint32Array,
+) {
   const { head, row, tail, columns, comma, space } = layout;
   let length = punctuationSize(layout, values.length);
-  for (let i = 0; i < values.length; i++) length += byteDigits[values[i]! & 255]! >>> 24;
+  for (let i = 0; i < values.length; i++) length += high[(values[i]! & mask) + bias]! >>> 24;
   const bytes = new Uint8Array(length);
   const view = new DataView(bytes.buffer);
   bytes[length - 1] = 10;
@@ -253,7 +267,16 @@ function byteList(values: Int32Array, layout: ByteLayout) {
   let rowEnd = offset;
   const separator = (comma << 8) | space;
   for (let i = values.length - 1; i >= 0; i--) {
-    offset = prependByte(view, offset, byteDigits[values[i]! & 255]!);
+    const n = values[i]! & mask;
+    const index = n + bias;
+    const prefix = high[index]!;
+    if (offset >= 6) {
+      if (low) {
+        view.setUint32(offset - 4, low[index]!);
+        view.setUint16(offset - 6, prefix);
+      } else view.setUint32(offset - 4, prefix);
+      offset -= prefix >>> 24;
+    } else offset = prependDecimal(view, offset, n);
     if (i === rowStart) {
       offset = prependText(bytes, offset, i === 0 ? head : row);
       // Only complete rows have the same prefix and number of elements.
@@ -279,15 +302,19 @@ function byteList(values: Int32Array, layout: ByteLayout) {
       view.setUint16(offset, separator);
     } else bytes[--offset] = comma;
   }
-  if (offset !== 0) throw new Error('Incorrect decimal export size.');
-  return bytes;
+  return checkedDecimal(bytes, offset);
 }
 
 /** Fill a single exact-size UTF-8 buffer with ASCII punctuation and digits. */
 export function decimalList(values: Int32Array, format: TextFormat, info: TypeInfo) {
   const layout = byteLayout(format, info, values.length);
-  if (info.width === 1 && (info.minimum === 0 || layout.memoryWidth === 1)) return byteList(values, layout);
-  // CSV uses an empty header and a single comma even across row boundaries.
+  if (info.width === 1 && (info.minimum === 0 || layout.memoryWidth))
+    return compactList(values, layout, 255, 0, byteDigits);
+  // Restrict the measured fast path to Chromium. Keep WebKit and unknown engines on the general writer.
+  if (info.width === 2 && globalThis.navigator?.userAgent?.includes('Chrome/')) {
+    const [high, low] = wordDigits();
+    return compactList(values, layout, layout.memoryWidth ? 65535 : -1, 32768, high, low);
+  }
   return decimalRows(values, layout);
 }
 
@@ -315,8 +342,7 @@ function decimalRows(values: Int32Array, layout: ByteLayout) {
       bytes[--offset] = comma;
     }
   }
-  if (offset !== 0) throw new Error('Incorrect decimal export size.');
-  return bytes;
+  return checkedDecimal(bytes, offset);
 }
 
 export function textResult(

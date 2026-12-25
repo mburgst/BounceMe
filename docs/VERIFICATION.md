@@ -2,7 +2,7 @@
 
 ## Version 2.0.123 · December 25, 2026
 
-Run `npm run verify` and `npm run test:exports`. The decimal checks cover unaligned inputs, truncated files and every byte substitution in representative four- and five-digit numbers. Compare all eight Int16 text formats to the independent formatter on long runs and rapidly alternating values.
+Run `npm run verify` and `npm run test:exports`. Compare every signed and unsigned 16-bit value to the independent formatter across all eight text formats. The Chromium worker allocates two 98,304-entry tables (768 KiB combined) on its first large 16-bit decimal export. Other engines keep the general writer. Check short CSV prefixes, repeated rows, alternating values, truncated files and every byte substitution in representative four- and five-digit numbers.
 
 Run `npm run test:quality`, `npm run benchmark:browsers` and `node verification/check-consistency.mjs`. Set `BOUNCEME_EXPORT_ARCHIVE` to the verified 2.0.122 ZIP for an offline comparison. In both Chromium reports, compare the elapsed time for complete Int16 decimal downloads, then inspect worker and validation times separately. Each report measures three rounds per version. Compare the same eight files in Firefox and WebKit. Keep the original 2.0.113 sizes and digests for correctness.
 

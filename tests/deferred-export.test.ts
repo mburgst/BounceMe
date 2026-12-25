@@ -156,6 +156,31 @@ test('wide decimal CSV fits every leading group at the start of the buffer', () 
   }
 });
 
+test('Chromium word tables match every signed and unsigned literal and every directive bit pattern', () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { userAgent: 'Chrome/130.0' } });
+  try {
+    const encoder = new TableEncoder();
+    for (const elementType of ['int16', 'uint16'] as const) {
+      const values = Int32Array.from({ length: 65536 }, (_, i) => (elementType === 'int16' ? i - 32768 : i));
+      for (const format of ['csv', 'kick', 'acme', 'dasm', 'masm', 'c', 'java', 'javascript'] as const) {
+        const options = { ...defaultExportSettings(), format, elementType };
+        const { bytes } = encoder.encode(values, options).exported;
+        assert.deepEqual(bytes, exportData(values, options).bytes, elementType + '/' + format);
+      }
+    }
+    const csv = { ...defaultExportSettings(), format: 'csv', elementType: 'int16' } as const;
+    for (const n of [0, -1, 12, -123, 1234, -9999, 10000, -32768]) {
+      const values = new Int32Array(16387).fill(n);
+      values[8192] = 100;
+      assert.deepEqual(encoder.encode(values, csv).exported.bytes, exportData(values, csv).bytes);
+    }
+  } finally {
+    if (original) Object.defineProperty(globalThis, 'navigator', original);
+    else Reflect.deleteProperty(globalThis, 'navigator');
+  }
+});
+
 test('Int16 decimal files preserve runs, alternating signs and partial rows', () => {
   const encoder = new TableEncoder();
   const values = Int32Array.from({ length: 16387 }, (_, i) =>
