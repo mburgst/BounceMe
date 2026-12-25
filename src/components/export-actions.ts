@@ -15,9 +15,10 @@ export function createExportActions(
   materialize: (current: () => boolean) => Promise<ExportResult>,
 ) {
   const tracker = createActionTracker();
+  // A download can supersede copy feedback without settling the clipboard write.
+  let activeCopy: (() => boolean) | undefined;
 
-  function begin(deferred: boolean, copying = false) {
-    feedback.copying = copying;
+  function begin(deferred: boolean) {
     feedback.preparing = deferred;
     feedback.message = deferred ? 'Preparing full export ...' : '';
     feedback.failed = false;
@@ -26,38 +27,53 @@ export function createExportActions(
 
   function invalidate() {
     tracker.invalidate();
+    activeCopy = undefined;
     feedback.copying = false;
     feedback.preparing = false;
     feedback.message = '';
     feedback.failed = false;
   }
 
+  async function copyFile(snapshot: EngineSnapshot, current: () => boolean) {
+    if (!snapshot.deferred) return snapshot.exported;
+    const file = await materialize(current);
+    if (!current()) throw new Error('Export cancelled.');
+    // The full file is available for download even if permission to copy it
+    // is still pending. Keep Copy disabled until the write settles.
+    feedback.preparing = false;
+    feedback.message = '';
+    return file;
+  }
+
   async function copy(snapshot: EngineSnapshot) {
     if (snapshot.exported.isBinary || feedback.copying) return;
-    const current = begin(snapshot.deferred, true);
+    const current = begin(snapshot.deferred);
+    activeCopy = current;
+    feedback.copying = true;
     try {
       const outcome = await observeCurrentAction(
-        () =>
-          copyText(
-            snapshot.previewLimited
-              ? () => (snapshot.deferred ? materialize(current) : Promise.resolve(snapshot.exported))
-              : snapshot.exported.text,
-          ),
+        () => copyText(snapshot.previewLimited ? () => copyFile(snapshot, current) : snapshot.exported.text),
         current,
       );
-      if (outcome?.ok) {
+      if (!current() || !outcome) return;
+      if (outcome.ok) {
         const count = snapshot.generation.values.length;
         feedback.message =
           formatInteger(count) + (count === 1 ? ' value' : ' values') + ' copied to the clipboard.';
-      } else if (outcome) {
+      } else {
         feedback.failed = true;
         feedback.message =
           'Copy failed: ' + (outcome.error instanceof Error ? outcome.error.message : String(outcome.error));
       }
     } finally {
-      if (current()) {
-        feedback.preparing = false;
+      if (activeCopy === current) {
+        activeCopy = undefined;
         feedback.copying = false;
+      }
+      if (current()) {
+        // A permission denial can arrive before the worker reply.
+        tracker.invalidate();
+        feedback.preparing = false;
       }
     }
   }

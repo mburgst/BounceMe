@@ -31,8 +31,9 @@ test('each historical browser assertion remains required from its first release 
     exportRecovery: 24,
     decimalMixer: 29,
     independentLevels: 34,
+    downloadDuringCopy: 120,
   })) {
-    for (let n = 9; n <= 43; n++) {
+    for (let n = 9; n <= 121; n++) {
       const profile = releaseProfile('2.0.' + n);
       assert.equal(profile[feature as keyof typeof profile], n >= first, feature + ' at 2.0.' + n);
     }

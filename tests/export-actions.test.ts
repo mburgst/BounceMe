@@ -122,6 +122,99 @@ test('clipboard item uses both new and cached file bytes, without decoding the c
   });
 });
 
+for (const path of ['item', 'text'] as const) {
+  test(path + ' clipboard permission allows a prepared download but prevents a second write', async () => {
+    const mock = mockDownloadEnvironment();
+    const file = deferred<ExportResult>();
+    const ready = deferred<string>();
+    const permission = deferred<void>();
+    let writes = 0;
+    class Item {
+      constructor(readonly data: Record<string, Promise<Blob>>) {}
+    }
+    const clipboard =
+      path === 'item'
+        ? {
+            async write(items: Item[]) {
+              writes++;
+              ready.resolve(await (await items[0]!.data['text/plain']!).text());
+              return permission.promise;
+            },
+          }
+        : {
+            writeText(text: string) {
+              writes++;
+              ready.resolve(text);
+              return permission.promise;
+            },
+          };
+    const a = setup(() => file.promise);
+    await withGlobals(
+      { ...mock.globals, navigator: { clipboard }, isSecureContext: true, ClipboardItem: Item },
+      async () => {
+        const copying = a.copy(preview);
+        assert.equal(a.feedback.preparing, true);
+        file.resolve(full.exported);
+        assert.equal(await ready.promise, full.exported.text);
+        assert.equal(a.feedback.preparing, false);
+        assert.equal(a.feedback.message, '');
+        await a.download(full, 'Test', true);
+        assert.equal(await mock.blobs[0]!.text(), full.exported.text);
+        assert.equal(a.feedback.copying, true);
+        const duplicate = a.copy(full);
+        if (path === 'text') permission.reject(new Error('Denied'));
+        else permission.resolve();
+        await Promise.all([copying, duplicate]);
+        assert.equal(writes, 1);
+        assert.equal(a.feedback.copying, false);
+        assert.equal(a.feedback.failed, false);
+        assert.equal(a.feedback.message, 'Download started: bounceme-test-9000-delta.csv');
+      },
+    );
+  });
+}
+
+test('a late successful file after an immediate denial cannot clear the error', async () => {
+  const file = deferred<ExportResult>();
+  const a = setup(() => file.promise);
+  const clipboard = {
+    async write() {
+      throw new Error('Denied');
+    },
+  };
+  await withGlobals({ navigator: { clipboard }, isSecureContext: true, ClipboardItem: class {} }, async () => {
+    await a.copy(preview);
+    file.resolve(full.exported);
+    await new Promise(done => setImmediate(done));
+    assert.deepEqual(a.feedback, {
+      message: 'Copy failed: Denied',
+      failed: true,
+      preparing: false,
+      copying: false,
+    });
+  });
+});
+
+test('late preparation cannot write stale text after switching to another table', async () => {
+  const file = deferred<ExportResult>();
+  const a = setup(() => file.promise);
+  const writes: string[] = [];
+  const clipboard = {
+    async writeText(text: string) {
+      writes.push(text);
+    },
+  };
+  await withGlobals({ navigator: { clipboard }, isSecureContext: true }, async () => {
+    const copying = a.copy(preview);
+    a.invalidate();
+    await a.copy(single);
+    file.resolve(full.exported);
+    await copying;
+    assert.deepEqual(writes, [single.exported.text]);
+    assert.equal(a.feedback.message, '1 value copied to the clipboard.');
+  });
+});
+
 test('a pending permission prompt cannot block a new table or clear a newer copy indicator', async () => {
   const first = deferred<void>(),
     second = deferred<void>();

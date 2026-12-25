@@ -6,6 +6,7 @@ import { chromium, firefox, webkit } from 'playwright';
 import { preview } from 'vite';
 import metadata from '../package.json' with { type: 'json' };
 import { releaseProfile } from './release-profile.mjs';
+import { checkClipboardDownload } from './check-clipboard.mjs';
 
 // Serve the extracted ZIP in isolation, the local build, or check a deployed URL.
 const args = process.argv.slice(2);
@@ -271,6 +272,10 @@ async function testBrowser(engine) {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     if (profile.accessibility && engine === chromium) await checkAccessibility(page, '375px');
     assert.deepEqual(errors, []);
+    if (profile.downloadDuringCopy) {
+      await checkClipboardDownload(browser, url);
+      console.log('Prepared download during pending clipboard write passed on ' + name);
+    }
     console.log(`Passed BounceMe ${expectedVersion} on ${name} ${browser.version()} at ${url}`);
   } finally {
     await browser.close();

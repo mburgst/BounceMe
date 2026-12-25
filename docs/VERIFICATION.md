@@ -1,5 +1,9 @@
 # Web application verification
 
+## Version 2.0.120 · December 25, 2026
+
+Run `npm run test:browsers` on the production build. With the clipboard destination replaced, hold a text-only write at 8,193 values and a ClipboardItem write at 8,194. Download the same file while the write is pending, compare its contents and require a single full worker request. Check that the download message survives late denial and approval. The published ZIP runs the same checks without touching the system clipboard. Run `npm test` for additional cases covering edits during preparation, duplicate clicks and recovery.
+
 ## Version 2.0.119 · December 25, 2026
 
 Exercise independent matching and conflicting preview buffers, midpoint ties, full-level extrema, fractional gains and interrupted or rejected updates. Check all 255 incorrect bytes at each position of an eight-digit hexadecimal literal. Compare both builds in each browser against verification/browser-digests-2.0.113.json. That file records the outputs of the original 2.0.113 archive, verified against all three engines in the 2.0.118 run. Run npm run benchmark:browsers followed by node verification/check-consistency.mjs. Inspect the peak task times and the number of cases crossing 50 ms once or repeatedly. For offline quality checks, pass the 2.0.27 visual baseline as the first positional argument and set BOUNCEME_EXPORT_ARCHIVE to the original 2.0.113 ZIP. GitHub also compares Chromium with the previous release.

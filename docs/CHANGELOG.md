@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.120 — December 25, 2026
+
+- A large table can be downloaded as soon as the complete file is ready, even while the clipboard is awaiting permission. Download uses the prepared bytes without requesting another export.
+- Keep Copy disabled until the write settles. A late approval, denial or cancelled preparation cannot replace newer feedback or start an obsolete text write.
+- Exercise both clipboard paths with a simulated permission prompt in Chromium, Firefox and WebKit on the build and on the extracted release ZIP.
+
 ## 2.0.119 — December 25, 2026
 
 - Check equivalent waveforms, muted mixes and full-level minimum and maximum against the received channels before displaying or exporting a result. Keep checks interruptible even for 999,999 values.
