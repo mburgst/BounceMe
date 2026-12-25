@@ -5,7 +5,7 @@ import { exportTotals, metrics, validationPeaks } from '../verification/browser-
 import { exportTrends } from '../verification/export-trends.mjs';
 import files from '../verification/browser-digests-2.0.113.json' with { type: 'json' };
 
-const version = '2.0.121';
+const version = '2.0.122';
 type Section = keyof typeof metrics;
 function collection(section: Section) {
   return Object.fromEntries(

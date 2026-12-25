@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.122 — December 25, 2026
+
+- Speed up large Int16 and Int32 decimal downloads. The writer emits up to four digits per step and looks up the length of every 16-bit magnitude. The UInt8 writer and the independent byte validator are unchanged.
+- Compare all 65,536 signed and unsigned 16-bit patterns with the reference formatter. Cover three-digit CSV prefixes, zero-padded groups and 32-bit extremes.
+- Compare all three browser engines with the published 2.0.121 ZIP. Keep checking the original file sizes and SHA-256 digests from 2.0.113.
+
 ## 2.0.121 — December 25, 2026
 
 - Speed up large decimal downloads of unsigned bytes and 8-bit memory directives. A 1 KiB table supplies the digits and length of each byte in one lookup. Wider integers keep their existing writer.

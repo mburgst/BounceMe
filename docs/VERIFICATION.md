@@ -1,5 +1,11 @@
 # Web application verification
 
+## Version 2.0.122 · December 25, 2026
+
+Run `npm run verify` and `npm run test:exports`. Check the packed decimal writer against the independent formatter for the complete signed and unsigned 16-bit domain, 32-bit extremes and groups with interior zeroes. A three-digit group right at the start of a CSV must fit the exact output buffer. The two fixed tables use 105,536 bytes per module instance.
+
+Run `npm run benchmark:browsers` followed by `node verification/check-consistency.mjs`. For offline runs, set `BOUNCEME_EXPORT_ARCHIVE` to the published 2.0.121 ZIP. Compare worker and complete download times in `totals.decimal` for the eight Int16 and eight Int32 files per engine. Inspect the nine UInt8 controls, per-format samples and warning groups. The independent 2.0.113 digests remain the correctness baseline.
+
 ## Version 2.0.121 · December 25, 2026
 
 Check repeated rows of 16, 512 and 4,096 values against the independent formatter. Include a distinct header, changes at either edge of a row and partial tails. The writer compares each value before copying a complete row. The first row is always written separately.

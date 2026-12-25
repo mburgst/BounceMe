@@ -129,6 +129,33 @@ test('decimal CSV starts exactly at byte zero for short values and leading group
   }
 });
 
+test('every signed and unsigned 16-bit value keeps its decimal spelling and directive bits', () => {
+  const encoder = new TableEncoder();
+  for (const elementType of ['int16', 'uint16'] as const) {
+    const values = Int32Array.from({ length: 65536 }, (_, i) => (elementType === 'int16' ? i - 32768 : i));
+    for (const format of ['csv', 'c', 'java', 'masm'] as const) {
+      const options = { ...defaultExportSettings(), format, elementType };
+      const actual = encoder.encode(values, options).exported;
+      assert.equal(actual.actualElementType, elementType);
+      assert.equal(actual.bytes.buffer.byteLength, actual.bytes.length);
+      assert.deepEqual(actual.bytes, exportData(values, options).bytes, elementType + '/' + format);
+    }
+  }
+});
+
+test('wide decimal CSV fits every leading group at the start of the buffer', () => {
+  const encoder = new TableEncoder();
+  const options = { ...defaultExportSettings(), format: 'csv', elementType: 'int32' } as const;
+  for (const n of [0, 9, 10, 99, 100, 999, 1000, 9999, 10000, 1000001, 9990000, 100000001, 2147483647]) {
+    for (const sign of [-1, 1]) {
+      const values = new Int32Array(TEXT_PREVIEW_LIMIT + 1);
+      values.set([sign * n, 7, -9, 65535, 65536, -65535, -65536, -2147483648]);
+      const { bytes } = encoder.encode(values, options).exported;
+      assert.equal(Buffer.from(bytes).toString(), values.join(',') + '\n');
+    }
+  }
+});
+
 test('all decimal groups retain interior zeroes, signs and unsigned directive values', () => {
   const encoder = new TableEncoder();
   const groups = [0, 1000, -1000, 1000000, -1000000, 1000000000, -1000000000, 2147482000, -2147482000];

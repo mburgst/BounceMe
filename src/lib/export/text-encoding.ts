@@ -90,30 +90,51 @@ function digitCount(n: number) {
   return n < 10000000 ? 7 : n < 100000000 ? 8 : n < 1000000000 ? 9 : 10;
 }
 
-function decimalSize(n: number) {
-  return n < 0 ? 1 + digitCount(-n) : digitCount(n);
+// Cover all 16-bit magnitudes, including unsigned memory directives.
+const decimalWidths = new Uint8Array(65536);
+for (let n = 1, start = 0; start < decimalWidths.length; n++) {
+  const end = 10 ** n;
+  decimalWidths.fill(n, start, end);
+  start = end;
 }
 
-// Store 00..99 once, so each division can emit two digits, including interior zeroes.
+function decimalSize(n: number) {
+  const m = Math.abs(n);
+  return (n < 0 ? 1 : 0) + (m < 65536 ? decimalWidths[m]! : digitCount(m));
+}
+
+// Pack ASCII digits in DataView's default big-endian order, preserving interior zeroes.
 const decimalPairs = Uint16Array.from(
   { length: 100 },
   (_, i) => ((48 + Math.floor(i / 10)) << 8) | (48 + (i % 10)),
 );
 
-// Write toward the head of the exact-size file. Each pair uses big-endian
-// character order, independent of byte alignment and host endianness.
+const decimalGroups = new Uint32Array(10000);
+for (let i = 0; i < decimalGroups.length; i++) {
+  decimalGroups[i] = (decimalPairs[Math.floor(i / 100)]! << 16) | decimalPairs[i % 100]!;
+}
+
 function prependDecimal(view: DataView, cursor: number, value: number) {
-  let magnitude = Math.abs(value);
-  while (magnitude >= 100) {
-    const hundreds = (magnitude / 100) >>> 0;
-    cursor -= 2;
-    view.setUint16(cursor, decimalPairs[magnitude - hundreds * 100]!);
-    magnitude = hundreds;
+  let n = Math.abs(value);
+  while (n >= 10000) {
+    const high = (n / 10000) >>> 0;
+    view.setUint32(cursor - 4, decimalGroups[n - high * 10000]!);
+    cursor -= 4;
+    n = high;
   }
-  if (magnitude < 10) view.setUint8(--cursor, 48 + magnitude);
-  else {
+  if (n < 10) view.setUint8(--cursor, 48 + n);
+  else if (n < 100) {
     cursor -= 2;
-    view.setUint16(cursor, decimalPairs[magnitude]!);
+    view.setUint16(cursor, decimalPairs[n]!);
+  } else if (cursor >= 4) {
+    // For three digits, the next sign, separator or header overwrites the padding byte.
+    view.setUint32(cursor - 4, decimalGroups[n]!);
+    cursor -= n < 1000 ? 3 : 4;
+  } else {
+    // A three-digit group at the very start of a CSV has no room for padding.
+    view.setUint16(1, decimalPairs[n % 100]!);
+    view.setUint8(0, 48 + Math.floor(n / 100));
+    cursor = 0;
   }
   if (value < 0) view.setUint8(--cursor, 45);
   return cursor;
