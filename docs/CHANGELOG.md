@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.123 — December 25, 2026
+
+- Reduce the work needed for a complete Int16 decimal download. The writer emits up to five digits in two stores and the receiver checks four digits at a time without consulting the writer's tables.
+- Use the same row layout for decimal CSV and source files. Keep the output buffer exact, including the first short CSV values and the last partial row.
+- Test repeated and alternating Int16 samples across all eight decimal formats, every possible replacement byte in representative literals, truncated files and views with a nonzero offset.
+- Compare complete downloads, computation and validation with the published 2.0.122 ZIP in Chromium, Firefox and WebKit.
+
 ## 2.0.122 — December 25, 2026
 
 - Speed up large Int16 and Int32 decimal downloads. The writer emits up to four digits per step and looks up the length of every 16-bit magnitude. The UInt8 writer and the independent byte validator are unchanged.

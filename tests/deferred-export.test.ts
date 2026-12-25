@@ -156,6 +156,19 @@ test('wide decimal CSV fits every leading group at the start of the buffer', () 
   }
 });
 
+test('Int16 decimal files preserve runs, alternating signs and partial rows', () => {
+  const encoder = new TableEncoder();
+  const values = Int32Array.from({ length: 16387 }, (_, i) =>
+    i < 8192 ? (i < 4096 ? 12345 : -9999) : i % 2 ? 32767 : -32768,
+  );
+  values.set([1, 0, -9, 99, -999, 1000, -10000]);
+  for (const format of ['csv', 'kick', 'acme', 'dasm', 'masm', 'c', 'java', 'javascript'] as const) {
+    const options = { ...defaultExportSettings(), format, elementType: 'int16' } as const;
+    const { bytes } = encoder.encode(values, options).exported;
+    assert.deepEqual(bytes, exportData(values, options).bytes, format);
+  }
+});
+
 test('all decimal groups retain interior zeroes, signs and unsigned directive values', () => {
   const encoder = new TableEncoder();
   const groups = [0, 1000, -1000, 1000000, -1000000, 1000000000, -1000000000, 2147482000, -2147482000];

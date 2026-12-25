@@ -1,5 +1,11 @@
 # Web application verification
 
+## Version 2.0.123 · December 25, 2026
+
+Run `npm run verify` and `npm run test:exports`. The decimal checks cover unaligned inputs, truncated files and every byte substitution in representative four- and five-digit numbers. Compare all eight Int16 text formats to the independent formatter on long runs and rapidly alternating values.
+
+Run `npm run test:quality`, `npm run benchmark:browsers` and `node verification/check-consistency.mjs`. Set `BOUNCEME_EXPORT_ARCHIVE` to the verified 2.0.122 ZIP for an offline comparison. In both Chromium reports, compare the elapsed time for complete Int16 decimal downloads, then inspect worker and validation times separately. Each report measures three rounds per version. Compare the same eight files in Firefox and WebKit. Keep the original 2.0.113 sizes and digests for correctness.
+
 ## Version 2.0.122 · December 25, 2026
 
 Run `npm run verify` and `npm run test:exports`. Check the packed decimal writer against the independent formatter for the complete signed and unsigned 16-bit domain, 32-bit extremes and groups with interior zeroes. A three-digit group right at the start of a CSV must fit the exact output buffer. The two fixed tables use 105,536 bytes per module instance.

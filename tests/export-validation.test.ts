@@ -75,6 +75,26 @@ test('decimal groups preserve every four-digit combination and interior zeroes',
   }
 });
 
+test('four-digit validation rejects every altered byte and respects the input view', () => {
+  const settings = { format: 'csv', elementType: 'int32', numberBase: 'decimal' } as const;
+  for (const n of [1000, -9090, 10000, -32768, 65535, 99999]) {
+    const values = Int32Array.of(n);
+    const { bytes } = exportData(values, settings);
+    const buffer = new Uint8Array(bytes.length + 7);
+    const file = buffer.subarray(3, 3 + bytes.length);
+    file.set(bytes);
+    assert.ok(scan(values, settings, file).valid);
+    for (let i = 0; i < file.length; i++) {
+      assert.equal(scan(values, settings, file.subarray(0, i)).valid, false);
+      for (let byte = 0; byte < 256; byte++) {
+        file[i] = byte;
+        assert.equal(scan(values, settings, file).valid, byte === bytes[i]);
+      }
+      file[i] = bytes[i]!;
+    }
+  }
+});
+
 test('decimal validation rejects matching prefixes, leading zeroes and overflow in a later block', () => {
   const settings = { format: 'kick', elementType: 'int32', numberBase: 'decimal' } as const;
   const values = new Int32Array(2050);
