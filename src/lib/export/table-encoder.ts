@@ -151,7 +151,7 @@ function workerSource(values: Int32Array, settings: ExportSettings, info: TypeIn
   if (settings.format === 'binary') throw new TypeError('Expected source text.');
   return settings.numberBase === 'hex'
     ? encodeHex(values, settings.format, info)
-    : decimalList(values, byteLayout(settings.format, info, values.length));
+    : decimalList(values, settings.format, info);
 }
 
 function workerText(

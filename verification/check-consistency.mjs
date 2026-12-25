@@ -53,8 +53,7 @@ async function run() {
   result.peaks = {};
   for (const report of reports) {
     result.timings[report.engine] = report.totals;
-    for (const group of ['decimal', 'hex', 'binary']) {
-      const { before, after } = report.totals[group];
+    for (const [group, { before, after }] of Object.entries(report.totals)) {
       const timings = ['worker', 'validation', 'elapsed'].map(key => before[key] + ' → ' + after[key]);
       summary.push('| ' + [report.engine, group, after.count, ...timings].join(' | ') + ' |');
     }

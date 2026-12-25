@@ -115,6 +115,47 @@ test('decimal worker output matches the reference at every Int32 digit transitio
     }
   }
 });
+test('decimal CSV starts exactly at byte zero for short values and leading groups', () => {
+  const encoder = new TableEncoder();
+  const options = { ...defaultExportSettings(), format: 'csv' as const };
+  for (const first of [0, 7, 42, 105, -8, -99, -101, -128, 1000, -1001, 1000000, -1000000000, -2147483648]) {
+    const values = new Int32Array(TEXT_PREVIEW_LIMIT + 1);
+    values[0] = first;
+    values[1] = 9;
+    values[2] = first < 0 ? 127 : 255;
+    const { bytes } = encoder.encode(values, options).exported;
+    assert.equal(bytes.byteLength, bytes.buffer.byteLength);
+    assert.equal(Buffer.from(bytes).toString(), values.join(',') + '\n');
+  }
+});
+
+test('all decimal groups retain interior zeroes, signs and unsigned directive values', () => {
+  const encoder = new TableEncoder();
+  const groups = [0, 1000, -1000, 1000000, -1000000, 1000000000, -1000000000, 2147482000, -2147482000];
+  const values = Int32Array.from({ length: groups.length * 1000 }, (_, i) => {
+    const base = groups[Math.floor(i / 1000)]!;
+    return base < 0 ? base - (i % 1000) : base + (i % 1000);
+  });
+  for (const format of ['csv', 'c', 'acme', 'java'] as const) {
+    const options = { ...defaultExportSettings(), format };
+    assert.deepEqual(encoder.encode(values, options).exported.bytes, exportData(values, options).bytes);
+  }
+});
+
+test('every 8-bit decimal value matches the text formatter in all dialects', () => {
+  const encoder = new TableEncoder();
+  for (const elementType of ['uint8', 'int8'] as const) {
+    const values = Int32Array.from({ length: TEXT_PREVIEW_LIMIT + 17 }, (_, i) =>
+      elementType === 'uint8' ? i % 256 : (i % 256) - 128,
+    );
+    for (const { id: format } of exportFormats) {
+      if (format === 'binary') continue;
+      const options = { ...defaultExportSettings(), elementType, format };
+      assert.deepEqual(encoder.encode(values, options).exported.bytes, exportData(values, options).bytes, format);
+    }
+  }
+});
+
 test('a caller can change and reuse a typed array without truncating binary data', () => {
   const values = Int32Array.of(12, 0);
   const encoder = new TableEncoder();

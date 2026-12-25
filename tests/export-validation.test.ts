@@ -63,7 +63,7 @@ for (const format of ['csv', 'kick'] as const) {
   });
 }
 
-test('decimal pairs preserve every four-digit combination and interior zeroes', () => {
+test('decimal groups preserve every four-digit combination and interior zeroes', () => {
   const values = Int32Array.from({ length: 20001 }, (_, i) => i - 10000);
   const settings = { format: 'csv', elementType: 'int32', numberBase: 'decimal' } as const;
   const encoder = new TableEncoder();
@@ -182,7 +182,7 @@ for (const numberBase of ['decimal', 'hex'] as const) {
   });
 }
 
-test('digit pairs retain byte order at odd offsets and partial final rows in both bases', () => {
+test('digit groups retain byte order at odd offsets and partial final rows in both bases', () => {
   const edges = [0, 1, -1, 9, -10, 99, -100, 101, 999, 1000, 10001, 65535, -32768, -2147483648, 2147483647];
   const encoder = new TableEncoder();
   for (const count of [8193, 8207, 8208, 8209, 8703, 8704, 8705]) {

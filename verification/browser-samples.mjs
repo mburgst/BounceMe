@@ -75,20 +75,34 @@ export function validationPeaks(build) {
   return { maximumMs, isolated, repeated };
 }
 
+// The browser suite prefixes signed batches with their element type.
+// Keep their timings visible even if a faster byte writer lowers the total.
+function matchesGroup(id, group) {
+  const family = exportGroup(id);
+  if (family !== 'decimal' || group === 'decimal') return family === group;
+  const type = id.startsWith('int16-') ? 'Int16' : id.startsWith('int32-') ? 'Int32' : 'UInt8';
+  return group === 'decimal ' + type;
+}
+
+function groupTotals(entries, group) {
+  const files = Object.entries(entries).filter(([id]) => matchesGroup(id, group));
+  const total = key => Math.round(files.reduce((n, [, row]) => n + row[key], 0) * 10) / 10;
+  return {
+    count: files.length,
+    worker: total('worker'),
+    validation: total('validation'),
+    elapsed: total('elapsed'),
+  };
+}
+
 export function exportTotals(report) {
+  /** @type {Record<string, {before: ReturnType<typeof groupTotals>, after: ReturnType<typeof groupTotals>}>} */
   const totals = {};
-  for (const group of ['decimal', 'hex', 'binary']) {
-    function sum(entries) {
-      const files = Object.entries(entries).filter(([id]) => exportGroup(id) === group);
-      const total = key => Math.round(files.reduce((n, [, row]) => n + row[key], 0) * 10) / 10;
-      return {
-        count: files.length,
-        worker: total('worker'),
-        validation: total('validation'),
-        elapsed: total('elapsed'),
-      };
-    }
-    totals[group] = { before: sum(report.previous.exports), after: sum(report.exports) };
+  for (const group of ['decimal', 'decimal UInt8', 'decimal Int16', 'decimal Int32', 'hex', 'binary']) {
+    totals[group] = {
+      before: groupTotals(report.previous.exports, group),
+      after: groupTotals(report.exports, group),
+    };
   }
   return totals;
 }

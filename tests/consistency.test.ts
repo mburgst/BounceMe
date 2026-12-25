@@ -5,7 +5,7 @@ import { exportTotals, metrics, validationPeaks } from '../verification/browser-
 import { exportTrends } from '../verification/export-trends.mjs';
 import files from '../verification/browser-digests-2.0.113.json' with { type: 'json' };
 
-const version = '2.0.119';
+const version = '2.0.121';
 type Section = keyof typeof metrics;
 function collection(section: Section) {
   return Object.fromEntries(
@@ -76,6 +76,28 @@ test('the consistency check requires all three complete, matching builds', () =>
     Object.assign(last, change);
     assert.throws(() => checkConsistency(reports, version));
   }
+});
+
+test('decimal timing subtotals isolate the signed batches and exclude hexadecimal and binary files', () => {
+  const report = fixture('webkit');
+  report.exports['int16-csv']!.worker = 12;
+  report.exports['int32-masm']!.elapsed = 20;
+  report.exports['int16-csv-hex']!.worker = 500;
+  report.exports['binary']!.worker = 100;
+  const totals = exportTotals(report);
+  for (const [type, count] of [
+    ['UInt8', 9],
+    ['Int16', 8],
+    ['Int32', 8],
+  ] as const) {
+    const { before, after } = totals['decimal ' + type]!;
+    assert.equal(before.count, count);
+    assert.equal(after.count, count);
+    assert.equal(before.worker, count * 2);
+    assert.equal(after.worker, count * 2 + (type === 'Int16' ? 10 : 0));
+    assert.equal(after.elapsed, count * 2 + (type === 'Int32' ? 18 : 0));
+  }
+  assert.equal(totals.decimal!.after.worker, 60);
 });
 
 test('one engine cannot disagree even when its own reference matches it', () => {

@@ -1,5 +1,11 @@
 # Web application verification
 
+## Version 2.0.121 · December 25, 2026
+
+Run `npm run verify` and `npm run test:exports`. The decimal tests exercise the start of the exact-size CSV buffer, every byte literal, signed extremes, interior zeroes and incomplete rows. The independent string formatter and the receiving byte validator remain separate from the packed digit table. The timing report splits the decimal totals into nine UInt8 files, eight Int16 files and eight Int32 files.
+
+Run `npm run benchmark:browsers` followed by `node verification/check-consistency.mjs`. For offline runs, set `BOUNCEME_EXPORT_ARCHIVE` to the original 2.0.120 ZIP. The browser comparison uses this archive for timing and keeps the file sizes and digests in `verification/browser-digests-2.0.113.json` for correctness. Inspect `totals.decimal` in each comparison report. Compare worker time, validation and complete downloads separately across 25 decimal cases at 999,999 values. Check the per-format samples and warning groups as well as the totals. Each pair alternates execution order on the same runner.
+
 ## Version 2.0.120 · December 25, 2026
 
 Run `npm run test:browsers` on the production build. With the clipboard destination replaced, hold a text-only write at 8,193 values and a ClipboardItem write at 8,194. Download the same file while the write is pending, compare its contents and require a single full worker request. Check that the download message survives late denial and approval. The published ZIP runs the same checks without touching the system clipboard. Run `npm test` for additional cases covering edits during preparation, duplicate clicks and recovery.

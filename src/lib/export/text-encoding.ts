@@ -1,6 +1,15 @@
 import { checkBlocks, matchesToken, rowPrefixEnd } from './byte-validation';
-import { ascii, finishCsv, C_INT32_MIN, punctuationSize, unsigned, type ByteLayout } from './source-layout';
-import { INT32_MIN, type ExportResult } from './settings';
+import {
+  ascii,
+  finishCsv,
+  C_INT32_MIN,
+  punctuationSize,
+  unsigned,
+  byteLayout,
+  type ByteLayout,
+  type TextFormat,
+} from './source-layout';
+import { INT32_MIN, type ExportResult, type TypeInfo } from './settings';
 
 const ENCODING_CHUNK_CHARACTERS = 64 * 1024;
 const NON_ASCII = /\P{ASCII}/u;
@@ -190,10 +199,61 @@ function decimalCsv(values: Int32Array, comma: number) {
   return finishCsv(bytes, size - offset);
 }
 
+// A byte literal fits in three ASCII bytes. Store its length in the high
+// byte, followed by its three zero-padded digits in display order.
+const byteDigits = new Uint32Array(256);
+for (let n = 0; n < byteDigits.length; n++) {
+  byteDigits[n] = (digitCount(n) << 24) | ((48 + Math.floor(n / 100)) << 16) | decimalPairs[n % 100]!;
+}
+
+function prependByte(view: DataView, cursor: number, digits: number) {
+  const width = digits >>> 24;
+  if (cursor >= 4) {
+    // The next value, separator or header overwrites the unused high bytes.
+    view.setUint32(cursor - 4, digits);
+  } else {
+    // Only the first CSV values can have fewer than four writable bytes.
+    for (let i = 0; i < width; i++) view.setUint8(cursor - 1 - i, digits >>> (8 * i));
+  }
+  return cursor - width;
+}
+
+// A byte needs only one group. For assembler directives the low eight bits
+// also give the required unsigned representation of a signed byte.
+function byteList(values: Int32Array, layout: ByteLayout) {
+  const { head, row, tail, columns, comma, space } = layout;
+  let length = punctuationSize(layout, values.length);
+  for (let i = 0; i < values.length; i++) length += byteDigits[values[i]! & 255]! >>> 24;
+  const bytes = new Uint8Array(length);
+  const view = new DataView(bytes.buffer);
+  bytes[length - 1] = 10;
+  let offset = prependText(bytes, length - 1, tail);
+  let rowStart = Math.floor((values.length - 1) / columns) * columns;
+  const separator = (comma << 8) | space;
+  for (let i = values.length - 1; i >= 0; i--) {
+    offset = prependByte(view, offset, byteDigits[values[i]! & 255]!);
+    if (i === rowStart) {
+      offset = prependText(bytes, offset, i === 0 ? head : row);
+      rowStart -= columns;
+    } else if (space) {
+      offset -= 2;
+      view.setUint16(offset, separator);
+    } else bytes[--offset] = comma;
+  }
+  if (offset !== 0) throw new Error('Incorrect decimal export size.');
+  return bytes;
+}
+
 /** Fill a single exact-size UTF-8 buffer with ASCII punctuation and digits. */
-export function decimalList(values: Int32Array, layout: ByteLayout) {
+export function decimalList(values: Int32Array, format: TextFormat, info: TypeInfo) {
+  const layout = byteLayout(format, info, values.length);
+  if (info.width === 1 && (info.minimum === 0 || layout.memoryWidth === 1)) return byteList(values, layout);
+  if (layout.csv) return decimalCsv(values, layout.comma);
+  return decimalRows(values, layout);
+}
+
+function decimalRows(values: Int32Array, layout: ByteLayout) {
   const { head, comma, space, row, tail, columns, memoryWidth, c } = layout;
-  if (layout.csv) return decimalCsv(values, comma);
   let length = punctuationSize(layout, values.length);
   for (let i = 0; i < values.length; i++) {
     const n = memoryWidth ? unsigned(values[i]!, memoryWidth) : values[i]!;

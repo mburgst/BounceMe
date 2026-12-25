@@ -5,7 +5,12 @@ import { checkOrder, checkSamples } from './browser-samples.mjs';
 // Pinned from the v2.0.113 ZIP, checked independently of the loops that generate
 // the reports. Replacing the same case in every engine must still fail.
 const fixtures = JSON.parse(readFileSync(new URL('./browser-digests-2.0.113.json', import.meta.url), 'utf8'));
-export const performanceReference = Object.freeze(fixtures.reference);
+// Time both builds on the same runner. Keep the original file digests above
+// independent of the release used for the timing comparison.
+export const performanceReference = Object.freeze({
+  version: '2.0.120',
+  digest: '6c2841078013e92208c45a50054937ad51f6c6df5837f2d3e092ad2958950ed1',
+});
 
 function checkedFiles(build, section) {
   const expected = fixtures[section];
