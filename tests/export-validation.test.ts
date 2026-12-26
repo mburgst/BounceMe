@@ -3,7 +3,8 @@ import test from 'node:test';
 import { TableEncoder, exportData, matchesSource, type ExportSettings } from '../src/lib/export';
 
 function scan(values: Int32Array, settings: ExportSettings, bytes: Uint8Array) {
-  const checks = matchesSource(values, settings, 'int32', bytes);
+  assert.ok(settings.elementType !== 'auto');
+  const checks = matchesSource(values, settings, settings.elementType, bytes);
   let pauses = 0;
   for (;;) {
     const step = checks.next();
@@ -91,6 +92,43 @@ test('four-digit validation rejects every altered byte and respects the input vi
         assert.equal(scan(values, settings, file).valid, byte === bytes[i]);
       }
       file[i] = bytes[i]!;
+    }
+  }
+});
+
+test('Int16 runs check every separator, sign and digit in overlapping and adjacent reads', () => {
+  for (const format of ['csv', 'kick', 'acme'] as const) {
+    const settings = { format, elementType: 'int16', numberBase: 'decimal' } as const;
+    for (const n of [0, 12, 123, -123, 12345, -32768]) {
+      const values = new Int32Array(19).fill(n);
+      const { bytes } = exportData(values, settings);
+      const buffer = new Uint8Array(bytes.length + 7);
+      const view = buffer.subarray(3, 3 + bytes.length);
+      view.set(bytes);
+      assert.ok(scan(values, settings, view).valid);
+      for (let i = 0; i < bytes.length; i++) {
+        assert.equal(scan(values, settings, view.subarray(0, i)).valid, false);
+        view[i] = bytes[i]! ^ 1;
+        assert.equal(scan(values, settings, view).valid, false, format + '/' + n + ' at byte ' + i);
+        view[i] = bytes[i]!;
+      }
+    }
+  }
+});
+
+test('Int16 runs stop at changes, row prefixes and validation checkpoints', () => {
+  const values = new Int32Array(8195).fill(-32768);
+  for (const i of [15, 17, 510, 1026, 4095, 8194]) values[i] = -32767;
+  for (const format of ['csv', 'kick', 'acme', 'dasm', 'masm', 'c', 'java', 'javascript'] as const) {
+    const settings = { format, elementType: 'int16', numberBase: 'decimal' } as const;
+    const { bytes } = new TableEncoder().encode(values, settings).exported;
+    assert.deepEqual(bytes, exportData(values, settings).bytes);
+    assert.deepEqual(scan(values, settings, bytes), { valid: true, pauses: 8 });
+    const wrong = values.slice();
+    for (const i of [15, 16, 512, 1023, 1024, 4096, 8192, 8194]) {
+      wrong[i] = values[i] === -32768 ? -32767 : -32768;
+      assert.equal(scan(wrong, settings, bytes).valid, false, format + ' at sample ' + i);
+      wrong[i] = values[i]!;
     }
   }
 });

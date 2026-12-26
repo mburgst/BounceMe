@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.125 — December 26, 2026
+
+- Speed up validation during large Int16 decimal downloads in Firefox. When adjacent samples match, compare the complete separator and literal against an independently verified entry in the same row.
+- Use the same decimal validation loop for CSV and source files in all browsers. Keep the 1,024-sample checkpoints and reject truncated files, changed punctuation and incorrect digits.
+- Test repeated values across changes of sign, row headers and validation blocks. Check every byte position in short files and views with a nonzero offset.
+- Compare complete downloads, computation and validation with the published 2.0.124 ZIP in Firefox, Chromium and WebKit.
+
 ## 2.0.124 — December 26, 2026
 
 - Speed up large Int16 decimal exports in WebKit. All browsers now use the same packed digit tables as Chromium and Firefox, without checking the user agent.

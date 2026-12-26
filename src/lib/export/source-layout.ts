@@ -90,8 +90,9 @@ export function byteLayout(format: TextFormat, info: TypeInfo, count: number, he
     csv: format === 'csv',
     memoryWidth: isDirective(format) ? info.width : undefined,
     c: format === 'c',
-    comma: layout.separator.charCodeAt(0),
-    space: layout.separator.length === 2 ? layout.separator.charCodeAt(1) : 0,
+    // Both separator variants start with an ASCII comma.
+    comma: 44,
+    space: layout.separator === ', ' ? 32 : 0,
   };
 }
 export type ByteLayout = ReturnType<typeof byteLayout>;

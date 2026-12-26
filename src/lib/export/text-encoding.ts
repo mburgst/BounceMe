@@ -160,27 +160,15 @@ function decimalEnd(bytes: Uint8Array, offset: number, value: number) {
 
 /** Validate decimal digits and C's signed minimum directly from the file. */
 export function matchesDecimalList(values: Int32Array, bytes: Uint8Array, layout: ByteLayout) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const { memoryWidth, c, tail, columns, comma, space } = layout;
-  if (layout.csv) {
-    return checkBlocks(values.length, bytes, '', (start, end, offset) => {
-      if (!start) {
-        offset = decimalEnd(bytes, offset, values[0]!);
-        if (offset < 0) return -1;
-        start = 1;
-      }
-      for (let i = start; i < end; i++) {
-        if (bytes[offset++] !== comma) return -1;
-        offset = decimalEnd(bytes, offset, values[i]!);
-        if (offset < 0) return -1;
-      }
-      return offset;
-    });
-  }
   return checkBlocks(values.length, bytes, tail, (start, end, offset) => {
     // A block can start partway through a row. Locate the first boundary once.
     let nextRow = Math.ceil(start / columns) * columns;
     for (let i = start; i < end; i++) {
-      if (i === nextRow) {
+      const begin = offset;
+      const rowStart = i === nextRow;
+      if (rowStart) {
         offset = rowPrefixEnd(bytes, offset, i, layout);
         if (offset < 0) return -1;
         nextRow += columns;
@@ -196,6 +184,21 @@ export function matchesDecimalList(values: Int32Array, bytes: Uint8Array, layout
       }
       offset = decimalEnd(bytes, offset, n);
       if (offset < 0) return -1;
+      // Reuse a verified separator and literal only within this row and block.
+      // Two four-byte reads cover all 4–8 bytes, overlapping for shorter spans.
+      const size = offset - begin;
+      if (!rowStart && size >= 4 && size <= 8) {
+        while (i + 1 < end && i + 1 < nextRow && values[i + 1] === values[i]) {
+          if (
+            offset + size > bytes.length ||
+            view.getInt32(offset) !== view.getInt32(begin) ||
+            view.getInt32(offset + size - 4) !== view.getInt32(begin + size - 4)
+          )
+            return -1;
+          offset += size;
+          i++;
+        }
+      }
     }
     return offset;
   });
