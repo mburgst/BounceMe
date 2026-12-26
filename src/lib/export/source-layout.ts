@@ -89,6 +89,7 @@ export function byteLayout(format: TextFormat, info: TypeInfo, count: number, he
   const layout = sourceLayout(format, info, count, hexadecimal);
   return {
     ...layout,
+    width: info.width,
     csv: format === 'csv',
     memoryWidth: isDirective(format) ? info.width : undefined,
     c: format === 'c',

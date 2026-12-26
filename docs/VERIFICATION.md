@@ -2,7 +2,7 @@
 
 ## Version 2.0.125 · December 26, 2026
 
-Run `npm run verify` and `npm run test:exports`. Check repeated Int16 values in all eight decimal formats, including partial rows, changed values and the boundaries of Java chunks and 1,024-sample validation blocks. Two overlapping or adjacent four-byte comparisons cover the complete separator and literal for spans of four through eight bytes. The first entry in a row and all other lengths use the ordinary parser. Truncate the input at each byte and mutate the separator, sign and digits in a nonzero-offset view.
+Run `npm run verify` and `npm run test:exports`. Check repeated Int16 values in all eight decimal formats, including partial rows, changed values and the boundaries of Java chunks and 1,024-sample validation blocks. For 8- and 16-bit values, two overlapping or adjacent four-byte comparisons cover the complete separator and literal for spans of four through eight bytes. The first entry in a row, all other lengths and all Int32 values use the ordinary parser. Truncate the input at each byte and mutate the separator, sign and digits in a nonzero-offset view.
 
 Run `npm run test:quality`, `npm run benchmark:browsers` and `node verification/check-consistency.mjs`. For offline comparisons point `BOUNCEME_EXPORT_ARCHIVE` at the verified 2.0.124 ZIP. Compare elapsed time from format selection through reading the download, then inspect worker and validation times for each decimal width. Check Firefox, WebKit and both Chromium reports. Keep the original 2.0.113 sizes and digests for correctness.
 

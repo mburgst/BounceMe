@@ -170,24 +170,23 @@ function repeatedEntries(
   limit: number,
 ) {
   if (size < 4 || size > 8) return 0;
-  const begin = offset - size;
-  let next = index + 1;
-  while (next < limit && values[next] === values[index]) {
+  let next = index;
+  while (++next < limit && values[next] === values[index]) {
     if (
       offset + size > view.byteLength ||
-      view.getInt32(offset) !== view.getInt32(begin) ||
-      view.getInt32(offset + size - 4) !== view.getInt32(begin + size - 4)
+      view.getInt32(offset) !== view.getInt32(offset - size) ||
+      view.getInt32(offset + size - 4) !== view.getInt32(offset - 4)
     )
       return -1;
     offset += size;
-    next++;
   }
   return next - index - 1;
 }
 
 /** Validate decimal digits and C's signed minimum directly from the file. */
 export function matchesDecimalList(values: Int32Array, bytes: Uint8Array, layout: ByteLayout) {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  // Wide values change frequently and often exceed the eight-byte comparison window.
+  const view = layout.width !== 4 && new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const { memoryWidth, c, tail, columns, space } = layout;
   return checkBlocks(values.length, bytes, tail, (start, end, offset) => {
     // A block can start partway through a row. Locate the first boundary once.
@@ -212,7 +211,7 @@ export function matchesDecimalList(values: Int32Array, bytes: Uint8Array, layout
       offset = decimalEnd(bytes, offset, n);
       if (offset < 0) return -1;
       // Row prefixes are distinct. Stop before the next row or validation yield.
-      if (!rowStart) {
+      if (view && !rowStart) {
         const size = offset - begin;
         const repeats = repeatedEntries(view, offset, size, values, i, Math.min(end, nextRow));
         if (repeats < 0) return -1;
