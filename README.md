@@ -6,6 +6,14 @@
 
 Build sine and pattern tables for demos, games and retro hardware. Choose from 45 waveforms, mix two signals, adjust the amplitude envelope and add reproducible noise. Preview and export up to 999,999 values. A Web Worker calculates the table locally in your browser.
 
+## Stable reference
+
+The project is complete at **[v2.0.127](https://github.com/mburgst/BounceMe/releases/tag/v2.0.127)**. Use [commit `22f8d57`](https://github.com/mburgst/BounceMe/commit/22f8d575f7efa5c196707106e016d2c9c494e66f) as the reference for future maintenance and regression checks.
+
+The [verified build](https://github.com/mburgst/BounceMe/actions/runs/51992709627) produced [BounceMe-Web-2.0.127.zip](https://github.com/mburgst/BounceMe/releases/download/v2.0.127/BounceMe-Web-2.0.127.zip). The [release check](https://github.com/mburgst/BounceMe/actions/runs/51994457802) verified the public download and tested the extracted site in Chromium, Firefox and WebKit.
+
+ZIP SHA-256 `ef4b20ad11ddcf2d1559d987d1f57f13cf5dfe16407f177af6d71565216163be`
+
 ![BounceMe showing the Oscilloscope waveform and hexadecimal Kick Assembler output](docs/bounceme.png)
 
 ## Try a table
