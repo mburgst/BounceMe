@@ -133,7 +133,8 @@ test('every signed and unsigned 16-bit value keeps its decimal spelling and dire
   const encoder = new TableEncoder();
   for (const elementType of ['int16', 'uint16'] as const) {
     const values = Int32Array.from({ length: 65536 }, (_, i) => (elementType === 'int16' ? i - 32768 : i));
-    for (const format of ['csv', 'c', 'java', 'masm'] as const) {
+    for (const { id: format } of exportFormats) {
+      if (format === 'binary' || format === 'turbo') continue;
       const options = { ...defaultExportSettings(), format, elementType };
       const actual = encoder.encode(values, options).exported;
       assert.equal(actual.actualElementType, elementType);
@@ -156,30 +157,35 @@ test('wide decimal CSV fits every leading group at the start of the buffer', () 
   }
 });
 
-test('packed word tables match every signed and unsigned literal and every directive bit pattern', () => {
-  const original = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
-  const browser = { userAgent: 'Chrome/130.0' };
-  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: browser });
-  try {
-    const encoder = new TableEncoder();
-    for (const elementType of ['int16', 'uint16'] as const) {
-      const values = Int32Array.from({ length: 65536 }, (_, i) => (elementType === 'int16' ? i - 32768 : i));
-      for (const format of ['csv', 'kick', 'acme', 'dasm', 'masm', 'c', 'java', 'javascript'] as const) {
-        const options = { ...defaultExportSettings(), format, elementType };
-        const { bytes } = encoder.encode(values, options).exported;
-        assert.deepEqual(bytes, exportData(values, options).bytes, elementType + '/' + format);
-      }
+test('short Int16 CSV prefixes and interrupted runs fit the exact output buffer', () => {
+  const encoder = new TableEncoder();
+  const csv = { ...defaultExportSettings(), format: 'csv', elementType: 'int16' } as const;
+  for (const n of [0, -1, 12, -123, 1234, -9999, 10000, -32768]) {
+    const values = new Int32Array(16387).fill(n);
+    values[8192] = 100;
+    const { bytes } = encoder.encode(values, csv).exported;
+    assert.equal(bytes.byteLength, bytes.buffer.byteLength);
+    assert.deepEqual(bytes, exportData(values, csv).bytes);
+  }
+});
+
+test('one encoder keeps decimal signs and directive widths across type changes', () => {
+  const encoder = new TableEncoder();
+  const samples = {
+    uint8: [0, 9, 255],
+    int16: [-32768, -1, 0, 9999, 32767],
+    uint16: [0, 32768, 65535],
+    int32: [-2147483648, -32769, 65536, 2147483647],
+  };
+  for (const elementType of ['uint8', 'int16', 'uint16', 'int32', 'int16', 'uint8'] as const) {
+    const pattern = samples[elementType];
+    const values = Int32Array.from({ length: TEXT_PREVIEW_LIMIT + 17 }, (_, i) => pattern[i % pattern.length]!);
+    for (const format of ['csv', 'kick', 'c'] as const) {
+      const options = { ...defaultExportSettings(), format, elementType };
+      const actual = encoder.encode(values, options).exported;
+      assert.equal(actual.actualElementType, elementType);
+      assert.deepEqual(actual.bytes, exportData(values, options).bytes, elementType + '/' + format);
     }
-    browser.userAgent = 'Firefox/130.0';
-    const csv = { ...defaultExportSettings(), format: 'csv', elementType: 'int16' } as const;
-    for (const n of [0, -1, 12, -123, 1234, -9999, 10000, -32768]) {
-      const values = new Int32Array(16387).fill(n);
-      values[8192] = 100;
-      assert.deepEqual(encoder.encode(values, csv).exported.bytes, exportData(values, csv).bytes);
-    }
-  } finally {
-    if (original) Object.defineProperty(globalThis, 'navigator', original);
-    else Reflect.deleteProperty(globalThis, 'navigator');
   }
 });
 

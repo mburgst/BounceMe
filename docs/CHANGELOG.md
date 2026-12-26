@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.124 — December 26, 2026
+
+- Speed up large Int16 decimal exports in WebKit. All browsers now use the same packed digit tables as Chromium and Firefox, without checking the user agent.
+- Allocate the 768 KiB tables once per worker on the first large 16-bit decimal export. Previews and hexadecimal exports do not need them.
+- Check every signed and unsigned 16-bit value in all eight text formats and verify repeated switches between 8-, 16- and 32-bit exports in one encoder.
+- Compare complete downloads, computation and validation against the published 2.0.123 ZIP in Chromium, Firefox and WebKit.
+
 ## 2.0.123 — December 26, 2026
 
 - Speed up complete Int16 decimal downloads in Chromium and Firefox. A table built on the first large 16-bit decimal export stores the signed and unsigned literals. WebKit keeps the general writer. The independent receiver still verifies every byte.

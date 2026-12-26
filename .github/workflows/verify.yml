@@ -118,7 +118,7 @@ jobs:
           path: coverage/
           if-no-files-found: warn
           overwrite: true
-      - name: Compare 51 large exports, 22 boundary cases, mixer and interactions with v2.0.122
+      - name: Compare 51 large exports, 22 boundary cases, mixer and interactions with v2.0.123
         run: bash .github/scripts/run-browser-tests.sh verification/compare-browsers.mjs "$COMPARE_ENGINE"
       - name: Save browser comparison
         if: always() && !cancelled()

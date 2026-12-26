@@ -1,5 +1,11 @@
 # Web application verification
 
+## Version 2.0.124 · December 26, 2026
+
+Run `npm run verify` and `npm run test:exports`. Compare all 65,536 bit patterns for both Int16 and UInt16 against the independent formatter in every text format. Exercise short CSV prefixes, interrupted runs and repeated changes of element width in one encoder. The first large 16-bit decimal file in each worker now allocates the same two 98,304-entry tables (768 KiB combined) in every engine, including WebKit. The receiver still verifies the output independently.
+
+Run `npm run test:quality`, `npm run benchmark:browsers` and `node verification/check-consistency.mjs`. For offline timing comparisons set `BOUNCEME_EXPORT_ARCHIVE` to the verified 2.0.123 ZIP. Inspect worker, validation and complete download times separately for all eight Int16 decimal formats in WebKit, Firefox and both Chromium reports. Check the other element widths and keep the original 2.0.113 sizes and digests for correctness.
+
 ## Version 2.0.123 · December 26, 2026
 
 Run `npm run verify` and `npm run test:exports`. Compare every signed and unsigned 16-bit value to the independent formatter across all eight text formats. Workers with a Chrome or Firefox user-agent token allocate two 98,304-entry tables (768 KiB combined) on their first large 16-bit decimal export. WebKit and unknown clients keep the general writer. Check short CSV prefixes, repeated rows, alternating values, truncated files and every byte substitution in representative four- and five-digit numbers.

@@ -202,7 +202,7 @@ export function matchesDecimalList(values: Int32Array, bytes: Uint8Array, layout
 }
 
 // One table covers signed literals and unsigned memory directives. Allocate it
-// only on the first large 16-bit decimal export in a supported worker.
+// only on the first large 16-bit decimal export per worker.
 let wordTable: readonly [Uint32Array, Uint32Array] | undefined;
 
 function wordDigits() {
@@ -299,8 +299,7 @@ export function decimalList(values: Int32Array, format: TextFormat, info: TypeIn
   const layout = byteLayout(format, info, values.length);
   if (info.width === 1 && (info.minimum === 0 || layout.memoryWidth))
     return compactList(values, layout, 255, 0, byteDigits);
-  // WebKit was slower with the larger tables. Unrecognised clients use the general writer.
-  if (info.width === 2 && /(Chrome|Firefox)\//.test(globalThis.navigator?.userAgent)) {
+  if (info.width === 2) {
     const [high, low] = wordDigits();
     return compactList(values, layout, layout.memoryWidth ? 65535 : -1, 32768, high, low);
   }
