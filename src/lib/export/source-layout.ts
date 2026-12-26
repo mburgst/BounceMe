@@ -130,10 +130,3 @@ export function ascii(target: Uint8Array, offset: number, text: string) {
   for (let i = 0; i < text.length; i++) target[offset++] = text.charCodeAt(i);
   return offset;
 }
-
-/** CSV has one punctuation byte per value. Replace the last comma with LF. */
-export function finishCsv(bytes: Uint8Array, offset: number) {
-  if (offset !== bytes.length) throw new Error('Incorrect CSV export size.');
-  bytes[offset - 1] = 10;
-  return bytes;
-}

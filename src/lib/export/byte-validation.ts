@@ -31,3 +31,27 @@ export function* checkBlocks(
     bytes[offset + tail.length] === 10
   );
 }
+
+// Compare the entire verified separator and literal. Two four-byte reads
+// cover spans of 4–8 bytes, overlapping for the shorter ones.
+export function repeatedEntries(
+  view: DataView,
+  offset: number,
+  size: number,
+  values: Int32Array,
+  index: number,
+  limit: number,
+) {
+  if (size < 4 || size > 8) return 0;
+  let next = index;
+  while (++next < limit && values[next] === values[index]) {
+    if (
+      offset + size > view.byteLength ||
+      view.getInt32(offset) !== view.getInt32(offset - size) ||
+      view.getInt32(offset + size - 4) !== view.getInt32(offset - 4)
+    )
+      return -1;
+    offset += size;
+  }
+  return next - index - 1;
+}

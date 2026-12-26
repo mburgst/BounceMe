@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { TableEncoder, exportData, matchesSource, type ExportSettings } from '../src/lib/export';
+import { TableEncoder, exportData, exportFormats, matchesSource, type ExportSettings } from '../src/lib/export';
 
 function scan(values: Int32Array, settings: ExportSettings, bytes: Uint8Array) {
   assert.ok(settings.elementType !== 'auto');
@@ -63,6 +63,50 @@ for (const format of ['csv', 'kick'] as const) {
     assert.equal(scan(values, settings, bytes).valid, false);
   });
 }
+
+test('all 16-bit hex words match the text formatter and pass independent byte validation', () => {
+  const encoder = new TableEncoder();
+  for (const elementType of ['int16', 'uint16'] as const) {
+    const values = Int32Array.from({ length: 65536 }, (_, i) => (elementType === 'int16' ? i - 32768 : i));
+    for (const { id: format } of exportFormats) {
+      if (format === 'binary' || format === 'turbo') continue;
+      const settings = { format, elementType, numberBase: 'hex' } as const;
+      const { bytes } = encoder.encode(values, settings).exported;
+      assert.deepEqual(bytes, exportData(values, settings).bytes, elementType + '/' + format);
+      assert.deepEqual(scan(values, settings, bytes), { valid: true, pauses: 63 });
+    }
+  }
+});
+
+test('repeated hex words check every byte up to a row break, a pause or the end of a view', () => {
+  const values = new Int32Array(9219).fill(-0x1234);
+  values.fill(-32768, 1026, 4097);
+  values.fill(0x7abc, 4097, 8194);
+  for (const { id: format } of exportFormats) {
+    if (format === 'binary' || format === 'turbo') continue;
+    const settings = { format, elementType: 'int16', numberBase: 'hex' } as const;
+    const { bytes, text } = exportData(values, settings);
+    const file = new Uint8Array(bytes.length + 7).subarray(3, 3 + bytes.length);
+    file.set(bytes);
+    assert.deepEqual(scan(values, settings, file), { valid: true, pauses: 9 });
+    const word = ['acme', 'dasm', 'masm'].includes(format) ? 'EDCC' : '1234';
+    const first = text.indexOf(word);
+    const last = text.lastIndexOf(word);
+    assert.ok(first > 0 && last > first + 48);
+    for (const start of [first, last - 20]) {
+      for (let i = start; i < start + 24; i++) {
+        assert.equal(scan(values, settings, file.subarray(0, i)).valid, false);
+        file[i] = bytes[i]! ^ 1;
+        assert.equal(scan(values, settings, file).valid, false, format + ' at byte ' + i);
+        file[i] = bytes[i]!;
+      }
+    }
+    // The following word changes on the sample side only. A matching run must stop there.
+    const changed = values.slice();
+    changed[1025] = 0x1234;
+    assert.equal(scan(changed, settings, file).valid, false);
+  }
+});
 
 test('decimal groups preserve every four-digit combination and interior zeroes', () => {
   const values = Int32Array.from({ length: 20001 }, (_, i) => i - 10000);

@@ -1,4 +1,4 @@
-import { checkBlocks, matchesToken, rowPrefixEnd } from './byte-validation';
+import { checkBlocks, repeatedEntries, matchesToken, rowPrefixEnd } from './byte-validation';
 import {
   COMMA,
   ascii,
@@ -157,30 +157,6 @@ function decimalEnd(bytes: Uint8Array, offset: number, value: number) {
     actual = actual * 10 + digit;
   }
   return actual === magnitude ? offset : -1;
-}
-
-// Compare the entire verified separator and literal. Two four-byte reads
-// cover spans of 4–8 bytes, overlapping for the shorter ones.
-function repeatedEntries(
-  view: DataView,
-  offset: number,
-  size: number,
-  values: Int32Array,
-  index: number,
-  limit: number,
-) {
-  if (size < 4 || size > 8) return 0;
-  let next = index;
-  while (++next < limit && values[next] === values[index]) {
-    if (
-      offset + size > view.byteLength ||
-      view.getInt32(offset) !== view.getInt32(offset - size) ||
-      view.getInt32(offset + size - 4) !== view.getInt32(offset - 4)
-    )
-      return -1;
-    offset += size;
-  }
-  return next - index - 1;
 }
 
 /** Validate decimal digits and C's signed minimum directly from the file. */

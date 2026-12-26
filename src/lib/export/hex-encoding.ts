@@ -1,10 +1,9 @@
-import { checkBlocks, rowPrefixEnd, matchesToken } from './byte-validation';
+import { checkBlocks, repeatedEntries, rowPrefixEnd, matchesToken } from './byte-validation';
 import { HEX_PAIRS } from './literals';
 import { INT32_MIN, type TypeInfo, type Width } from './settings';
 import {
   COMMA,
   ascii,
-  finishCsv,
   C_INT32_MIN,
   hexPrefix,
   masmDigit,
@@ -39,36 +38,30 @@ function extraBytes(values: Int32Array, format: TextFormat, width: Width, signed
  * prefix codes outside the per-value loop. */
 export function encodeHex(values: Int32Array, format: TextFormat, info: TypeInfo) {
   const layout = byteLayout(format, info, values.length, true);
-  const { head, space, row, tail, columns, c, memoryWidth } = layout;
+  const { head, space, row, tail, columns, c, memoryWidth, width } = layout;
   const signed = !memoryWidth;
   const masm = format === 'masm';
   const prefix = hexPrefix(format, values.length);
-  const { width } = info;
-  const first = prefix.length ? prefix.charCodeAt(0) : 0;
-  const second = prefix.length === 2 ? prefix.charCodeAt(1) : 0;
+  const first = prefix.charCodeAt(0) || 0;
+  const second = prefix.charCodeAt(1) || 0;
   const token = 2 * width + prefix.length + Number(masm);
   const size =
     punctuationSize(layout, values.length) + values.length * token + extraBytes(values, format, width, signed);
   const bytes = new Uint8Array(size);
 
-  // DataView writes both characters in display order even at odd offsets.
+  // A 16-bit value takes one four-byte write, even at an odd offset.
   const view = new DataView(bytes.buffer);
   function writeDigits(offset: number, magnitude: number) {
+    if (width === 1) {
+      view.setUint16(offset, hexPairs[magnitude & 255]!);
+      return offset + 2;
+    }
     if (width === 4) {
-      view.setUint16(offset, hexPairs[magnitude >>> 24]!);
-      view.setUint16(offset + 2, hexPairs[(magnitude >>> 16) & 255]!);
+      view.setUint32(offset, packedWord(hexPairs, magnitude >>> 16));
       offset += 4;
     }
-    if (width !== 1) {
-      view.setUint16(offset, hexPairs[(magnitude >>> 8) & 255]!);
-      offset += 2;
-    }
-    view.setUint16(offset, hexPairs[magnitude & 255]!);
-    return offset + 2;
-  }
-
-  function rowStart(offset: number, index: number) {
-    return ascii(bytes, offset, index === 0 ? head : row);
+    view.setUint32(offset, packedWord(hexPairs, magnitude));
+    return offset + 4;
   }
 
   // Keep the digit writer one call away from both loops, including when
@@ -76,9 +69,11 @@ export function encodeHex(values: Int32Array, format: TextFormat, info: TypeInfo
   function writeRows() {
     let offset = 0;
     let nextRow = 0;
+    let rowPrefix = head;
     for (let i = 0; i < values.length; i++) {
       if (i === nextRow) {
-        offset = rowStart(offset, i);
+        offset = ascii(bytes, offset, rowPrefix);
+        rowPrefix = row;
         nextRow += columns;
       } else {
         bytes[offset++] = COMMA;
@@ -104,8 +99,8 @@ export function encodeHex(values: Int32Array, format: TextFormat, info: TypeInfo
     return offset;
   }
 
+  let offset = 0;
   if (layout.csv) {
-    let offset = 0;
     for (let i = 0; i < values.length; i++) {
       const value = values[i]!;
       if (value < 0) bytes[offset++] = 45;
@@ -114,75 +109,77 @@ export function encodeHex(values: Int32Array, format: TextFormat, info: TypeInfo
       offset = writeDigits(offset, Math.abs(value));
       bytes[offset++] = COMMA;
     }
-    return finishCsv(bytes, offset);
-  }
-  const offset = ascii(bytes, writeRows(), tail);
+    // The final comma occupies the byte reserved for LF.
+    offset--;
+  } else offset = ascii(bytes, writeRows(), tail);
   if (offset !== size - 1) throw new Error('Incorrect hex export size.');
   bytes[offset] = 10;
   return bytes;
 }
 
-// Decode canonical uppercase digits independently of the writer. Mark every
-// other byte invalid, including lowercase, whitespace and non-ASCII bytes.
-const nibbles = new Uint8Array(256).fill(255);
-for (let i = 0; i < 10; i++) nibbles[48 + i] = i;
-for (let i = 0; i < 6; i++) nibbles[65 + i] = 10 + i;
+// Build the receiver's uppercase pairs directly from the ASCII alphabet.
+const alphabet = '0123456789ABCDEF';
+const expectedPairs = Uint16Array.from(
+  { length: 256 },
+  (_, n) => (alphabet.charCodeAt(n >>> 4) << 8) | alphabet.charCodeAt(n & 15),
+);
 
-function hexEnd(bytes: Uint8Array, offset: number, digits: number, expected: number) {
+function packedWord(pairs: Uint16Array, n: number) {
+  return (pairs[(n >>> 8) & 255]! << 16) | pairs[n & 255]!;
+}
+
+function hexEnd(view: DataView, offset: number, digits: number, expected: number) {
   const end = offset + digits;
-  if (end > bytes.length) return -1;
-  // Decode two nibbles per iteration. A 255 sentinel in either half
-  // must be rejected even if subsequent shifts would discard it.
-  let actual = 0;
-  while (offset < end) {
-    const high = nibbles[bytes[offset++]!]!;
-    const low = nibbles[bytes[offset++]!]!;
-    if ((high | low) > 15) return -1;
-    actual = (actual << 8) | (high << 4) | low;
-  }
-  return actual >>> 0 === expected ? end : -1;
+  if (end > view.byteLength) return -1;
+  if (digits === 2) return view.getUint16(offset) === expectedPairs[expected] ? end : -1;
+  if (digits === 8 && view.getInt32(offset) !== packedWord(expectedPairs, expected >>> 16)) return -1;
+  if (digits === 4 && expected > 65535) return -1;
+  return view.getInt32(end - 4) === packedWord(expectedPairs, expected) ? end : -1;
 }
 
 /** Validate the downloaded bytes in place. A full export uses Java chunks
  * above the preview limit, so its hexadecimal literals carry no prefix. */
 export function matchesHex(values: Int32Array, format: TextFormat, info: TypeInfo, bytes: Uint8Array) {
   const layout = byteLayout(format, info, values.length, true);
-  const { c, tail, memoryWidth } = layout;
+  const { c, tail, memoryWidth, columns, space, width } = layout;
   const masm = format === 'masm';
-  const { width } = info;
   const prefix = hexPrefix(format, values.length);
 
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   function literalEnd(offset: number, value: number) {
     if (c && value === INT32_MIN)
       return matchesToken(bytes, offset, C_INT32_MIN) ? offset + C_INT32_MIN.length : -1;
     if (!memoryWidth && value < 0 && bytes[offset++] !== 45) return -1;
     if (masm && masmDigit(value, width) && bytes[offset++] !== 48) return -1;
     if (!matchesToken(bytes, offset, prefix)) return -1;
+    offset += prefix.length;
     const expected = memoryWidth ? unsigned(value, memoryWidth) : Math.abs(value);
-    return hexEnd(bytes, offset + prefix.length, 2 * width, expected);
+    offset = hexEnd(view, offset, 2 * width, expected);
+    if (offset < 0 || (masm && bytes[offset++] !== 104)) return -1;
+    return offset;
   }
 
-  if (layout.csv) {
-    const first = prefix.charCodeAt(0);
-    const second = prefix.charCodeAt(1);
-    const digits = 2 * width;
+  // Int32 entries exceed the repeat window. Keep the direct CSV loop for them.
+  if (layout.csv && width === 4) {
     return checkBlocks(values.length, bytes, '', (start, end, offset) => {
       for (let i = start; i < end; i++) {
         if (i && bytes[offset++] !== COMMA) return -1;
         const value = values[i]!;
         if (value < 0 && bytes[offset++] !== 45) return -1;
-        if (bytes[offset++] !== first || bytes[offset++] !== second) return -1;
-        offset = hexEnd(bytes, offset, digits, Math.abs(value));
+        // A hexadecimal CSV literal always starts with 0x after its optional sign.
+        if (bytes[offset++] !== 48 || bytes[offset++] !== 120) return -1;
+        offset = hexEnd(view, offset, 8, Math.abs(value));
         if (offset < 0) return -1;
       }
       return offset;
     });
   }
-  const { columns, space } = layout;
   return checkBlocks(values.length, bytes, tail, (start, end, offset) => {
     let nextRow = Math.ceil(start / columns) * columns;
     for (let i = start; i < end; i++) {
-      if (i === nextRow) {
+      const begin = offset;
+      const rowStart = i === nextRow;
+      if (rowStart) {
         offset = rowPrefixEnd(bytes, offset, i, layout);
         if (offset < 0) return -1;
         nextRow += columns;
@@ -193,8 +190,15 @@ export function matchesHex(values: Int32Array, format: TextFormat, info: TypeInf
       const n = values[i]!;
       offset = literalEnd(offset, n);
       if (offset < 0) return -1;
-      if (masm && bytes[offset++] !== 104) return -1;
       if (c && n !== INT32_MIN && needsLong(n) && bytes[offset++] !== 76) return -1;
+      // Row prefixes are distinct. Stop before the next row or validation yield.
+      if (width !== 4 && !rowStart) {
+        const size = offset - begin;
+        const repeats = repeatedEntries(view, offset, size, values, i, Math.min(end, nextRow));
+        if (repeats < 0) return -1;
+        offset += size * repeats;
+        i += repeats;
+      }
     }
     return offset;
   });

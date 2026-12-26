@@ -8,8 +8,8 @@ const fixtures = JSON.parse(readFileSync(new URL('./browser-digests-2.0.113.json
 // Time both builds on the same runner. Keep the original file digests above
 // independent of the release used for the timing comparison.
 export const performanceReference = Object.freeze({
-  version: '2.0.124',
-  digest: '562ea5ba2a105ed00689ccb024eaa444dbc8da6df148037f0c6c41735231bd81',
+  version: '2.0.125',
+  digest: '7145fa4f07c11f762249dc2d910eb5db9d987bd0151497e5241ad64fb0ba7ecc',
 });
 
 function checkedFiles(build, section) {

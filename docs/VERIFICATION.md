@@ -1,5 +1,11 @@
 # Web application verification
 
+## Version 2.0.126 · December 26, 2026
+
+Run `npm run verify` and `npm run test:exports`. Check all 65,536 signed and unsigned 16-bit patterns against the text formatter in the eight supported hexadecimal formats. The receiver builds its own 512-byte uppercase lookup table. Check odd byte offsets, truncated views, repeated entries, MASM padding and suffixes, C long literals and Java chunk boundaries. Repeat comparisons cover the entire separator and literal for spans of four to eight bytes. They stop at row boundaries and 1,024-sample checkpoints.
+
+Run `npm run test:quality`, `npm run benchmark:browsers` and `node verification/check-consistency.mjs`. For offline timing comparisons set `BOUNCEME_EXPORT_ARCHIVE` to the verified 2.0.125 ZIP. Compare the eight Int16 hexadecimal downloads from format selection through reading the file in WebKit, Firefox and both Chromium reports. Inspect worker and validation times separately, then check UInt8, Int32 and decimal controls. Retain the 2.0.113 sizes and SHA-256 digests for correctness.
+
 ## Version 2.0.125 · December 26, 2026
 
 Run `npm run verify` and `npm run test:exports`. Check repeated Int16 values in all eight decimal formats, including partial rows, changed values and the boundaries of Java chunks and 1,024-sample validation blocks. For 8- and 16-bit values, two overlapping or adjacent four-byte comparisons cover the complete separator and literal for spans of four through eight bytes. The first entry in a row, all other lengths and all Int32 values use the ordinary parser. Truncate the input at each byte and mutate the separator, sign and digits in a nonzero-offset view.
