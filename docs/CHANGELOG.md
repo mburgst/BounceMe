@@ -4,6 +4,7 @@
 
 - Speed up large Int16 decimal exports in WebKit. All browsers now use the same packed digit tables as Chromium and Firefox, without checking the user agent.
 - Allocate the 768 KiB tables once per worker on the first large 16-bit decimal export. Previews and hexadecimal exports do not need them.
+- Convert 32-bit decimal memory directives directly to unsigned values when switching from 16-bit tables. Signed source literals retain their signs.
 - Check every signed and unsigned 16-bit value in all eight text formats and verify repeated switches between 8-, 16- and 32-bit exports in one encoder.
 - Compare complete downloads, computation and validation against the published 2.0.123 ZIP in Chromium, Firefox and WebKit.
 

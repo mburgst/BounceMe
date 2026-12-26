@@ -307,10 +307,12 @@ export function decimalList(values: Int32Array, format: TextFormat, info: TypeIn
 }
 
 function decimalRows(values: Int32Array, layout: ByteLayout) {
+  // compactList handles all 8- and 16-bit memory directives. Only 32-bit
+  // directives need unsigned conversion here. Source literals stay signed.
   const { head, comma, space, row, tail, columns, memoryWidth, c } = layout;
   let length = punctuationSize(layout, values.length);
   for (let i = 0; i < values.length; i++) {
-    const n = memoryWidth ? unsigned(values[i]!, memoryWidth) : values[i]!;
+    const n = memoryWidth ? values[i]! >>> 0 : values[i]!;
     if (c && n === INT32_MIN) length += C_INT32_MIN.length;
     else length += decimalSize(n);
   }
@@ -320,7 +322,7 @@ function decimalRows(values: Int32Array, layout: ByteLayout) {
   let offset = prependText(bytes, length - 1, tail);
   let rowStart = Math.floor((values.length - 1) / columns) * columns;
   for (let i = values.length - 1; i >= 0; i--) {
-    const n = memoryWidth ? unsigned(values[i]!, memoryWidth) : values[i]!;
+    const n = memoryWidth ? values[i]! >>> 0 : values[i]!;
     offset = c && n === INT32_MIN ? prependText(bytes, offset, C_INT32_MIN) : prependDecimal(view, offset, n);
     if (i === rowStart) {
       offset = prependText(bytes, offset, i === 0 ? head : row);

@@ -173,14 +173,15 @@ test('one encoder keeps decimal signs and directive widths across type changes',
   const encoder = new TableEncoder();
   const samples = {
     uint8: [0, 9, 255],
+    int8: [-128, -1, 0, 127],
     int16: [-32768, -1, 0, 9999, 32767],
     uint16: [0, 32768, 65535],
     int32: [-2147483648, -32769, 65536, 2147483647],
   };
-  for (const elementType of ['uint8', 'int16', 'uint16', 'int32', 'int16', 'uint8'] as const) {
+  for (const elementType of ['uint8', 'int16', 'uint16', 'int32', 'int8', 'int16', 'uint8'] as const) {
     const pattern = samples[elementType];
     const values = Int32Array.from({ length: TEXT_PREVIEW_LIMIT + 17 }, (_, i) => pattern[i % pattern.length]!);
-    for (const format of ['csv', 'kick', 'c'] as const) {
+    for (const format of ['csv', 'kick', 'acme', 'dasm', 'masm', 'c'] as const) {
       const options = { ...defaultExportSettings(), format, elementType };
       const actual = encoder.encode(values, options).exported;
       assert.equal(actual.actualElementType, elementType);
