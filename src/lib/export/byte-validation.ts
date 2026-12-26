@@ -37,9 +37,8 @@ export function* checkBlocks(
   );
 }
 
-// Compare the entire verified separator and literal. Two four-byte reads
-// cover 4–8 bytes. Check shorter and longer entries byte by byte, including
-// three-byte Java entries and signed literals with a C long suffix.
+// Select the comparison once per run, including the verified separator.
+// Two four-byte reads cover 4–8 bytes. Compare other lengths byte by byte.
 export function repeatedEntries(
   view: DataView,
   offset: number,
@@ -49,22 +48,25 @@ export function repeatedEntries(
   limit: number,
 ) {
   let next = index;
-  while (++next < limit && values[next] === values[index]) {
-    const end = offset + size;
-    if (end > view.byteLength) return -1;
-    if (size >= 4 && size <= 8) {
-      if (
-        view.getInt32(offset) !== view.getInt32(offset - size) ||
-        view.getInt32(end - 4) !== view.getInt32(offset - 4)
-      )
-        return -1;
-    } else {
+  if (size < 4 || size > 8) {
+    while (++next < limit && values[next] === values[index]) {
+      const end = offset + size;
+      if (end > view.byteLength) return -1;
       while (offset < end) {
         if (view.getUint8(offset) !== view.getUint8(offset - size)) return -1;
         offset++;
       }
     }
-    offset = end;
+  } else {
+    while (++next < limit && values[next] === values[index]) {
+      if (
+        offset + size > view.byteLength ||
+        view.getInt32(offset) !== view.getInt32(offset - size) ||
+        view.getInt32(offset + size - 4) !== view.getInt32(offset - 4)
+      )
+        return -1;
+      offset += size;
+    }
   }
   return next - index - 1;
 }

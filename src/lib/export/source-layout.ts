@@ -133,5 +133,5 @@ export function ascii(target: Uint8Array, offset: number, text: string) {
 
 /** Each writer must fill the exact space it reserved for the source. */
 export function checkSourceSize(actual: number, expected: number) {
-  if (actual !== expected) throw new Error('Incorrect source export size.');
+  if (actual !== expected) throw new Error('Export size mismatch.');
 }

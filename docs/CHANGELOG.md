@@ -3,7 +3,7 @@
 ## 2.0.126 — December 26, 2026
 
 - Speed up large Int16 hexadecimal downloads in WebKit. Write four uppercase digits at once and check them against a separate table built from the ASCII alphabet.
-- Check repeated 8-bit and 16-bit samples against the complete, verified separator and literal in the same row. Include short Java entries and longer signed literals. Keep the direct Int32 CSV check and the checkpoints every 1,024 samples.
+- Check repeated 8-bit and 16-bit samples against the complete, verified separator and literal in the same row. Choose the comparison once per run, including short Java entries and longer signed literals. Keep the direct Int32 CSV check and the checkpoints every 1,024 samples.
 - Accept a single browser task when validation finishes within the 5 ms budget. The Chromium timing test pairs the duration with the actual task count for each round.
 - Test every signed and unsigned 16-bit value in all eight hexadecimal formats. Reject changed values, damaged punctuation and truncated views, including at the end of a repeated run.
 - Compare complete downloads, computation and validation against the published 2.0.125 ZIP in WebKit, Chromium and Firefox.
