@@ -30,16 +30,12 @@ export function* matchesSource(
   type: ActualElementType,
   source: string | Uint8Array,
 ) {
-  if (
-    typeof source !== 'string' &&
-    settings.numberBase === 'hex' &&
-    settings.format !== 'binary' &&
-    values.length > TEXT_PREVIEW_LIMIT
-  ) {
-    return yield* matchesHex(values, settings.format, typeInfo[type], source);
-  }
-  if (typeof source !== 'string' && settings.numberBase === 'decimal' && settings.format !== 'binary') {
-    return yield* matchesDecimalList(values, source, byteLayout(settings.format, typeInfo[type], values.length));
+  if (typeof source !== 'string' && settings.format !== 'binary') {
+    const info = typeInfo[type];
+    if (settings.numberBase === 'decimal') {
+      return yield* matchesDecimalList(values, source, byteLayout(settings.format, info, values.length));
+    }
+    if (values.length > TEXT_PREVIEW_LIMIT) return yield* matchesHex(values, settings.format, info, source);
   }
   const { parts, separator } = formattedRows(values, settings, typeInfo[type]);
   let offset = 0;

@@ -1,5 +1,6 @@
 import { checkBlocks, matchesToken, rowPrefixEnd } from './byte-validation';
 import {
+  COMMA,
   ascii,
   C_INT32_MIN,
   punctuationSize,
@@ -158,10 +159,36 @@ function decimalEnd(bytes: Uint8Array, offset: number, value: number) {
   return actual === magnitude ? offset : -1;
 }
 
+// Compare the entire verified separator and literal. Two four-byte reads
+// cover spans of 4–8 bytes, overlapping for the shorter ones.
+function repeatedEntries(
+  view: DataView,
+  offset: number,
+  size: number,
+  values: Int32Array,
+  index: number,
+  limit: number,
+) {
+  if (size < 4 || size > 8) return 0;
+  const begin = offset - size;
+  let next = index + 1;
+  while (next < limit && values[next] === values[index]) {
+    if (
+      offset + size > view.byteLength ||
+      view.getInt32(offset) !== view.getInt32(begin) ||
+      view.getInt32(offset + size - 4) !== view.getInt32(begin + size - 4)
+    )
+      return -1;
+    offset += size;
+    next++;
+  }
+  return next - index - 1;
+}
+
 /** Validate decimal digits and C's signed minimum directly from the file. */
 export function matchesDecimalList(values: Int32Array, bytes: Uint8Array, layout: ByteLayout) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const { memoryWidth, c, tail, columns, comma, space } = layout;
+  const { memoryWidth, c, tail, columns, space } = layout;
   return checkBlocks(values.length, bytes, tail, (start, end, offset) => {
     // A block can start partway through a row. Locate the first boundary once.
     let nextRow = Math.ceil(start / columns) * columns;
@@ -173,7 +200,7 @@ export function matchesDecimalList(values: Int32Array, bytes: Uint8Array, layout
         if (offset < 0) return -1;
         nextRow += columns;
       } else {
-        if (bytes[offset++] !== comma) return -1;
+        if (bytes[offset++] !== COMMA) return -1;
         if (space && bytes[offset++] !== space) return -1;
       }
       const n = memoryWidth ? unsigned(values[i]!, memoryWidth) : values[i]!;
@@ -184,20 +211,13 @@ export function matchesDecimalList(values: Int32Array, bytes: Uint8Array, layout
       }
       offset = decimalEnd(bytes, offset, n);
       if (offset < 0) return -1;
-      // Reuse a verified separator and literal only within this row and block.
-      // Two four-byte reads cover all 4–8 bytes, overlapping for shorter spans.
-      const size = offset - begin;
-      if (!rowStart && size >= 4 && size <= 8) {
-        while (i + 1 < end && i + 1 < nextRow && values[i + 1] === values[i]) {
-          if (
-            offset + size > bytes.length ||
-            view.getInt32(offset) !== view.getInt32(begin) ||
-            view.getInt32(offset + size - 4) !== view.getInt32(begin + size - 4)
-          )
-            return -1;
-          offset += size;
-          i++;
-        }
+      // Row prefixes are distinct. Stop before the next row or validation yield.
+      if (!rowStart) {
+        const size = offset - begin;
+        const repeats = repeatedEntries(view, offset, size, values, i, Math.min(end, nextRow));
+        if (repeats < 0) return -1;
+        offset += size * repeats;
+        i += repeats;
       }
     }
     return offset;
@@ -248,7 +268,7 @@ function compactList(
   high: Uint32Array,
   low?: Uint32Array,
 ) {
-  const { head, row, tail, columns, comma, space } = layout;
+  const { head, row, tail, columns, space } = layout;
   let length = punctuationSize(layout, values.length);
   for (let i = 0; i < values.length; i++) length += high[(values[i]! & mask) + bias]! >>> 24;
   const bytes = new Uint8Array(length);
@@ -257,7 +277,7 @@ function compactList(
   let offset = prependText(bytes, length - 1, tail);
   let rowStart = Math.floor((values.length - 1) / columns) * columns;
   let rowEnd = offset;
-  const separator = (comma << 8) | space;
+  const separator = (COMMA << 8) | space;
   for (let i = values.length - 1; i >= 0; i--) {
     const n = values[i]! & mask;
     const index = n + bias;
@@ -292,7 +312,7 @@ function compactList(
     } else if (space) {
       offset -= 2;
       view.setUint16(offset, separator);
-    } else bytes[--offset] = comma;
+    } else bytes[--offset] = COMMA;
   }
   return checkedDecimal(bytes, offset);
 }
@@ -312,7 +332,7 @@ export function decimalList(values: Int32Array, format: TextFormat, info: TypeIn
 function decimalRows(values: Int32Array, layout: ByteLayout) {
   // compactList handles all 8- and 16-bit memory directives. Only 32-bit
   // directives need unsigned conversion here. Source literals stay signed.
-  const { head, comma, space, row, tail, columns, memoryWidth, c } = layout;
+  const { head, space, row, tail, columns, memoryWidth, c } = layout;
   let length = punctuationSize(layout, values.length);
   for (let i = 0; i < values.length; i++) {
     const n = memoryWidth ? values[i]! >>> 0 : values[i]!;
@@ -332,7 +352,7 @@ function decimalRows(values: Int32Array, layout: ByteLayout) {
       rowStart -= columns;
     } else {
       if (space) bytes[--offset] = space;
-      bytes[--offset] = comma;
+      bytes[--offset] = COMMA;
     }
   }
   return checkedDecimal(bytes, offset);

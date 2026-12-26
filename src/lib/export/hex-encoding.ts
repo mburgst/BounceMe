@@ -2,6 +2,7 @@ import { checkBlocks, rowPrefixEnd, matchesToken } from './byte-validation';
 import { HEX_PAIRS } from './literals';
 import { INT32_MIN, type TypeInfo, type Width } from './settings';
 import {
+  COMMA,
   ascii,
   finishCsv,
   C_INT32_MIN,
@@ -38,7 +39,7 @@ function extraBytes(values: Int32Array, format: TextFormat, width: Width, signed
  * prefix codes outside the per-value loop. */
 export function encodeHex(values: Int32Array, format: TextFormat, info: TypeInfo) {
   const layout = byteLayout(format, info, values.length, true);
-  const { head, comma, space, row, tail, columns, c, memoryWidth } = layout;
+  const { head, space, row, tail, columns, c, memoryWidth } = layout;
   const signed = !memoryWidth;
   const masm = format === 'masm';
   const prefix = hexPrefix(format, values.length);
@@ -80,7 +81,7 @@ export function encodeHex(values: Int32Array, format: TextFormat, info: TypeInfo
         offset = rowStart(offset, i);
         nextRow += columns;
       } else {
-        bytes[offset++] = comma;
+        bytes[offset++] = COMMA;
         if (space) bytes[offset++] = space;
       }
       const value = values[i]!;
@@ -111,7 +112,7 @@ export function encodeHex(values: Int32Array, format: TextFormat, info: TypeInfo
       bytes[offset++] = first;
       bytes[offset++] = second;
       offset = writeDigits(offset, Math.abs(value));
-      bytes[offset++] = comma;
+      bytes[offset++] = COMMA;
     }
     return finishCsv(bytes, offset);
   }
@@ -162,13 +163,12 @@ export function matchesHex(values: Int32Array, format: TextFormat, info: TypeInf
   }
 
   if (layout.csv) {
-    const { comma } = layout;
     const first = prefix.charCodeAt(0);
     const second = prefix.charCodeAt(1);
     const digits = 2 * width;
     return checkBlocks(values.length, bytes, '', (start, end, offset) => {
       for (let i = start; i < end; i++) {
-        if (i && bytes[offset++] !== comma) return -1;
+        if (i && bytes[offset++] !== COMMA) return -1;
         const value = values[i]!;
         if (value < 0 && bytes[offset++] !== 45) return -1;
         if (bytes[offset++] !== first || bytes[offset++] !== second) return -1;
@@ -178,7 +178,7 @@ export function matchesHex(values: Int32Array, format: TextFormat, info: TypeInf
       return offset;
     });
   }
-  const { columns, comma, space } = layout;
+  const { columns, space } = layout;
   return checkBlocks(values.length, bytes, tail, (start, end, offset) => {
     let nextRow = Math.ceil(start / columns) * columns;
     for (let i = start; i < end; i++) {
@@ -187,7 +187,7 @@ export function matchesHex(values: Int32Array, format: TextFormat, info: TypeInf
         if (offset < 0) return -1;
         nextRow += columns;
       } else {
-        if (bytes[offset++] !== comma) return -1;
+        if (bytes[offset++] !== COMMA) return -1;
         if (space && bytes[offset++] !== space) return -1;
       }
       const n = values[i]!;

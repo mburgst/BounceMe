@@ -3,6 +3,8 @@ import type { ExportFormat, TypeInfo, Width } from './settings';
 export type TextFormat = Exclude<ExportFormat, 'binary'>;
 export const C_INT32_MIN = 'INT32_MIN';
 export const JAVA_LITERAL_LIMIT = 4096;
+// Both separators start with the same ASCII comma.
+export const COMMA = 44;
 const columns = 16;
 const separator = ', ';
 const indent = '    ';
@@ -90,8 +92,6 @@ export function byteLayout(format: TextFormat, info: TypeInfo, count: number, he
     csv: format === 'csv',
     memoryWidth: isDirective(format) ? info.width : undefined,
     c: format === 'c',
-    // Both separator variants start with an ASCII comma.
-    comma: 44,
     space: layout.separator === ', ' ? 32 : 0,
   };
 }
