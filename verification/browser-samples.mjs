@@ -22,6 +22,14 @@ export function summarizeSamples(section, samples) {
   return result;
 }
 
+// The engine yields at the first checkpoint after 5 ms. A faster file can
+// finish in the initial task. Pair each time with its own slice count so
+// the usual two-out-of-three rule cannot mix different rounds.
+export function checkValidationYield(name, { validation, slices }) {
+  const withinBudget = validation.filter((ms, i) => slices[i] > 1 || (slices[i] === 1 && ms <= 5));
+  assert.ok(withinBudget.length >= 2, name + ' validation exceeded 5 ms without yielding');
+}
+
 export function checkSamples(section, id, row) {
   const expected = summarizeSamples(section, row.samples);
   for (const key of metrics[section]) assert.equal(row[key], expected[key], id + ' median ' + key);

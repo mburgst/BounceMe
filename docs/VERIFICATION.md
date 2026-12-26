@@ -2,7 +2,9 @@
 
 ## Version 2.0.126 · December 26, 2026
 
-Run `npm run verify` and `npm run test:exports`. Check all 65,536 signed and unsigned 16-bit patterns against the text formatter in the eight supported hexadecimal formats. The receiver builds its own 512-byte uppercase lookup table. Check odd byte offsets, truncated views, repeated entries, MASM padding and suffixes, C long literals and Java chunk boundaries. Repeat comparisons cover the entire separator and literal for spans of four to eight bytes. They stop at row boundaries and 1,024-sample checkpoints.
+Run `npm run verify` and `npm run test:exports`. Check all 65,536 signed and unsigned 16-bit patterns against the text formatter in the eight supported hexadecimal formats. The receiver builds its own 512-byte uppercase lookup table. Check odd byte offsets, truncated views, repeated entries, MASM padding and suffixes, C long literals and Java chunk boundaries. Repeat comparisons cover the entire separator and literal. Use two four-byte comparisons for spans of four to eight bytes and check other lengths byte by byte. Include three-byte Java entries and nine- and ten-byte signed entries. Stop at row boundaries and 1,024-sample checkpoints.
+
+In Chromium, check the slice count and active validation time from the same round. At least two of the three runs for each hex format must yield or finish within the initial 5 ms budget. Keep the 50 ms responsiveness limits and the tests for cancellation between blocks.
 
 Run `npm run test:quality`, `npm run benchmark:browsers` and `node verification/check-consistency.mjs`. For offline timing comparisons set `BOUNCEME_EXPORT_ARCHIVE` to the verified 2.0.125 ZIP. Compare the eight Int16 hexadecimal downloads from format selection through reading the file in WebKit, Firefox and both Chromium reports. Inspect worker and validation times separately, then check UInt8, Int32 and decimal controls. Retain the 2.0.113 sizes and SHA-256 digests for correctness.
 

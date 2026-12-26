@@ -1,5 +1,10 @@
 import type { ByteLayout } from './source-layout';
 
+/** Read and write only the supplied byte range, even for an unaligned subarray. */
+export function byteView(bytes: Uint8Array) {
+  return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+}
+
 export function matchesToken(bytes: Uint8Array, offset: number, token: string) {
   for (let i = 0; i < token.length; i++) if (bytes[offset + i] !== token.charCodeAt(i)) return false;
   return true;
@@ -33,7 +38,8 @@ export function* checkBlocks(
 }
 
 // Compare the entire verified separator and literal. Two four-byte reads
-// cover spans of 4–8 bytes, overlapping for the shorter ones.
+// cover 4–8 bytes. Check shorter and longer entries byte by byte, including
+// three-byte Java entries and signed literals with a C long suffix.
 export function repeatedEntries(
   view: DataView,
   offset: number,
@@ -42,16 +48,23 @@ export function repeatedEntries(
   index: number,
   limit: number,
 ) {
-  if (size < 4 || size > 8) return 0;
   let next = index;
   while (++next < limit && values[next] === values[index]) {
-    if (
-      offset + size > view.byteLength ||
-      view.getInt32(offset) !== view.getInt32(offset - size) ||
-      view.getInt32(offset + size - 4) !== view.getInt32(offset - 4)
-    )
-      return -1;
-    offset += size;
+    const end = offset + size;
+    if (end > view.byteLength) return -1;
+    if (size >= 4 && size <= 8) {
+      if (
+        view.getInt32(offset) !== view.getInt32(offset - size) ||
+        view.getInt32(end - 4) !== view.getInt32(offset - 4)
+      )
+        return -1;
+    } else {
+      while (offset < end) {
+        if (view.getUint8(offset) !== view.getUint8(offset - size)) return -1;
+        offset++;
+      }
+    }
+    offset = end;
   }
   return next - index - 1;
 }

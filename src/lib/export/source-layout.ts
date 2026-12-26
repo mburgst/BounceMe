@@ -130,3 +130,8 @@ export function ascii(target: Uint8Array, offset: number, text: string) {
   for (let i = 0; i < text.length; i++) target[offset++] = text.charCodeAt(i);
   return offset;
 }
+
+/** Each writer must fill the exact space it reserved for the source. */
+export function checkSourceSize(actual: number, expected: number) {
+  if (actual !== expected) throw new Error('Incorrect source export size.');
+}

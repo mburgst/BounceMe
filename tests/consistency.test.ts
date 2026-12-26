@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { checkConsistency, performanceReference } from '../verification/check-consistency.mjs';
-import { exportTotals, metrics, validationPeaks } from '../verification/browser-samples.mjs';
+import { checkValidationYield, exportTotals, metrics, validationPeaks } from '../verification/browser-samples.mjs';
 import { exportTrends } from '../verification/export-trends.mjs';
 import files from '../verification/browser-digests-2.0.113.json' with { type: 'json' };
 
@@ -52,6 +52,15 @@ function fixture(engine: string) {
   };
   return { ...report, totals: exportTotals(report), trends: exportTrends(report) };
 }
+
+test('fast hex validation can finish in one slice while longer checks must yield', () => {
+  const check = (validation: number[], slices: number[]) =>
+    checkValidationYield('csv-hex', { validation, slices });
+  check([4.3, 3.5, 3.2], [1, 1, 1]);
+  check([5, 12, 6], [1, 3, 1]);
+  assert.throws(() => check([5.1, 12, 6], [1, 3, 1]), /without yielding/);
+  assert.throws(() => check([3, 4, 5], [0, 0, 1]), /without yielding/);
+});
 
 function bundle() {
   const reports = ['chromium', 'firefox', 'webkit'].map(fixture);

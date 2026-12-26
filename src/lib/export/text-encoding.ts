@@ -1,6 +1,7 @@
-import { checkBlocks, repeatedEntries, matchesToken, rowPrefixEnd } from './byte-validation';
+import { byteView, checkBlocks, repeatedEntries, matchesToken, rowPrefixEnd } from './byte-validation';
 import {
   COMMA,
+  checkSourceSize,
   ascii,
   C_INT32_MIN,
   punctuationSize,
@@ -66,7 +67,7 @@ export function encodeSource(source: TextSource): { bytes: Uint8Array; text?: st
     if (groupCharacters === 0) return;
     const text = group.join('');
     const result = encoder.encodeInto(text, bytes.subarray(offset));
-    if (result.read !== text.length) throw new Error('The source text exceeded its UTF-8 buffer.');
+    checkSourceSize(result.read, text.length);
     offset += result.written;
     group = [];
     groupCharacters = 0;
@@ -80,7 +81,7 @@ export function encodeSource(source: TextSource): { bytes: Uint8Array; text?: st
     groupCharacters += part.length + ending.length;
   }
   flush();
-  if (offset !== bytes.length) throw new Error('The source text did not fill its UTF-8 buffer.');
+  checkSourceSize(offset, bytes.length);
   return { bytes };
 }
 
@@ -161,8 +162,8 @@ function decimalEnd(bytes: Uint8Array, offset: number, value: number) {
 
 /** Validate decimal digits and C's signed minimum directly from the file. */
 export function matchesDecimalList(values: Int32Array, bytes: Uint8Array, layout: ByteLayout) {
-  // Wide values change frequently and often exceed the eight-byte comparison window.
-  const view = layout.width !== 4 && new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  // Wide values change frequently, so parse each one directly.
+  const view = layout.width !== 4 && byteView(bytes);
   const { memoryWidth, c, tail, columns, space } = layout;
   return checkBlocks(values.length, bytes, tail, (start, end, offset) => {
     // A block can start partway through a row. Locate the first boundary once.
@@ -230,11 +231,6 @@ for (let n = 0; n < byteDigits.length; n++) {
   byteDigits[n] = (decimalWidths[n]! << 24) | (decimalGroups[n]! & 0xffffff);
 }
 
-function checkedDecimal(bytes: Uint8Array, offset: number) {
-  if (offset !== 0) throw new Error('Decimal size mismatch.');
-  return bytes;
-}
-
 function compactList(
   values: Int32Array,
   layout: ByteLayout,
@@ -247,7 +243,7 @@ function compactList(
   let length = punctuationSize(layout, values.length);
   for (let i = 0; i < values.length; i++) length += high[(values[i]! & mask) + bias]! >>> 24;
   const bytes = new Uint8Array(length);
-  const view = new DataView(bytes.buffer);
+  const view = byteView(bytes);
   bytes[length - 1] = 10;
   let offset = prependText(bytes, length - 1, tail);
   let rowStart = Math.floor((values.length - 1) / columns) * columns;
@@ -289,7 +285,8 @@ function compactList(
       view.setUint16(offset, separator);
     } else bytes[--offset] = COMMA;
   }
-  return checkedDecimal(bytes, offset);
+  checkSourceSize(offset, 0);
+  return bytes;
 }
 
 /** Fill a single exact-size UTF-8 buffer with ASCII punctuation and digits. */
@@ -315,7 +312,7 @@ function decimalRows(values: Int32Array, layout: ByteLayout) {
     else length += decimalSize(n);
   }
   const bytes = new Uint8Array(length);
-  const view = new DataView(bytes.buffer);
+  const view = byteView(bytes);
   bytes[length - 1] = 10;
   let offset = prependText(bytes, length - 1, tail);
   let rowStart = Math.floor((values.length - 1) / columns) * columns;
@@ -330,7 +327,8 @@ function decimalRows(values: Int32Array, layout: ByteLayout) {
       bytes[--offset] = COMMA;
     }
   }
-  return checkedDecimal(bytes, offset);
+  checkSourceSize(offset, 0);
+  return bytes;
 }
 
 export function textResult(

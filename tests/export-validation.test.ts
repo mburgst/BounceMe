@@ -78,6 +78,21 @@ test('all 16-bit hex words match the text formatter and pass independent byte va
   }
 });
 
+test('repeated Java byte literals validate both digits and the comma in a three-byte span', () => {
+  const values = new Int32Array(8193).fill(0xab);
+  const settings = { format: 'java', elementType: 'uint8', numberBase: 'hex' } as const;
+  const { bytes, text } = exportData(values, settings);
+  const start = text.indexOf('AB,AB,AB');
+  assert.ok(start > 0);
+  assert.deepEqual(scan(values, settings, bytes), { valid: true, pauses: 8 });
+  for (const index of [start + 5, start + 6, start + 7]) {
+    const bad = bytes.slice();
+    bad[index] = bad[index]! ^ 32;
+    assert.equal(scan(values, settings, bad).valid, false);
+    assert.equal(scan(values, settings, bytes.subarray(0, index)).valid, false);
+  }
+});
+
 test('repeated hex words check every byte up to a row break, a pause or the end of a view', () => {
   const values = new Int32Array(9219).fill(-0x1234);
   values.fill(-32768, 1026, 4097);

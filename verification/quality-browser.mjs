@@ -1,3 +1,4 @@
+import { checkValidationYield } from './browser-samples.mjs';
 import { performanceReference } from './browser-contract.mjs';
 import { ready, requests } from './browser-helpers.mjs';
 import assert from 'node:assert/strict';
@@ -224,7 +225,7 @@ function comparePerformance(current, previous) {
   for (const [name, row] of Object.entries(current.exports)) {
     const before = previous.exports[name];
     assert.ok(row.longestMs < 50, `${name} median longest validation task was ${row.longestMs} ms`);
-    if (name.endsWith('-hex')) assert.ok(row.slices > 1, `${name} validation did not yield`);
+    if (name.endsWith('-hex')) checkValidationYield(name, row.samples);
     if (name !== 'binary')
       assert.ok(row.initialMs < 50, `${name} blocked the UI for ${row.initialMs} ms on receipt`);
     assert.equal(row.sha256, before.sha256, 'Changed output for ' + name);

@@ -1,8 +1,9 @@
-import { checkBlocks, repeatedEntries, rowPrefixEnd, matchesToken } from './byte-validation';
+import { byteView, checkBlocks, repeatedEntries, rowPrefixEnd, matchesToken } from './byte-validation';
 import { HEX_PAIRS } from './literals';
 import { INT32_MIN, type TypeInfo, type Width } from './settings';
 import {
   COMMA,
+  checkSourceSize,
   ascii,
   C_INT32_MIN,
   hexPrefix,
@@ -50,7 +51,7 @@ export function encodeHex(values: Int32Array, format: TextFormat, info: TypeInfo
   const bytes = new Uint8Array(size);
 
   // A 16-bit value takes one four-byte write, even at an odd offset.
-  const view = new DataView(bytes.buffer);
+  const view = byteView(bytes);
   function writeDigits(offset: number, magnitude: number) {
     if (width === 1) {
       view.setUint16(offset, hexPairs[magnitude & 255]!);
@@ -112,7 +113,7 @@ export function encodeHex(values: Int32Array, format: TextFormat, info: TypeInfo
     // The final comma occupies the byte reserved for LF.
     offset--;
   } else offset = ascii(bytes, writeRows(), tail);
-  if (offset !== size - 1) throw new Error('Incorrect hex export size.');
+  checkSourceSize(offset, size - 1);
   bytes[offset] = 10;
   return bytes;
 }
@@ -145,7 +146,7 @@ export function matchesHex(values: Int32Array, format: TextFormat, info: TypeInf
   const masm = format === 'masm';
   const prefix = hexPrefix(format, values.length);
 
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const view = byteView(bytes);
   function literalEnd(offset: number, value: number) {
     if (c && value === INT32_MIN)
       return matchesToken(bytes, offset, C_INT32_MIN) ? offset + C_INT32_MIN.length : -1;
@@ -159,7 +160,7 @@ export function matchesHex(values: Int32Array, format: TextFormat, info: TypeInf
     return offset;
   }
 
-  // Int32 entries exceed the repeat window. Keep the direct CSV loop for them.
+  // Int32 values change frequently. Keep the direct CSV loop for them.
   if (layout.csv && width === 4) {
     return checkBlocks(values.length, bytes, '', (start, end, offset) => {
       for (let i = start; i < end; i++) {
