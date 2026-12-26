@@ -156,9 +156,10 @@ test('wide decimal CSV fits every leading group at the start of the buffer', () 
   }
 });
 
-test('Chromium word tables match every signed and unsigned literal and every directive bit pattern', () => {
+test('packed word tables match every signed and unsigned literal and every directive bit pattern', () => {
   const original = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
-  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { userAgent: 'Chrome/130.0' } });
+  const browser = { userAgent: 'Chrome/130.0' };
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: browser });
   try {
     const encoder = new TableEncoder();
     for (const elementType of ['int16', 'uint16'] as const) {
@@ -169,6 +170,7 @@ test('Chromium word tables match every signed and unsigned literal and every dir
         assert.deepEqual(bytes, exportData(values, options).bytes, elementType + '/' + format);
       }
     }
+    browser.userAgent = 'Firefox/130.0';
     const csv = { ...defaultExportSettings(), format: 'csv', elementType: 'int16' } as const;
     for (const n of [0, -1, 12, -123, 1234, -9999, 10000, -32768]) {
       const values = new Int32Array(16387).fill(n);

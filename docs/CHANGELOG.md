@@ -1,8 +1,8 @@
 # Changelog
 
-## 2.0.123 — December 25, 2026
+## 2.0.123 — December 26, 2026
 
-- Speed up complete Int16 decimal downloads in Chromium. A table built on the first large 16-bit decimal export stores the signed and unsigned literals. Firefox and WebKit keep the general writer. The independent receiver still verifies every byte.
+- Speed up complete Int16 decimal downloads in Chromium and Firefox. A table built on the first large 16-bit decimal export stores the signed and unsigned literals. WebKit keeps the general writer. The independent receiver still verifies every byte.
 - Use the same row layout for decimal CSV and source files. Keep the output buffer exact, including the first short CSV values and the last partial row.
 - Test repeated and alternating Int16 samples across all eight decimal formats, every possible replacement byte in representative literals, truncated files and views with a nonzero offset.
 - Compare complete downloads, computation and validation with the published 2.0.122 ZIP in Chromium, Firefox and WebKit.

@@ -93,21 +93,10 @@ for (let n = 1, start = 0; start < decimalWidths.length; n++) {
 
 function decimalSize(n: number) {
   const m = Math.abs(n);
-  const width =
-    m < 65536
-      ? decimalWidths[m]!
-      : m < 100000
-        ? 5
-        : m < 1000000
-          ? 6
-          : m < 10000000
-            ? 7
-            : m < 100000000
-              ? 8
-              : m < 1000000000
-                ? 9
-                : 10;
-  return (n < 0 ? 1 : 0) + width;
+  const sign = n < 0 ? 1 : 0;
+  if (m < 65536) return sign + decimalWidths[m]!;
+  if (m < 1000000) return sign + (m < 100000 ? 5 : 6);
+  return sign + (m < 10000000 ? 7 : m < 100000000 ? 8 : m < 1000000000 ? 9 : 10);
 }
 
 // Pack ASCII digits in DataView's default big-endian order, preserving interior zeroes.
@@ -244,7 +233,7 @@ for (let n = 0; n < byteDigits.length; n++) {
 }
 
 function checkedDecimal(bytes: Uint8Array, offset: number) {
-  if (offset !== 0) throw new Error('Incorrect decimal export size.');
+  if (offset !== 0) throw new Error('Decimal size mismatch.');
   return bytes;
 }
 
@@ -310,8 +299,8 @@ export function decimalList(values: Int32Array, format: TextFormat, info: TypeIn
   const layout = byteLayout(format, info, values.length);
   if (info.width === 1 && (info.minimum === 0 || layout.memoryWidth))
     return compactList(values, layout, 255, 0, byteDigits);
-  // Restrict the measured fast path to Chromium. Keep WebKit and unknown engines on the general writer.
-  if (info.width === 2 && globalThis.navigator?.userAgent?.includes('Chrome/')) {
+  // WebKit was slower with the larger tables. Unrecognised clients use the general writer.
+  if (info.width === 2 && /(Chrome|Firefox)\//.test(globalThis.navigator?.userAgent)) {
     const [high, low] = wordDigits();
     return compactList(values, layout, layout.memoryWidth ? 65535 : -1, 32768, high, low);
   }
