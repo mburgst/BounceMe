@@ -38,6 +38,8 @@ npm run dev
 
 Open the local address printed by Vite. Add `-- --host 0.0.0.0` to the development command if you need to test on another device on your network.
 
+To catch ESLint errors before pushing to `main` or publishing a version tag, run `git config --local core.hooksPath .githooks` in a clone without custom hooks. The hook checks committed TypeScript and Svelte sources in `src/` using the local ESLint setup. It checks changed files for updates and all source files for new refs. GitHub Actions still runs the full checks.
+
 | Command | What it does |
 | --- | --- |
 | `npm run lint` | Run ESLint and Knip. Application functions in `src/` have a cyclomatic complexity limit of 15 |
