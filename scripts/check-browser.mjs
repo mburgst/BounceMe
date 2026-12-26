@@ -31,7 +31,8 @@ const server = remote
       base: '/BounceMe/',
       preview: { host: '127.0.0.1', port: 0, open: false },
     });
-const url = remote ?? `http://127.0.0.1:${server.httpServer.address().port}/BounceMe/`;
+const url = remote ?? server?.resolvedUrls?.local[0];
+assert.ok(url, 'Missing preview URL');
 const axePath = fileURLToPath(import.meta.resolve('axe-core/axe.min.js'));
 
 async function checkAccessibility(page, state) {

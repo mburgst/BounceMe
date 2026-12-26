@@ -13,6 +13,7 @@ const settings = {
 };
 Object.assign(settings.pattern1, { phases: 17, randomize: true, randomPercent: 13, seed: -42 });
 Object.assign(settings.pattern2, { patternId: 'Oscilloscope', phases: 11 });
+/** @satisfies {import('../src/lib/export').ExportSettings} */
 const binary = { format: 'binary', elementType: 'int32', numberBase: 'decimal' };
 const session = new EngineSession();
 const samples = session.run(settings, binary).generation.values;

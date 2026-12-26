@@ -2,7 +2,7 @@ import { memory, workerSession } from './browser-memory.mjs';
 import assert from 'node:assert/strict';
 import { preparePage } from './measure-browser.mjs';
 import { download } from './browser-exports.mjs';
-import { edit, ready, requests, median, timedEdit } from './browser-helpers.mjs';
+import { edit, ready, requests, median, timedEdit, resumePreview } from './browser-helpers.mjs';
 
 async function drag(page, size, gap, edits) {
   await edit(page, page.locator('#point-count').fill(String(size)));
@@ -35,7 +35,7 @@ async function drag(page, size, gap, edits) {
     { gap, edits },
   );
   assert.equal(await requests(page), before + 1, 'More than one in-flight request');
-  await page.evaluate(() => window.resumePreview());
+  await resumePreview(page);
   await ready(page);
   const sent = (await requests(page)) - before;
   assert.equal(sent, 2, 'Only the first and final slider values should reach the worker');

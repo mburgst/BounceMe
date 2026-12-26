@@ -35,19 +35,24 @@ export interface EngineRequest {
 }
 
 /** Full text is omitted; a null generation reuses the last delivery, optionally with a patch. */
-export type EngineTransportSnapshot = Omit<EngineSnapshot, 'generation' | 'exported'> & {
-  generation: GenerationResult | null;
+export type EngineTransportSnapshot<T extends GenerationResult | null = GenerationResult | null> = Omit<
+  EngineSnapshot,
+  'generation' | 'exported'
+> & {
+  generation: T;
   exported: Omit<ExportResult, 'text'>;
 };
 
 export type EngineResponse = WorkerSuccess | WorkerFailure;
-export interface WorkerSuccess {
+/** Full deliveries stand alone. Only replies based on the previous generation can carry a patch. */
+export type WorkerSuccess = {
   id: number;
   ok: true;
   generationId: number;
-  snapshot: EngineTransportSnapshot;
-  patch?: GenerationPatch;
-}
+} & (
+  | { snapshot: EngineTransportSnapshot<GenerationResult>; patch?: never }
+  | { snapshot: EngineTransportSnapshot<null>; patch?: GenerationPatch }
+);
 export interface WorkerFailure {
   id: number;
   ok: false;

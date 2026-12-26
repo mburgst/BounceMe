@@ -24,7 +24,9 @@ export async function withSite(directory, check) {
   });
 
   try {
-    return await check('http://127.0.0.1:' + server.httpServer.address().port + '/BounceMe/', outDir);
+    const url = server.resolvedUrls?.local[0];
+    assert.ok(url, 'Missing preview URL');
+    return await check(url, outDir);
   } finally {
     await server.close();
   }
@@ -68,8 +70,10 @@ export async function preparePage(page, url) {
         return new Promise((resume, reject) => suspend().then(() => resumeSlice(timer, resume), reject));
       };
     } else {
-      const later = window.setTimeout.bind(window);
-      window.setTimeout = (callback, delay, ...args) => {
+      /** @type {Window} */
+      const clock = window;
+      const later = clock.setTimeout.bind(clock);
+      clock.setTimeout = (callback, delay, ...args) => {
         const timer = active;
         if (!timer || delay !== 0 || typeof callback !== 'function') return later(callback, delay, ...args);
         finishSlice(timer);
@@ -113,18 +117,18 @@ export async function preparePage(page, url) {
           });
       }
 
-      postMessage(...args) {
-        if (args[0] === 'releaseMixer') window.workerReleases++;
+      postMessage(message, ...args) {
+        if (message === 'releaseMixer') window.workerReleases++;
         else window.workerRequests++;
-        return super.postMessage(...args);
+        return super.postMessage(message, ...args);
       }
 
       terminate() {
         window.workerStops++;
         super.terminate();
       }
-      constructor(...args) {
-        super(...args);
+      constructor(url, options) {
+        super(url, options);
         window.workerStarts++;
         this.addEventListener('message', event => {
           const { data } = event;
@@ -137,6 +141,7 @@ export async function preparePage(page, url) {
             event.stopImmediatePropagation();
             window.resumePreview = () => {
               delete window.resumePreview;
+              if (!this.onmessage) throw Error('Missing suspended worker handler');
               this.onmessage(event);
             };
           }
@@ -170,6 +175,7 @@ export async function preparePage(page, url) {
 export async function benchmark(page) {
   return await page.evaluate(async () => {
     const status = document.querySelector('.live-status');
+    if (!status) throw Error('Missing live status');
     const stats = {};
     const run = async (name, selector, value) => {
       const element = document.querySelector(selector);
@@ -188,7 +194,7 @@ export async function benchmark(page) {
           else if (busy) {
             observer.disconnect();
             clearTimeout(timer);
-            resolve();
+            resolve(undefined);
           }
         });
         observer.observe(status, { childList: true, characterData: true, subtree: true, attributes: true });
@@ -200,7 +206,7 @@ export async function benchmark(page) {
     const delta = Array.from(document.querySelectorAll('input[type=checkbox]')).find(el =>
       el.closest('label')?.textContent.includes('Delta values'),
     );
-    if (!delta) throw Error('delta input');
+    if (!(delta instanceof HTMLInputElement)) throw Error('delta input');
     delta.dataset.test = 'delta';
     await run('warmup', '[data-test=delta]', null);
     delete stats.warmup;

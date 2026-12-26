@@ -66,17 +66,16 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
   const verified = await verifiedBuild({ repository, sha, tag, version }, github).catch(() => undefined);
   if (verified) {
+    const { GITHUB_OUTPUT, GITHUB_STEP_SUMMARY } = process.env;
+    if (!GITHUB_OUTPUT || !GITHUB_STEP_SUMMARY) throw new Error('Missing GitHub Actions output paths');
     appendFileSync(
-      process.env.GITHUB_OUTPUT,
+      GITHUB_OUTPUT,
       Object.entries(verified)
         .map(([k, v]) => k + '=' + v + '\n')
         .join(''),
     );
     const url = process.env.GITHUB_SERVER_URL + '/' + repository + '/actions/runs/' + verified.run;
-    appendFileSync(
-      process.env.GITHUB_STEP_SUMMARY,
-      'Reusing [verified main build](' + url + ') for ' + sha + '.\n',
-    );
+    appendFileSync(GITHUB_STEP_SUMMARY, 'Reusing [verified main build](' + url + ') for ' + sha + '.\n');
     console.log('Reusing the verified static archive from run ' + verified.run);
   } else console.log('No suitable verified main build. Running all tag checks.');
 }

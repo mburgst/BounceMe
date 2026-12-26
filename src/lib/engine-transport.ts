@@ -43,6 +43,35 @@ function reuseBuffer(
   return false;
 }
 
+function copyGeneration(
+  next: GenerationResult,
+  transfer: ArrayBuffer[],
+  previous?: GenerationTransferState,
+): GenerationResult | GenerationPatch {
+  let patch: GenerationPatch | undefined;
+  // EngineSession never mutates a published array. Identity is sufficient to
+  // reuse it on the receiving side, even after an intervening failed export.
+  const changes: Partial<GenerationResult> = { startValue: next.startValue };
+  const copies = new Map<Int32Array, Int32Array>();
+  // On a partial update an unchanged preview may already contain the new output.
+  if (previous && generationFields.some(key => next[key] === previous.generation[key])) {
+    patch = { baseId: previous.generationId, changes };
+  }
+  for (const key of generationFields) {
+    if (next[key] === previous?.generation[key]) continue;
+    if (patch && reuseBuffer(key, patch, next, previous?.generation)) continue;
+    let copy = copies.get(next[key]);
+    if (!copy) {
+      copy = next[key].slice();
+      copies.set(next[key], copy);
+      transfer.push(copy.buffer as ArrayBuffer);
+    }
+    changes[key] = copy;
+  }
+  // Without a patch the loop has copied every field.
+  return patch ?? (changes as GenerationResult);
+}
+
 /**
  * Prepare a worker reply without detaching its cached generation. Commit the
  * returned state only after postMessage succeeds. Export-only replies contain
@@ -60,47 +89,27 @@ export function prepareEngineResponse(
   const changed = !previous || previous.generation !== snapshot.generation;
   const generationId = (previous?.generationId ?? 0) + Number(changed);
   const transfer: ArrayBuffer[] = [];
-  let generation: GenerationResult | null = null;
-  let patch: GenerationPatch | undefined;
-  if (changed) {
-    // EngineSession never mutates a published array. Identity is sufficient to
-    // reuse it on the receiving side, even after an intervening failed export.
-    const next = snapshot.generation;
-    const changes: Partial<GenerationResult> = { startValue: next.startValue };
-    const copies = new Map<Int32Array, Int32Array>();
-    // On a partial update an unchanged preview may already contain the new output.
-    if (previous && generationFields.some(key => next[key] === previous.generation[key])) {
-      patch = { baseId: previous.generationId, changes };
-    }
-    for (const key of generationFields) {
-      if (next[key] === previous?.generation[key]) continue;
-      if (patch && reuseBuffer(key, patch, next, previous?.generation)) continue;
-      let copy = copies.get(next[key]);
-      if (!copy) {
-        copy = next[key].slice();
-        copies.set(next[key], copy);
-        transfer.push(copy.buffer as ArrayBuffer);
-      }
-      changes[key] = copy;
-    }
-    if (!patch) generation = changes as GenerationResult;
-  }
+  const delivery = changed ? copyGeneration(snapshot.generation, transfer, previous) : undefined;
   // exportData creates an independent ArrayBuffer, never a shared buffer.
   transfer.push(snapshot.exported.bytes.buffer as ArrayBuffer);
   // The transferred bytes already contain the complete text export. Only the
   // bounded preview belongs in the message as a string.
+  const response: WorkerSuccess =
+    delivery && 'values' in delivery
+      ? { id, ok: true, generationId, snapshot: packSnapshot(snapshot, delivery) }
+      : { id, ok: true, generationId, patch: delivery, snapshot: packSnapshot(snapshot, null) };
   return {
-    response: { id, ok: true, generationId, patch, snapshot: packSnapshot(snapshot, generation) },
+    response,
     transfer,
     state: { generation: snapshot.generation, generationId },
   };
 }
 
 /** Neither worker messages nor the file cache should read or retain a lazy source string. */
-export function packSnapshot(
+export function packSnapshot<T extends GenerationResult | null>(
   snapshot: EngineSnapshot,
-  generation: GenerationResult | null,
-): EngineTransportSnapshot {
+  generation: T,
+): EngineTransportSnapshot<T> {
   const { bytes, fileExtension, mimeType, actualElementType, isBinary } = snapshot.exported;
   return { ...snapshot, generation, exported: { bytes, fileExtension, mimeType, actualElementType, isBinary } };
 }

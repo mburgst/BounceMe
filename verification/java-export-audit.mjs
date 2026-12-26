@@ -16,6 +16,8 @@ const report = {
   scope: 'Compile and execute Java exports, checking every value by SHA-256 of big-endian Int32 bytes.',
   status: 'running',
   javaVersion: '',
+  /** @type {{count: number, numberBase: string, context: string, sourceBytes: number,
+   * classBytes: number, sha256: string, compiled: boolean, executed: boolean, passed: boolean}[]} */
   cases: [],
   limits: [
     'The Java compiler is an optional verification dependency, not an application or npm test dependency.',

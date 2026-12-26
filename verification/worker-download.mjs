@@ -8,9 +8,17 @@ import { defaultSettings } from '../src/lib/core/types.ts';
 import { exportData, TableEncoder } from '../src/lib/export/index.ts';
 
 if (!isMainThread) {
-  globalThis.self = { postMessage: (data, buffers) => parentPort.postMessage(data, buffers) };
+  const port = parentPort;
+  assert.ok(port);
+  const scope = {
+    postMessage: (data, buffers) => port.postMessage(data, buffers),
+    /** @type {((event: {data: import('../src/lib/engine-protocol').WorkerInput}) => void) | undefined} */
+    onmessage: undefined,
+  };
+  Object.defineProperty(globalThis, 'self', { value: scope, configurable: true });
   await tsImport('../src/lib/engine.worker.ts', import.meta.url);
-  self.onmessage({ data: workerData });
+  assert.ok(scope.onmessage);
+  scope.onmessage({ data: workerData });
 }
 
 export const workerCount = 8209;

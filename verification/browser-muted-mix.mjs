@@ -67,6 +67,7 @@ async function equalSubtraction(page) {
     await page.evaluate(level => {
       for (const key of ['gainA', 'gainB']) {
         const slider = document.querySelector('#mix-' + key);
+        if (!(slider instanceof HTMLInputElement)) throw Error('Missing ' + key + ' slider');
         slider.value = level;
         slider.dispatchEvent(new Event('input', { bubbles: true }));
       }

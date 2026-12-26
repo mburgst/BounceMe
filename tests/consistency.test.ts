@@ -4,8 +4,9 @@ import { checkConsistency, performanceReference } from '../verification/check-co
 import { checkValidationYield, exportTotals, metrics, validationPeaks } from '../verification/browser-samples.mjs';
 import { exportTrends } from '../verification/export-trends.mjs';
 import files from '../verification/browser-digests-2.0.113.json' with { type: 'json' };
+import metadata from '../package.json' with { type: 'json' };
 
-const version = '2.0.126';
+const { version } = metadata;
 type Section = keyof typeof metrics;
 function collection(section: Section) {
   return Object.fromEntries(

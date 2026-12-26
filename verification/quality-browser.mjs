@@ -86,7 +86,7 @@ async function checkReuse(page) {
     await page.locator('#mix-crossfade').press(stop === 'Home' ? 'ArrowRight' : 'ArrowLeft');
     await ready(page);
     assert.equal(
-      await page.evaluate(() => window.samples.at(-1).transferred),
+      await page.evaluate(() => window.samples.at(-1)?.transferred),
       tableBytes,
       stop + ' return transfer',
     );
@@ -109,7 +109,7 @@ async function checkReuse(page) {
   await phase.fill('45');
   await ready(page);
   assert.equal(await requests(page), prior + 1);
-  const mutedEditBytes = await page.evaluate(() => window.samples.at(-1).transferred);
+  const mutedEditBytes = await page.evaluate(() => window.samples.at(-1)?.transferred);
   assert.equal(mutedEditBytes, tableBytes, 'Only the changed silent channel should cross the worker boundary');
   const repeated = await download(page, 'muted mixer after phase edit');
   assert.ok(repeated.equals(original), 'A silent channel changed the download');
@@ -129,11 +129,11 @@ async function checkSharedPreviews(page) {
   await ready(page);
   const merged = await page.evaluate(() => window.samples.length);
   assert.equal(merged, before + 1);
-  const mergeBytes = await page.evaluate(() => window.samples.at(-1).transferred);
+  const mergeBytes = await page.evaluate(() => window.samples.at(-1)?.transferred);
   assert.equal(mergeBytes, 0, 'Joining the existing channel must reuse its preview');
   await page.locator('#point-count').fill('999999');
   await ready(page);
-  const identicalBytes = await page.evaluate(() => window.samples.at(-1).transferred);
+  const identicalBytes = await page.evaluate(() => window.samples.at(-1)?.transferred);
   assert.equal(identicalBytes, tableBytes, 'Identical channels must share a single waveform');
   return { mergeBytes, identicalBytes };
 }

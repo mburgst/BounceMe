@@ -31,8 +31,9 @@ async function run() {
   const read = async file => JSON.parse(await readFile(file, 'utf8'));
   const version =
     process.env.GITHUB_REF_TYPE === 'tag'
-      ? process.env.GITHUB_REF_NAME.replace(/^v/, '')
+      ? process.env.GITHUB_REF_NAME?.replace(/^v/, '')
       : (await read('package.json')).version;
+  assert.ok(version, 'Missing version for the browser comparison');
   const reports = await Promise.all(engines.map(engine => read('coverage/comparison-' + engine + '.json')));
   const result = checkConsistency(reports, version);
   const summary = [

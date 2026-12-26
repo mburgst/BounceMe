@@ -118,7 +118,7 @@ jobs:
           path: coverage/
           if-no-files-found: warn
           overwrite: true
-      - name: Compare 51 large exports, 22 boundary cases, mixer and interactions with v2.0.125
+      - name: Compare 51 large exports, 22 boundary cases, mixer and interactions with the pinned release
         id: comparison
         run: bash .github/scripts/run-browser-tests.sh verification/compare-browsers.mjs "$COMPARE_ENGINE"
       - name: Save browser comparison
@@ -215,7 +215,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - name: Read the release notes from the tagged changelog
+      - name: Require a unique, non-empty changelog entry before publishing
         run: node scripts/release-notes.mjs "$GITHUB_REF_NAME" > "$RUNNER_TEMP/release-notes.md"
       - name: Publish the verified website ZIP
         id: publish

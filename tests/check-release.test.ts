@@ -17,7 +17,7 @@ function fixture(ref = tag) {
   const name = `BounceMe-Web-${version}.zip`;
   const url = `https://github.com/${repo}/releases/download/${ref}/${name}`;
   const markdown = changelog.replace('3.0.1', version);
-  const { body } = releaseNotes(markdown, ref, repo);
+  const body = releaseNotes(markdown, ref, repo);
   const release = {
     tag_name: ref,
     draft: false,

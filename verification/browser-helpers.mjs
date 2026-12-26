@@ -3,6 +3,13 @@ import assert from 'node:assert/strict';
 export const ready = page => page.locator('.live-status', { hasText: 'Ready' }).waitFor();
 export const requests = page => page.evaluate(() => window.workerRequests);
 
+export async function resumePreview(page) {
+  await page.evaluate(() => {
+    if (!window.resumePreview) throw Error('Missing suspended worker reply');
+    window.resumePreview();
+  });
+}
+
 export async function edit(page, action) {
   await action;
   await ready(page);

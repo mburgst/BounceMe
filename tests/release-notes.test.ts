@@ -2,14 +2,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { releaseNotes, versionChanges } from '../scripts/release-notes.mjs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const repo = 'mburgst/BounceMe';
 const url = 'https://github.com/mburgst/BounceMe/blob/v2.0.10/docs/CHANGELOG.md';
 
 test('the 2.0.10 release includes exactly its three changes and versioned links', () => {
   const changelog = readFileSync(new URL('../docs/CHANGELOG.md', import.meta.url), 'utf8');
-  const { body, hasChanges } = releaseNotes(changelog, 'v2.0.10', repo);
-  assert.ok(hasChanges);
+  const body = releaseNotes(changelog, 'v2.0.10', repo);
   assert.equal(body.match(/^- /gm)?.length, 3);
   assert.match(body, /Publish a ready-to-host ZIP/);
   assert.doesNotMatch(body, /Generate GitHub release notes|Reuse the two sampled patterns|Noise-field correction/);
@@ -36,7 +37,7 @@ test('version matching separates prefixes, pre-releases and build metadata even 
   assert.equal(versionChanges(changelog, '2.0.10', url), 'Ten');
   assert.equal(versionChanges(changelog, 'v2.0.1-rc.1', url), 'Candidate');
   assert.equal(versionChanges(changelog, '2.0.1+build.7', url), 'Build');
-  const { body } = releaseNotes(changelog, '2.0.1', 'owner/project');
+  const body = releaseNotes(changelog, '2.0.1', 'owner/project');
   assert.ok(body.includes('https://github.com/owner/project/releases/download/2.0.1/BounceMe-Web-2.0.1.zip'));
 });
 
@@ -63,14 +64,18 @@ test('subheadings and code samples stay intact and only relative links are rewri
   );
 });
 
-test('missing and empty sections keep the download without borrowing other changes', () => {
+test('missing and empty sections block publication without borrowing other changes', () => {
   for (const header of ['', '## 2.0.10\n\n']) {
-    const { body, hasChanges } = releaseNotes(header + '## 2.0.9\nOlder change', 'v2.0.10', repo);
-    assert.equal(hasChanges, false);
-    assert.doesNotMatch(body, /Older change|What's new/);
-    assert.ok(body.includes(url));
-    assert.ok(body.includes('BounceMe-Web-2.0.10.zip'));
+    assert.throws(() => releaseNotes(header + '## 2.0.9\nOlder change', 'v2.0.10', repo), /No changelog entry/);
   }
+});
+
+test('the release CLI exits before writing any notes for a missing version', () => {
+  const cli = fileURLToPath(new URL('../scripts/release-notes.mjs', import.meta.url));
+  const result = spawnSync(process.execPath, [cli, 'v0.0.0-missing'], { encoding: 'utf8' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /No changelog entry for v0\.0\.0-missing/);
+  assert.equal(result.stdout, '');
 });
 
 test('ambiguous changelog entries fail before publishing', () => {

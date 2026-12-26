@@ -4,7 +4,16 @@ import { benchmark, preparePage, scriptBytes } from './measure-browser.mjs';
 import { measureExports } from './browser-exports.mjs';
 import { benchmarkMixer } from './browser-mixer.mjs';
 
-/** Both builds stay warm in separate contexts. Only one page is measured at a time. */
+/** @typedef {{url: string, directory: string, version: string}} Site */
+
+/**
+ * Both builds stay warm in separate contexts. Only one page is measured at a time.
+ * @param {import('playwright').Browser} browser
+ * @param {Site} previous
+ * @param {Site} current
+ * @param {{checkCurrent?: (page: import('playwright').Page, stats: {version: string, exports: object}) => Promise<void>,
+ *          checkBoundaries?: typeof import('./browser-boundaries.mjs').measureBoundaries}} [options]
+ */
 export async function measurePair(browser, previous, current, { checkCurrent, checkBoundaries } = {}) {
   const pair = [];
   const errors = [];

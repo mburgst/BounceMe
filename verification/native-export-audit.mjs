@@ -12,6 +12,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { compilerSource, workerValues } from './worker-download.mjs';
 
+/** @type {[string, number[]][]} */
 const fixtures = [
   ['int32', workerValues],
   ['uint8', [0, 1, 127, 128, 254, 255]],
@@ -36,6 +37,8 @@ const report = {
   status: 'running',
   compilerVersions: {},
   compilerFlags: ['-pedantic', '-Wall', '-Wextra', '-Werror'],
+  /** @type {{language: string, standard?: string, elementType: string, numberBase: string,
+   * count: number, compiled?: boolean, executed: boolean, passed: boolean}[]} */
   cases: [],
   limits: [
     'C/C++ compilation uses the host compilers and architecture, not every cross-compiler or target ABI.',

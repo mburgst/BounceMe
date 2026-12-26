@@ -32,10 +32,10 @@ async function periods(page) {
   // All three cycle counts are coprime to the table length.
   for (const n of [2, 4, 1]) sequential.push(await timedEdit(page, () => cycles.fill(String(n))));
   for (let i = 0; i < 5; i++) {
-    for (const [label, phases, period, times] of [
+    for (const [label, phases, period, times] of /** @type {const} */ ([
       ['constant', 0, 1, constant],
       ['repeated', 333333, 3, repeating],
-    ]) {
+    ])) {
       times.push(await timedEdit(page, () => cycles.fill(String(phases))));
       if (i !== 4) continue;
       const actual = await download(page, label);
@@ -67,10 +67,10 @@ async function extrema(page) {
   await edit(page, gain.press('End'));
   await edit(page, select.selectOption('maximum'));
   for (let i = 0; i < 5; i++) {
-    for (const [mode, combine, times] of [
+    for (const [mode, combine, times] of /** @type {const} */ ([
       ['minimum', Math.min, low],
       ['maximum', Math.max, high],
-    ]) {
+    ])) {
       times.push(await timedEdit(page, () => select.selectOption(mode)));
       if (i !== 4) continue;
       const actual = await download(page, mode);
@@ -90,14 +90,17 @@ async function largeDrag(page, expected) {
   const before = await requests(page);
   const stats = await page.evaluate(async () => {
     const slider = document.querySelector('#mix-crossfade');
+    if (!(slider instanceof HTMLInputElement)) throw Error('Missing crossfade slider');
     const chart = document.querySelector('.main-plot .wave-plot');
-    const canvas = chart.querySelector('canvas');
-    const buttons = document.querySelectorAll('.export-actions button');
+    const canvas = chart?.querySelector('canvas');
+    if (!chart || !canvas) throw Error('Missing main chart');
+    const buttons = document.querySelector('.export-actions')?.querySelectorAll('button');
     const metrics = document.querySelectorAll('.signal-metrics strong');
     // The additional crossfade control may have changed the plot height.
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     const original = canvas.toDataURL();
-    if (buttons.length !== 2 || metrics.length !== 4 || buttons[1].disabled) throw Error('Missing ready controls');
+    if (buttons?.length !== 2 || metrics.length !== 4 || buttons[1].disabled)
+      throw Error('Missing ready controls');
     const edits = 20;
     for (let i = 1; i <= edits; i++) {
       slider.value = String(80 + i);
@@ -106,7 +109,7 @@ async function largeDrag(page, expected) {
       if (
         !chart.classList.contains('plot-pending') ||
         chart.querySelector('.plot-empty') ||
-        !chart.getAttribute('aria-label').includes('previous') ||
+        !chart.getAttribute('aria-label')?.includes('previous') ||
         getComputedStyle(canvas).opacity === '1'
       )
         throw Error('Previous drawing missing');
@@ -139,13 +142,15 @@ async function smallDrag(page) {
     const slider = document.querySelector('#mix-crossfade');
     const phase = document
       .querySelector('#pattern1-phase-shift')
-      .closest('.number-controls')
-      .querySelector('[type=range]');
+      ?.closest('.number-controls')
+      ?.querySelector('[type=range]');
     const status = document.querySelector('.live-status');
-    const buttons = document.querySelectorAll('.export-actions button');
+    const buttons = document.querySelector('.export-actions')?.querySelectorAll('button');
+    if (!status) throw Error('Missing live status');
+    if (!(slider instanceof HTMLInputElement && phase instanceof HTMLInputElement)) throw Error('Missing sliders');
     const before = window.workerRequests;
     const edits = 20;
-    if (buttons.length !== 2 || [...buttons].some(button => button.disabled))
+    if (buttons?.length !== 2 || [...buttons].some(button => button.disabled))
       throw Error('Missing enabled text actions');
     const responses = { phase: 0, balance: 0 };
     const start = performance.now();

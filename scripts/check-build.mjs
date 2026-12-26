@@ -2,7 +2,7 @@ import { appendFile, readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { parseSync } from 'vite';
-import { releaseProfile } from './release-profile.mjs';
+import { checkScriptBudget, releaseProfile } from './release-profile.mjs';
 
 const root = path.resolve(process.argv[2] || 'dist');
 const profile = releaseProfile(process.argv[3]);
@@ -107,7 +107,7 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   );
 }
 assert.ok(bytes <= limits.bytes, `Site exceeds 320 KiB (${bytes} bytes)`);
-assert.ok(scriptBytes <= limits.scriptBytes, `JavaScript exceeds ${profile.scriptKiB} KiB (${scriptBytes} bytes)`);
+checkScriptBudget(scriptBytes, profile);
 console.log(
   JSON.stringify(
     {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { defaultSettings } from '../src/lib/core';
-import { EngineSession, type GenerationPatch } from '../src/lib/engine-task';
+import { EngineSession } from '../src/lib/engine-task';
 import { generationFields } from '../src/lib/engine-protocol';
 import { prepareEngineResponse } from '../src/lib/engine-transport';
 import { readDelivery } from '../src/lib/engine-validation';
@@ -37,7 +37,11 @@ test('rejected incremental messages leave the previous generation ready for a va
   const nextSettings = { ...settings, delta: false };
   const next = { ...request, settings: nextSettings, identity: generationIdentity(nextSettings) };
   const { response } = prepareEngineResponse(2, session.run(nextSettings, format), first.state);
-  const patch: GenerationPatch = response.patch!;
+  assert.ok(response.patch);
+  const { patch } = response;
+  const mixed = { ...response, snapshot: { ...response.snapshot, generation: first.state.generation } };
+  // @ts-expect-error A malformed wire reply must also be rejected by the sender's type contract.
+  assert.throws(() => readDelivery(mixed, next, previous), /stale generation/);
   assert.equal(patch.valuesFromAbsolute, true);
   const malformed = { ...patch, changes: { ...patch.changes, values: new Int32Array(settings.pointCount) } };
   assert.throws(() => readDelivery({ ...response, patch: malformed }, next, previous), /output reference/);

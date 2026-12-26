@@ -9,7 +9,12 @@ function resolveLinks(line, changelogUrl) {
   });
 }
 
-/** Select a single version, preserving subheadings, lists and fenced examples. */
+/**
+ * Select a single version, preserving subheadings, lists and fenced examples.
+ * @param {string} markdown
+ * @param {string} tag
+ * @param {string} changelogUrl
+ */
 export function versionChanges(markdown, tag, changelogUrl) {
   const version = tag.replace(/^v/, '');
   const lines = [];
@@ -21,7 +26,7 @@ export function versionChanges(markdown, tag, changelogUrl) {
     const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
     if (fence || marker) {
       if (selected) lines.push(line);
-      if (!fence) fence = marker[1];
+      if (!fence && marker) fence = marker[1];
       else if (marker && marker[1].startsWith(fence) && !marker[2].trim()) fence = undefined;
       continue;
     }
@@ -39,32 +44,29 @@ export function versionChanges(markdown, tag, changelogUrl) {
   return lines.join('\n').trim();
 }
 
+/**
+ * @param {string} markdown
+ * @param {string} tag
+ * @param {string} repository
+ */
 export function releaseNotes(markdown, tag, repository) {
   const version = tag.replace(/^v/, '');
   const base = `https://github.com/${repository}`;
   const changelog = `${base}/blob/${tag}/docs/CHANGELOG.md`;
   const changes = versionChanges(markdown, tag, changelog);
+  if (!changes) throw new Error(`No changelog entry for ${tag}`);
   const zip = `BounceMe-Web-${version}.zip`;
-  const body = [
-    changes && `## What's new\n\n${changes}`,
+  return [
+    `## What's new\n\n${changes}`,
     `[Full changelog](${changelog})`,
     '## Download',
     `[Download ${zip}](${base}/releases/download/${tag}/${zip}). Extract the archive and serve the folder containing \`index.html\` over HTTP or HTTPS. No build step is required.`,
-  ]
-    .filter(Boolean)
-    .join('\n\n');
-  return { body, hasChanges: Boolean(changes) };
+  ].join('\n\n');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const tag = process.argv[2];
   if (!tag) throw new Error('Usage: node scripts/release-notes.mjs <tag>');
   const markdown = readFileSync(new URL('../docs/CHANGELOG.md', import.meta.url), 'utf8');
-  const { body, hasChanges } = releaseNotes(markdown, tag, process.env.GITHUB_REPOSITORY || 'mburgst/BounceMe');
-  if (!hasChanges) {
-    console.error(
-      `::warning file=docs/CHANGELOG.md::No changes recorded for ${tag}. Linking the tagged changelog instead.`,
-    );
-  }
-  console.log(body);
+  console.log(releaseNotes(markdown, tag, process.env.GITHUB_REPOSITORY || 'mburgst/BounceMe'));
 }

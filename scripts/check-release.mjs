@@ -21,8 +21,7 @@ export function checkRelease(release, markdown, tag, repository, expectedDigest 
   assert.match(asset.digest, /^sha256:[0-9a-f]{64}$/, 'Missing or invalid GitHub SHA-256 digest');
   if (expectedDigest) assert.equal(asset.digest, expectedDigest, 'ZIP differs from the verified build artifact');
 
-  const { body, hasChanges } = releaseNotes(markdown, tag, repository);
-  assert.ok(hasChanges, `No changelog entry for ${tag}`);
+  const body = releaseNotes(markdown, tag, repository);
   const sha256 = asset.digest.slice('sha256:'.length);
   const notes = (release.body || '').replaceAll('\r\n', '\n').trimEnd();
   const namedDownload = repository === 'mburgst/BounceMe' && tag === 'v2.0.10';
@@ -84,7 +83,7 @@ async function get(url, headers = {}) {
       return Buffer.from(await response.arrayBuffer());
     } catch (error) {
       if (attempt === 3) throw error;
-      console.warn(`${error.message}. Retrying…`);
+      console.warn(`${error instanceof Error ? error.message : String(error)}. Retrying…`);
       await delay(2000 * 2 ** attempt);
     }
   }

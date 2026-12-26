@@ -44,9 +44,9 @@ async function binaryTrials(page, rate) {
     });
     await input.fill(String(count));
     await ready(page);
-    await page.waitForFunction(i => window.samples[i]?.frameMs > 0, before);
+    await page.waitForFunction(i => (window.samples[i]?.frameMs ?? 0) > 0, before);
     const bytes = await download(page, `Int32 mix, CPU rate ${rate}`);
-    await page.waitForFunction(i => window.samples[i]?.frameMs > 0, before + 1);
+    await page.waitForFunction(i => (window.samples[i]?.frameMs ?? 0) > 0, before + 1);
     assert.equal(bytes.length, count * 4);
     const hash = digest(bytes);
     sha256 ??= hash;
@@ -126,7 +126,7 @@ async function measureClipboard(page) {
     window.largeDecodes = 0;
     const decode = TextDecoder.prototype.decode;
     TextDecoder.prototype.decode = function (...args) {
-      if (args[0]?.byteLength > 1_000_000) window.largeDecodes++;
+      if ((args[0]?.byteLength ?? 0) > 1_000_000) window.largeDecodes++;
       return decode.apply(this, args);
     };
     async function record(blob, path, ms) {
@@ -154,7 +154,8 @@ async function measureClipboard(page) {
     if (i === 4) {
       assert.equal(await page.evaluate(() => window.largeDecodes), 0, 'Copied UTF-8 bytes were decoded');
       await page.evaluate(() => {
-        delete navigator.clipboard.write;
+        if (!Reflect.deleteProperty(navigator.clipboard, 'write'))
+          throw Error('Cannot simulate clipboard fallback');
       });
     }
     await copy.click();

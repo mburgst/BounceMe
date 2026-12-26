@@ -9,7 +9,9 @@ import { endianness } from 'node:os';
 import { defaultSettings, patterns } from '../src/lib/core/index.ts';
 import { EngineSession } from '../src/lib/engine-task.ts';
 
+/** @satisfies {import('../src/lib/core').GeneratorSettings['mixMode'][]} */
 const modes = ['minimum', 'maximum', 'average', 'add', 'subtract', 'multiply', 'crossfade'];
+/** @satisfies {import('../src/lib/export').ExportSettings} */
 const format = { format: 'binary', elementType: 'int32', numberBase: 'decimal' };
 const littleEndian = endianness() === 'LE';
 const size = 315;
@@ -32,9 +34,11 @@ function* scenarios(i) {
         startPercent: 70.1,
         endPercent: 70.1,
       };
+      const opposite = patterns.at(-1 - i);
+      assert.ok(opposite);
       const long = {
         ...base.pattern2,
-        patternId: patterns.at(-1 - i).id,
+        patternId: opposite.id,
         endPercent: 23.5,
         randomize: i % 2 === 0,
         randomPercent: 25,
@@ -72,7 +76,8 @@ async function loadSamples() {
   assert.equal(data.byteLength, length);
   return new Int8Array(data.buffer, data.byteOffset, data.byteLength);
 }
-const rows = capture ? new Int8Array(length) : print ? null : await loadSamples();
+const captured = capture ? new Int8Array(length) : null;
+const rows = captured ?? (print ? null : await loadSamples());
 const session = new EngineSession();
 const fingerprints = {};
 let checked = 0;
@@ -81,11 +86,11 @@ for (const [i, pattern] of patterns.entries()) {
   const hash = createHash('sha256');
   for (const input of scenarios(i)) {
     const { generation, exported } = session.run(input, format);
-    if (capture) {
+    if (captured) {
       const start = checked * 3 * size;
-      rows.set(generation.pattern1Values, start);
-      rows.set(generation.pattern2Values, start + size);
-      rows.set(generation.absoluteValues, start + 2 * size);
+      captured.set(generation.pattern1Values, start);
+      captured.set(generation.pattern2Values, start + size);
+      captured.set(generation.absoluteValues, start + 2 * size);
     }
     if (!print) checkSamples(rows, checked, input, generation, exported.bytes);
     anchor.writeInt32LE(generation.startValue);
@@ -111,9 +116,9 @@ if (print) {
   for (const id of Object.keys(reference)) {
     assert.equal(fingerprints[id], reference[id], 'Mixer output differs from v2.0.83 for ' + id);
   }
-  if (capture) {
+  if (captured) {
     // Never refresh the archive unless all original SHA-256 fingerprints agree.
-    const data = brotliCompressSync(rows, { params: { [constants.BROTLI_PARAM_QUALITY]: 6 } });
+    const data = brotliCompressSync(captured, { params: { [constants.BROTLI_PARAM_QUALITY]: 6 } });
     await writeFile(archive, data, { flag: 'wx' });
   }
   console.log('Matched ' + checked + ' cached calculations and complete Int32 exports against v2.0.83.');

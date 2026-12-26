@@ -163,8 +163,8 @@ async function recoverBinary(browser, url, alterPreview) {
       let damaged = false;
       window.workerCount = 0;
       window.Worker = class extends window.Worker {
-        constructor(...args) {
-          super(...args);
+        constructor(url, options) {
+          super(url, options);
           window.workerCount++;
           this.addEventListener('message', ({ data }) => {
             const file = data.snapshot?.exported;

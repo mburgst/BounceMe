@@ -71,11 +71,13 @@ async function capture(browser, url, viewport, state, path) {
     else await ready.waitFor();
     await page.mouse.move(0, 0);
     await page.evaluate(async () => {
-      document.activeElement.blur();
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
       window.scrollTo(0, 0);
       await document.fonts.ready;
-      document.querySelector('.version-label').textContent = 'WEB / 2.0.00';
+      const version = document.querySelector('.version-label');
       const time = document.querySelector('.plot-caption span:last-child');
+      if (!version || !time) throw Error('Missing version or calculation time in screenshot');
+      version.textContent = 'WEB / 2.0.00';
       if (time.textContent.includes('ms')) time.textContent = '0.0 ms';
       await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
     });

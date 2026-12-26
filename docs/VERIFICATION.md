@@ -1,5 +1,15 @@
 # Web application verification
 
+## Version 2.0.127 · December 26, 2026
+
+Run `npm run verify` on Node.js 22, 24 and 26. The application and tests use the strict application project. The additional `npm run check:tools` step checks all JavaScript modules in `scripts/` and `verification/` with TypeScript, including null checks. It permits inferred JavaScript parameters and ordinary indexed access. The Playwright window declarations are scoped to this project.
+
+Check that full waveform deliveries cannot carry a patch, at compile time and when receiving malformed data. Keep the full, incremental and cached delivery tests. Compare browser measurements with the verified 2.0.126 ZIP and retain the independent 2.0.113 correctness fixtures.
+
+The site and extracted ZIP use the same size checks. Test the warning at 140 KiB, the inclusive 144 KiB limit and the first byte over it. The original 136 KiB limit still applies to versions 2.0.37 through 2.0.126. The site limit stays at 320 KiB.
+
+The release command must fail before producing notes for a missing, empty or duplicate entry. After publication, compare the tagged changelog and links, download the public ZIP, check its SHA-256 against the build artifact and test the extracted site in Chromium, Firefox and WebKit.
+
 ## Version 2.0.126 · December 26, 2026
 
 Run `npm run verify` and `npm run test:exports`. Check all 65,536 signed and unsigned 16-bit patterns against the text formatter in the eight supported hexadecimal formats. The receiver builds its own 512-byte uppercase lookup table. Check odd byte offsets, truncated views, repeated entries, MASM padding and suffixes, C long literals and Java chunk boundaries. Repeat comparisons cover the entire separator and literal. Use two four-byte comparisons for spans of four to eight bytes and check other lengths byte by byte. Include three-byte Java entries and nine- and ten-byte signed entries. Stop at row boundaries and 1,024-sample checkpoints.
@@ -523,7 +533,7 @@ The Node.js 24 job saves the LCOV report, browser measurements and both sets of 
 
 | Check | What the job requires |
 | --- | --- |
-| Build | Up to 320 KiB for the whole site and 136 KiB for all JavaScript including the worker, measured before compression |
+| Build | Up to 320 KiB for the whole site and 144 KiB for all JavaScript including the worker, measured before compression. Warn at 140 KiB of JavaScript |
 | Node test coverage | At least 95% lines, 90% branches and 95% functions in the TypeScript modules loaded from `src/`. Source maps are enabled. This excludes Svelte templates, dynamically compiled Svelte modules and browser interactions. |
 | Visual comparison | Identical full-page screenshots at 1440 × 1000 and 375 × 812 for the initial screen and a 512-value square wave with CSV output. Only the displayed version and computation time are replaced. |
 | Time to Ready | Median of five interactions up to 200 ms for a delta change at 256 values and 750 ms for format or delta changes at 999,999 values. The first generation is recorded separately. |

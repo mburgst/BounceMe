@@ -30,7 +30,8 @@ export async function checkClipboardDownload(browser, url) {
           window.copied = text;
           window.writes++;
           return new Promise((resolve, reject) => {
-            window.settleWrite = () => (path === 'item' ? resolve() : reject(new Error('Delayed denial')));
+            window.settleWrite = () =>
+              path === 'item' ? resolve(undefined) : reject(new Error('Delayed denial'));
           });
         }
         const clipboard =

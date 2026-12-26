@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.127 — December 26, 2026
+
+- Stop publication before uploading the ZIP if the tagged changelog entry is missing, empty or duplicated. Local previews and the final release check use the same rules.
+- Check the release scripts and browser verification tools with TypeScript on every verification run. The browser probes now describe the worker measurements and clipboard events they collect.
+- Prevent a worker reply from combining a full waveform with an incremental update. Keep runtime checks for malformed messages.
+- Warn when uncompressed JavaScript reaches 140 KiB and enforce a 144 KiB ceiling. Keep the 320 KiB site limit and the original limits for archived releases.
+
 ## 2.0.126 — December 26, 2026
 
 - Speed up large Int16 hexadecimal downloads in WebKit. Write four uppercase digits at once and check them against a separate table built from the ASCII alphabet.

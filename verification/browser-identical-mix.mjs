@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { download } from './browser-exports.mjs';
-import { edit, ready, requests } from './browser-helpers.mjs';
+import { edit, ready, requests, resumePreview } from './browser-helpers.mjs';
 import { memory, workerSession } from './browser-memory.mjs';
 import { preparePage } from './measure-browser.mjs';
 
@@ -28,7 +28,7 @@ async function stalledPreview(page) {
   // would produce a third request or leave the page pending for a minute.
   await page.waitForFunction(() => window.workerStarts > 1, undefined, { timeout: 10000 });
   await ready(page);
-  await page.evaluate(() => window.resumePreview());
+  await resumePreview(page);
   const lifecycle = await page.evaluate(() => ({ starts: window.workerStarts, stops: window.workerStops }));
   const sent = (await requests(page)) - before;
   assert.deepEqual(lifecycle, { starts: 2, stops: 1 });

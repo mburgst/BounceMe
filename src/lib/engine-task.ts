@@ -7,13 +7,7 @@ import { TEXT_PREVIEW_LIMIT, exportText, type ExportSettings } from './export';
 
 export { TEXT_PREVIEW_LIMIT };
 export { canonicalGenerationSettings, generationSettingsKey } from './generation-identity';
-export type {
-  EngineSnapshot,
-  EngineRequest,
-  EngineResponse,
-  EngineTransportSnapshot,
-  GenerationPatch,
-} from './engine-protocol';
+export type { EngineSnapshot, EngineRequest, EngineResponse, EngineTransportSnapshot } from './engine-protocol';
 
 /** One calculation is shared by the graph, preview, clipboard and download. */
 export class EngineSession {
