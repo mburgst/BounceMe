@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { pairedRounds } from '../verification/browser-exports.mjs';
+import { confirmExports, pairedRounds } from '../verification/browser-exports.mjs';
+
+test('no browser work is scheduled without timing candidates', async () => {
+  assert.equal(await confirmExports([], []), undefined);
+});
 
 test('paired runs alternate sequentially and keep both sample arrays in round order', async () => {
   for (const reverse of [false, true]) {

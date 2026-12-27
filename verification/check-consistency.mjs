@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 
 import { checkPair, performanceReference } from './browser-contract.mjs';
 import { exportTotals, validationPeaks } from './browser-samples.mjs';
-import { exportTrends } from './export-trends.mjs';
+import { confirmationSummary, exportTrends } from './export-trends.mjs';
 
 export { performanceReference };
 const engines = ['chromium', 'firefox', 'webkit'];
@@ -58,14 +58,13 @@ async function run() {
       const timings = ['worker', 'validation', 'elapsed'].map(key => before[key] + ' → ' + after[key]);
       summary.push('| ' + [report.engine, group, after.count, ...timings].join(' | ') + ' |');
     }
-    if (report.trends.groupWarnings.length)
+  }
+  for (const { engine, trends } of reports) {
+    summary.push('', '#### ' + engine + ' export timings', '', ...confirmationSummary(trends));
+    const confirmed = [...trends.warnings, ...trends.groupWarnings];
+    if (confirmed.length)
       console.log(
-        '::warning::' +
-          report.engine +
-          ' versus v' +
-          performanceReference.version +
-          ' – ' +
-          report.trends.groupWarnings.join(', '),
+        '::warning::' + engine + ' versus v' + performanceReference.version + ' – ' + confirmed.join(', '),
       );
   }
   summary.push(

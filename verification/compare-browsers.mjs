@@ -2,7 +2,6 @@ import { exportTotals } from './browser-samples.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { chromium, firefox, webkit } from 'playwright';
-import { exportTrends } from './export-trends.mjs';
 import { withReference } from './reference-site.mjs';
 import { withSite } from './measure-browser.mjs';
 import { measurePair } from './measure-pair.mjs';
@@ -29,7 +28,6 @@ async function compare(name, current, previous) {
   };
   try {
     Object.assign(report, await measurePair(browser, previous, current, { checkBoundaries: measureBoundaries }));
-    report.trends = exportTrends(report);
     for (const [mode, entry] of Object.entries(report.mixer)) {
       assert.equal(entry.sha256, report.previous.mixer[mode].sha256, 'Mixer output changed for ' + mode);
     }

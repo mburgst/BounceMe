@@ -1,4 +1,5 @@
 import { summarizeSamples } from './browser-samples.mjs';
+import { confirmationRounds } from './export-trends.mjs';
 import { ready } from './browser-helpers.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -80,9 +81,7 @@ export async function measureExports(pair, signedType) {
     signedType === 'int16',
   );
   for (const { stats, rows } of batch) {
-    for (const [name, row] of Object.entries(rows)) {
-      stats.exports[signedType ? signedType + '-' + name : name] = summarize(row);
-    }
+    for (const [name, row] of Object.entries(rows)) stats.exports[name] = summarize(row);
   }
   return order;
 }
@@ -125,7 +124,8 @@ async function measureRound(page, variants, signedType, stats, round) {
       assert.ok(bytes.length >= 2 * 999999, format);
     }
     const sha256 = createHash('sha256').update(bytes).digest('hex');
-    const row = (stats[variant] ??= {
+    const name = signedType ? signedType + '-' + variant : variant;
+    const row = (stats[name] ??= {
       bytes: bytes.length,
       sha256,
       worker: [],
@@ -140,7 +140,8 @@ async function measureRound(page, variants, signedType, stats, round) {
     row.longestMs.push(result.longestMs);
     row.slices.push(result.slices);
     row.initialMs.push(result.initialMs);
-    assert.equal(row.sha256, sha256, 'Inconsistent ' + variant + ' download');
+    assert.equal(row.sha256, sha256, 'Inconsistent ' + name + ' download');
+    assert.equal(row.bytes, bytes.length, 'Inconsistent ' + name + ' download size');
     row.worker.push(result.calculation);
     row.validation.push(result.totalValidationMs);
     row.elapsed.push(elapsed);
@@ -150,6 +151,71 @@ async function measureRound(page, variants, signedType, stats, round) {
 function summarize(row) {
   const { bytes, sha256, ...samples } = row;
   return { bytes, sha256, ...summarizeSamples('exports', samples) };
+}
+
+// Short lists can otherwise hit the two-file download cache. Change the
+// waveform between rounds, then restore the exact fixture outside the timer.
+async function setCount(page, count) {
+  await page.locator('#point-count').fill(String(count));
+  await ready(page);
+}
+
+async function prepareRecheck(page, type, round) {
+  await page.bringToFront();
+  if (round === 0) {
+    if (type) return prepareSigned(page, type, type === 'int16' ? 30000 : 999999);
+    await page.reload();
+    await ready(page);
+    await setCount(page, 999999);
+    await prepareUnsigned(page);
+  } else {
+    await setCount(page, 999998);
+    await setCount(page, 999999);
+  }
+}
+
+async function repeatFile({ page, rows }, name, type, round) {
+  await page.bringToFront();
+  const variant = type ? name.slice(type.length + 1) : name;
+  const format = variant.split('-')[0];
+  const select = page.locator('#export-format');
+  const previous = await select.inputValue();
+  // A single candidate may repeat the selected format or follow binary.
+  // Always time an actual format switch with an available base selector.
+  if (previous === format || previous === 'binary') {
+    await select.selectOption(format === 'kick' ? 'csv' : 'kick');
+    await ready(page);
+  }
+  await measureRound(page, [variant], type, rows, round);
+}
+
+export async function confirmExports(pair, files) {
+  if (!files.length) return undefined;
+  const builds = pair.map(({ page, version }) => ({ page, version, rows: {} }));
+  const sequences = Array.from({ length: confirmationRounds }, (_, i) => (i % 2 ? [...builds].reverse() : builds));
+  for (const type of ['', 'int16', 'int32']) {
+    const names = files.filter(name => (name.match(/^(int16|int32)-/)?.[1] ?? '') === type);
+    if (!names.length) continue;
+    for (const [round, sequence] of sequences.entries()) {
+      for (const { page } of sequence) await prepareRecheck(page, type, round);
+      // Measure corresponding files back-to-back to limit drift within a pair.
+      for (const name of names) {
+        for (const build of sequence) await repeatFile(build, name, type, round);
+      }
+    }
+  }
+  const samplesFor = ({ rows }) =>
+    Object.fromEntries(
+      files.map(name => {
+        const { bytes, sha256, ...samples } = rows[name];
+        return [name, { bytes, sha256, samples }];
+      }),
+    );
+  return {
+    order: sequences.map(sequence => sequence.map(build => build.version)),
+    previous: { exports: samplesFor(builds[0]) },
+    exports: samplesFor(builds[1]),
+  };
 }
 
 export async function checkRecovery(browser, url) {

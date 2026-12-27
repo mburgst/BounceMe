@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { appendFile, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { withTestDirectory } from '../scripts/test-temp.mjs';
-import { exportTrends } from './export-trends.mjs';
+import { confirmationSummary, exportTrends } from './export-trends.mjs';
 
 const read = async file => JSON.parse(await readFile(file, 'utf8'));
 const report = await read('coverage/browser.json');
@@ -70,43 +70,15 @@ const summary = [
     Object.keys(result.comparisons).length +
     ' timings with v' +
     result.reference +
-    '. ' +
-    result.warnings.length +
-    ' repeated slowdowns. Full timings are in BounceMe-Quality/export-trends.json.',
+    '. Full timings are in BounceMe-Quality/export-trends.json.',
   '',
   'Historical runs ' + (result.history.map(r => 'v' + r.version).join(', ') || 'unavailable'),
   '',
+  ...confirmationSummary(result),
 ];
-if (result.warnings.length) {
-  summary.push('| Metric | Previous ms | Current ms | Change ms | Slower rounds |', '|---|---:|---:|---:|---:|');
-  for (const label of result.warnings) {
-    const row = result.comparisons[label];
-    summary.push(
-      '| ' + [label, row.before, row.after, row.changeMs, row.slower + '/' + row.rounds].join(' | ') + ' |',
-    );
-  }
-  if (process.env.GITHUB_ACTIONS)
-    console.log(
-      '::warning::' + result.warnings.length + ' sustained export timing increases. See the job summary.',
-    );
-}
-if (result.groupWarnings.length) {
-  summary.push(
-    '',
-    '| Group | Previous ms | Current ms | Slower files | Slower rounds |',
-    '|---|---:|---:|---:|---:|',
-  );
-  for (const label of result.groupWarnings) {
-    const row = result.groups[label];
-    summary.push(
-      '| ' +
-        [label, row.before, row.after, row.affected + '/' + row.files, row.slower + '/' + row.rounds].join(' | ') +
-        ' |',
-    );
-  }
-  if (process.env.GITHUB_ACTIONS)
-    console.log('::warning::Repeated export slowdowns across ' + result.groupWarnings.join(', '));
-}
+const confirmed = [...result.warnings, ...result.groupWarnings];
+if (process.env.GITHUB_ACTIONS && confirmed.length)
+  console.log('::warning::Confirmed export slowdowns for ' + confirmed.join(', '));
 const { maximumMs, isolated, repeated } = result.validationPeaks.after;
 summary.push(
   '',

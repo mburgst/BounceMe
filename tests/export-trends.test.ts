@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compareRounds, exportTrends } from '../verification/export-trends.mjs';
+import {
+  compareRounds,
+  confirmationSummary,
+  exportTrends,
+  screenExports,
+} from '../verification/export-trends.mjs';
 
-test('performance warnings require both a material median change and repeated slow rounds', () => {
+test('screening requires both a material median change and repeated slow rounds', () => {
   const base = [200, 200, 200];
   assert.ok(compareRounds(base, [210, 211, 200]).warn);
   assert.ok(!compareRounds(base, [201, 201, 999]).warn);
@@ -49,7 +54,7 @@ test('only identical files contribute historical data and previous-run mismatche
     previous: item,
     exports: { csv: { ...file, samples: { ...file.samples, elapsed: [120, 118, 99] } } },
   };
-  const result = exportTrends(input, [item, other]);
+  const result = screenExports(input, [item, other]);
   assert.deepEqual(result.warnings, ['csv elapsed']);
   assert.deepEqual(result.comparisons['csv elapsed']?.historicMs, { '2.0.103': 100 });
   assert.throws(() => exportTrends({ ...input, previous: other }));
@@ -69,7 +74,7 @@ function familyReport(changes: number[][], baseline = 20) {
         file(rows[i] ?? base),
       ]),
     );
-  return exportTrends({
+  return screenExports({
     version: 'new',
     reference: { version: 'old' },
     previous: { exports: files([]) },
@@ -102,4 +107,112 @@ test('family totals use the same exact threshold even when individual files are 
   assert.deepEqual(exact.groupWarnings, ['decimal validation']);
   const below = familyReport(Array(3).fill([56.7, 56.699999, 54]), 54);
   assert.deepEqual(below.groupWarnings, []);
+});
+
+const order = Array.from({ length: 8 }, (_, i) => (i % 2 ? ['new', 'old'] : ['old', 'new']));
+
+function timingReport(times: number[], metric = 'elapsed') {
+  const build = (values: number[]) => {
+    const base = values.map(() => 200);
+    const samples = { worker: base, validation: base, elapsed: base, [metric]: values };
+    return { exports: { csv: { sha256: 'same', bytes: 42, samples } } };
+  };
+  return {
+    version: 'new',
+    reference: { version: 'old' },
+    previous: build([200, 200, 200]),
+    ...build([300, 300, 200]),
+    confirmation: { order, previous: build(Array(8).fill(200)), ...build(times) },
+  };
+}
+
+test('a noisy initial comparison never warns without sustained fresh evidence in both orders', () => {
+  for (const times of [
+    [201, 202, 200, 199, 202, 201, 199, 999], // one outlier
+    [220, 202, 220, 202, 220, 202, 220, 220], // only one material change in reverse order
+    [220, 220, 220, 220, 220, 220, 199, 199], // two reversals
+    [170, 201, 210, 220, 230, 400, 500, 600], // the spread exceeds the typical effect
+    [209, 211, 209, 211, 209, 211, 209, 211], // half the pairs reach the threshold
+    Array(8).fill(209.999999), // just below 5%
+  ]) {
+    const trends = exportTrends(timingReport(times));
+    assert.deepEqual(trends.candidates, ['csv elapsed']);
+    assert.deepEqual(trends.warnings, []);
+    assert.equal(trends.comparisons['csv elapsed']?.warn, false);
+    assert.deepEqual(confirmationSummary(trends), ['Rechecked 1 timing signal and confirmed 0.']);
+  }
+});
+
+test('a steady 5% regression survives reference drift and a half-nanosecond median', () => {
+  const prior = [170, 180, 190, 200, 200.00002, 210, 220, 230];
+  const report = timingReport(prior.map(value => value * 1.05));
+  report.confirmation.previous.exports.csv.samples.elapsed = prior;
+  assert.deepEqual(exportTrends(report).warnings, ['csv elapsed']);
+});
+
+test('confirmed increases use the fresh values and tolerate one reversed pair', () => {
+  for (const metric of ['worker', 'validation', 'elapsed']) {
+    const trends = exportTrends(timingReport([210, 210, 210, 210, 210, 202, 201, 199], metric));
+    const label = 'csv ' + metric;
+    assert.deepEqual(trends.warnings, [label]);
+    assert.equal(trends.comparisons[label]?.after, 300);
+    assert.match(confirmationSummary(trends).join('\n'), /200 \| 210 \| 10 \| 7\/8 \| 3\/4 and 2\/4/);
+  }
+});
+
+test('a confirmation cannot be omitted, reordered or substituted with another download', () => {
+  const input = timingReport(Array(8).fill(210));
+  const { confirmation } = input;
+  const { csv } = confirmation.exports;
+  const check = (replacement: unknown) => exportTrends({ ...input, confirmation: replacement });
+  assert.throws(() => check(undefined), /Missing export confirmation/);
+  assert.throws(() => check({ ...confirmation, order: [...order].reverse() }), /order/);
+  assert.throws(() => check({ ...confirmation, exports: {} }), /files/);
+  assert.throws(() => check({ ...confirmation, previous: { exports: { csv, c: csv } } }), /files/);
+  for (const change of [{ bytes: 41 }, { sha256: 'other' }])
+    assert.throws(() => check({ ...confirmation, exports: { csv: { ...csv, ...change } } }), /csv confirmation/);
+  for (const bad of [NaN, Infinity, -1])
+    assert.throws(() => exportTrends(timingReport([...Array(7).fill(210), bad])));
+  assert.throws(() => exportTrends(timingReport(Array(7).fill(210))));
+  assert.throws(
+    () => exportTrends({ ...input, exports: input.previous.exports }),
+    /Unexpected export confirmation/,
+  );
+});
+
+test('a broad slowdown below 8 ms per file requires a fresh majority of the same family', () => {
+  function build(values: number[], rounds: number) {
+    const samples = (value: number) => Array(rounds).fill(value);
+    return {
+      exports: Object.fromEntries(
+        values.map((value, i) => [
+          ['csv', 'c', 'int32-java', 'csv-hex', 'binary'][i]!,
+          {
+            sha256: 'same',
+            bytes: 42,
+            samples: { worker: samples(20), validation: samples(value), elapsed: samples(50) },
+          },
+        ]),
+      ),
+    };
+  }
+  const report = {
+    version: 'new',
+    reference: { version: 'old' },
+    previous: build([20, 20, 20, 20, 20], 3),
+    ...build([23, 23, 23, 20, 20], 3),
+  };
+  assert.deepEqual(screenExports(report).files, ['csv', 'c', 'int32-java']);
+  const repeat = (values: number[]) =>
+    exportTrends({
+      ...report,
+      confirmation: { order, previous: build([20, 20, 20], 8), ...build(values, 8) },
+    });
+  const trends = repeat([23, 23, 22]);
+  assert.deepEqual(trends.warnings, []);
+  assert.deepEqual(trends.groupWarnings, ['decimal validation']);
+  assert.match(confirmationSummary(trends).join('\n'), /decimal validation \(3\/3 files\) \| 60 \| 68/);
+  assert.deepEqual(repeat([23, 23, 21.999999]).groupWarnings, []);
+  assert.deepEqual(repeat([45, 20, 20]).groupWarnings, []);
+  assert.throws(() => repeat([25, 25]), /files/);
 });

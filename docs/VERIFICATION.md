@@ -1,5 +1,15 @@
 # Web application verification
 
+## Export timing checks
+
+The browser quality run and the three browser comparisons measure worker, validation and elapsed time for each export. A timing difference must reach both 8 ms and 5% of the reference. Each pair uses its own reference time. The difference between the two medians must also reach both limits.
+
+1. Three alternating pairs screen all files. Two pairs must reach the limits. A decimal or hexadecimal group uses per-round sums and must also slow down in a majority of its files. Binary is checked separately.
+2. Only candidates incur extra work. For a group, repeat every file in that group. On the same runner, measure eight fresh pairs per selected file, switching the starting build each time. Reset the waveform outside the timed interval to prevent cache hits. Verify the bytes and SHA-256 digests again.
+3. Only the fresh pairs can confirm a warning. At least seven must be slower and at least five must reach both limits, including at least two in each order. The median and group checks still apply. To guard against highly variable timings, divide each paired difference by its own threshold. The median of these ratios (`effect`) must reach their scaled median absolute deviation (`spread`, 1.4826 × MAD).
+
+The browser JSON retains the initial measurements and `exportOrder`. When needed, `confirmation` records the new samples and order. The trend report lists `candidates` and `groupCandidates` alongside confirmed `warnings` and `groupWarnings`. The job summary uses the fresh timings. Historical runs provide context only. Missing or inconsistent confirmation data fails verification. Existing correctness checks, hard performance limits and stall reporting stay in force.
+
 ## Version 2.0.127 · December 26, 2026
 
 Run `npm run verify` on Node.js 22, 24 and 26. The application and tests use the strict application project. The additional `npm run check:tools` step checks all JavaScript modules in `scripts/` and `verification/` with TypeScript, including null checks. It permits inferred JavaScript parameters and ordinary indexed access. The Playwright window declarations are scoped to this project.
