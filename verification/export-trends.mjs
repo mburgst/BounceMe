@@ -55,19 +55,26 @@ function pairCounts(previous, deltas) {
   return { slower, positive, byOrder };
 }
 
-// All signals for this file must be impossible to confirm. Group sums
-// need complete rounds across all their files, even for an individual miss.
-export function canEndConfirmation(screen, name, prior, current) {
-  if (screen.groupWarnings.some(label => label.startsWith(exportGroup(name) + ' '))) return false;
+function ruledOut(counts, rounds) {
+  const remaining = confirmationRounds - rounds;
+  return rounds > 0 && remaining > 0 && rounds % 2 === 0 && !enoughPairs(counts, remaining);
+}
+
+// A file can contribute to multiple group and individual signals. Every
+// applicable signal must be impossible, even with perfect remaining pairs.
+export function canEndConfirmation(screen, name, prior, current, groups = {}) {
+  const labels = screen.groupWarnings.filter(label => label.startsWith(exportGroup(name) + ' '));
   const keys = metrics.filter(key => screen.warnings.includes(name + ' ' + key));
   return (
-    keys.length > 0 &&
+    labels.length + keys.length > 0 &&
+    labels.every(label => {
+      const group = groups[label];
+      return group && group.files === screen.groups[label].files && ruledOut(group, group.rounds);
+    }) &&
     keys.every(key => {
-      const remaining = confirmationRounds - current[key].length;
-      if (remaining <= 0 || remaining >= confirmationRounds || remaining % 2 !== 0) return false;
       const before = prior[key].map(nanos);
       const deltas = current[key].map((value, i) => nanos(value) - before[i]);
-      return !enoughPairs(pairCounts(before, deltas), remaining);
+      return ruledOut(pairCounts(before, deltas), deltas.length);
     })
   );
 }
@@ -105,15 +112,19 @@ export function exportGroup(id) {
 
 // Sum corresponding rounds, not the historical medians. A single slow file
 // must not speak for a whole family, even if it is slow in every round.
-function familyTrends(report, confirm) {
+export function familyTrends(report, confirm) {
   /** @type {Record<string, ReturnType<typeof compareRounds> & {affected:number, files:number}>} */
   const groups = {};
   for (const group of ['decimal', 'hex']) {
     const names = Object.keys(report.exports).filter(id => exportGroup(id) === group);
     if (names.length < 3) continue;
-    if (confirm && names.some(name => Object.hasOwn(report.stopped ?? {}, name))) continue;
+    // Individual candidates may continue after a group has been ruled out.
+    // Only the shared prefix has a complete sum for every file in the group.
+    const shared = confirm
+      ? Math.min(...names.map(name => report.exports[name].samples.worker.length))
+      : undefined;
     for (const key of metrics) {
-      const samples = files => names.map(name => files[name].samples[key].map(nanos));
+      const samples = files => names.map(name => files[name].samples[key].slice(0, shared).map(nanos));
       const before = samples(report.previous.exports);
       const after = samples(report.exports);
       const rounds = before[0].length;
@@ -211,16 +222,6 @@ function checkConfirmation(report, files, confirmation, screen) {
       for (const values of Object.values(row.samples))
         assert.ok(Array.isArray(values) && values.length === rounds, 'Incomplete confirmation');
     }
-    if (early)
-      assert.ok(
-        canEndConfirmation(
-          screen,
-          name,
-          confirmation.previous.exports[name].samples,
-          confirmation.exports[name].samples,
-        ),
-        'Premature confirmation stop for ' + name,
-      );
     pairs += rounds;
     longest = Math.max(longest, rounds);
   }
@@ -230,7 +231,20 @@ function checkConfirmation(report, files, confirmation, screen) {
     Array.from({ length: longest }, (_, i) => (i % 2 ? [...versions].reverse() : versions)),
     'Unexpected confirmation order',
   );
-  return { ...measureTrends(confirmation, [], true), pairs };
+  const repeated = measureTrends(confirmation, [], true);
+  for (const name of Object.keys(stopped)) {
+    assert.ok(
+      canEndConfirmation(
+        screen,
+        name,
+        confirmation.previous.exports[name].samples,
+        confirmation.exports[name].samples,
+        repeated.groups,
+      ),
+      'Premature confirmation stop for ' + name,
+    );
+  }
+  return { ...repeated, pairs };
 }
 
 // Only revisit a lone WebKit download warning with conflicting evidence.
