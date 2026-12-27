@@ -184,6 +184,8 @@ export function exportTrends(report, history = []) {
   } = screenExports(report, history);
   if (files.length === 0) assert.ok(!report.confirmation, 'Unexpected export confirmation');
   const repeated = files.length ? checkConfirmation(report, files) : undefined;
+  const wallMs = report.confirmation?.wallMs;
+  if (wallMs !== undefined) assert.ok(Number.isSafeInteger(wallMs) && wallMs >= 0, 'Invalid confirmation time');
   function decide(labels, initial, fresh) {
     return labels.filter(label => {
       const row = fresh[label];
@@ -199,6 +201,8 @@ export function exportTrends(report, history = []) {
     groups,
     candidates,
     groupCandidates,
+    confirmationPairs: files.length * confirmationRounds,
+    confirmationMs: wallMs ?? (files.length ? null : 0),
     warnings: decide(candidates, comparisons, repeated?.comparisons),
     groupWarnings: decide(groupCandidates, groups, repeated?.groups),
   };
@@ -208,6 +212,10 @@ export function confirmationSummary(trends) {
   const count = trends.candidates.length + trends.groupCandidates.length;
   const confirmed = trends.warnings.length + trends.groupWarnings.length;
   const lines = [`Rechecked ${count} timing ${count === 1 ? 'signal' : 'signals'} and confirmed ${confirmed}.`];
+  if (trends.confirmationPairs && trends.confirmationMs !== null)
+    lines.push(
+      `${trends.confirmationPairs} additional pairs took ${(trends.confirmationMs / 1000).toFixed(1)} s on this runner, including setup and download pauses.`,
+    );
   if (!confirmed) return lines;
   lines.push(
     '',

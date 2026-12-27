@@ -6,6 +6,7 @@ import { withReference } from './reference-site.mjs';
 import { withSite } from './measure-browser.mjs';
 import { measurePair } from './measure-pair.mjs';
 import { measureBoundaries } from './browser-boundaries.mjs';
+import { siteManifest } from './browser-contract.mjs';
 import { performanceReference as reference } from './check-consistency.mjs';
 
 const { version } = JSON.parse(await readFile('package.json', 'utf8'));
@@ -27,6 +28,7 @@ async function compare(name, current, previous) {
     passed: false,
   };
   try {
+    report.site = await siteManifest(current.directory);
     Object.assign(report, await measurePair(browser, previous, current, { checkBoundaries: measureBoundaries }));
     for (const [mode, entry] of Object.entries(report.mixer)) {
       assert.equal(entry.sha256, report.previous.mixer[mode].sha256, 'Mixer output changed for ' + mode);

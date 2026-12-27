@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { appendFile, readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 
-import { checkPair, performanceReference } from './browser-contract.mjs';
+import { checkPair, performanceReference, siteManifest } from './browser-contract.mjs';
 import { exportTotals, validationPeaks } from './browser-samples.mjs';
 import { confirmationSummary, exportTrends } from './export-trends.mjs';
 
@@ -13,10 +13,13 @@ const engines = ['chromium', 'firefox', 'webkit'];
 // exactly the same bytes in each engine, independent of runner hardware.
 export function checkConsistency(reports, version) {
   assert.deepEqual(reports.map(report => report.engine).sort(), [...engines].sort());
+  const site = reports[0].site;
+  assert.ok(site?.['index.html'], 'Missing site manifest');
   let expected;
   for (const report of reports) {
     assert.equal(report.passed, true, report.engine);
     assert.equal(report.version, version);
+    assert.deepEqual(report.site, site, report.engine + ' site differs from other builds');
     assert.deepEqual(report.reference, performanceReference);
     const files = checkPair(report, performanceReference, true);
     assert.deepEqual(report.totals, exportTotals(report), report.engine + ' totals');
@@ -24,7 +27,7 @@ export function checkConsistency(reports, version) {
     if (expected) assert.deepEqual(files, expected, report.engine + ' mismatch');
     else expected = files;
   }
-  return { version, reference: performanceReference, engines, ...expected };
+  return { version, reference: performanceReference, engines, site, ...expected };
 }
 
 async function run() {
@@ -36,6 +39,7 @@ async function run() {
   assert.ok(version, 'Missing version for the browser comparison');
   const reports = await Promise.all(engines.map(engine => read('coverage/comparison-' + engine + '.json')));
   const result = checkConsistency(reports, version);
+  assert.deepEqual(result.site, await siteManifest('dist'), 'Compared sites differ from the deployment build');
   const summary = [
     '### Browser comparison for v' + version,
     '',

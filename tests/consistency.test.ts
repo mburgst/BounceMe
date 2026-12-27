@@ -45,6 +45,7 @@ function fixture(engine: string) {
   const report = {
     version,
     engine,
+    site: { 'index.html': '0'.repeat(64), 'assets/worker.js': '1'.repeat(64) },
     passed: true,
     reference: { ...performanceReference },
     previous: { version: a, ...structuredClone(data) },
@@ -80,12 +81,21 @@ test('the consistency check requires all three complete, matching builds', () =>
   for (const change of [
     { passed: false },
     { version: 'old' },
+    { site: undefined },
+    { site: { 'index.html': '0'.repeat(64) } },
+    { site: { 'index.html': '0'.repeat(64), 'assets/worker.js': '2'.repeat(64) } },
     { reference: { ...performanceReference, digest: 'x' } },
   ]) {
     const { reports, last } = bundle();
     Object.assign(last, change);
     assert.throws(() => checkConsistency(reports, version));
   }
+});
+
+test('all browser reports must identify the tested site', () => {
+  const { reports } = bundle();
+  for (const report of reports) Object.assign(report, { site: {} });
+  assert.throws(() => checkConsistency(reports, version), /Missing site manifest/);
 });
 
 test('decimal timing subtotals isolate the signed batches and exclude hexadecimal and binary files', () => {

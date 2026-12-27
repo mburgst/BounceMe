@@ -10,6 +10,10 @@ The browser quality run and the three browser comparisons measure worker, valida
 
 The browser JSON retains the initial measurements and `exportOrder`. When needed, `confirmation` records the new samples and order. The trend report lists `candidates` and `groupCandidates` alongside confirmed `warnings` and `groupWarnings`. The job summary uses the fresh timings. Historical runs provide context only. Missing or inconsistent confirmation data fails verification. Existing correctness checks, hard performance limits and stall reporting stay in force.
 
+The quality run and the three browser comparisons run on four independent GitHub runners. Each pair stays on one runner and executes sequentially. Every comparison records the SHA-256 digest of each site file. Before deployment the consistency job checks the three manifests against the Node.js 24 quality job's site artifact.
+
+The job summaries report the number of additional pairs (`confirmationPairs`) and their elapsed time (`confirmationMs`), including setup, cache resets, download spacing and hash checks. A file selected by multiple metrics counts once per round. These durations overlap between jobs. To estimate the delay, subtract each job's confirmation time from its finish time and compare the latest adjusted finish with the actual last finish. Summing all four confirmation times measures their combined runner usage.
+
 ## Version 2.0.127 · December 26, 2026
 
 Run `npm run verify` on Node.js 22, 24 and 26. The application and tests use the strict application project. The additional `npm run check:tools` step checks all JavaScript modules in `scripts/` and `verification/` with TypeScript, including null checks. It permits inferred JavaScript parameters and ordinary indexed access. The Playwright window declarations are scoped to this project.

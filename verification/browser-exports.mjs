@@ -191,6 +191,7 @@ async function repeatFile({ page, rows }, name, type, round) {
 
 export async function confirmExports(pair, files) {
   if (!files.length) return undefined;
+  const started = performance.now();
   const builds = pair.map(({ page, version }) => ({ page, version, rows: {} }));
   const sequences = Array.from({ length: confirmationRounds }, (_, i) => (i % 2 ? [...builds].reverse() : builds));
   for (const type of ['', 'int16', 'int32']) {
@@ -215,6 +216,7 @@ export async function confirmExports(pair, files) {
     order: sequences.map(sequence => sequence.map(build => build.version)),
     previous: { exports: samplesFor(builds[0]) },
     exports: samplesFor(builds[1]),
+    wallMs: Math.round(performance.now() - started),
   };
 }
 

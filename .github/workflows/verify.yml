@@ -38,6 +38,7 @@ jobs:
         run: node scripts/verified-build.mjs
 
   verify:
+    name: verify (${{ matrix.label || matrix.node }})
     permissions:
       contents: read
       actions: read
@@ -48,11 +49,17 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
-      COMPARE_ENGINE: ${{ matrix.node == 22 && 'firefox' || matrix.node == 26 && 'webkit' || 'chromium' }}
+      COMPARE_ENGINE: ${{ matrix.engine }}
     strategy:
       fail-fast: false
       matrix:
-        node: [22, 24, 26]
+        # Keep each browser comparison on a dedicated runner. In particular,
+        # the two Chromium measurements must not contend for CPU or disk.
+        include:
+          - { node: 22, engine: firefox }
+          - { node: 24, quality: true }
+          - { node: 26, engine: webkit }
+          - { node: 24, engine: chromium, label: chromium }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -74,44 +81,48 @@ jobs:
           fi
           npm pkg set "version=$version"
       - run: npm run verify
+        if: matrix.engine != 'chromium'
+      - name: Build the same site for the independent Chromium comparison
+        if: matrix.engine == 'chromium'
+        run: npm run build && node scripts/check-build.mjs
       - name: Measure TypeScript test coverage
-        if: matrix.node == 24
+        if: matrix.quality
         run: npm run test:coverage
       - name: Compile and run generated C, C++, JavaScript and Java
-        if: matrix.node == 24
+        if: matrix.quality
         run: npm run test:exports
       - name: Profile worker export loops with verified signed fixtures
-        if: matrix.node == 24
+        if: matrix.quality
         run: npm run profile:worker
       - name: Install browser engines
         run: bash .github/scripts/install-browsers.sh
       - name: Check the build in Chromium, Firefox and WebKit
-        if: matrix.node == 24
+        if: matrix.quality
         run: bash .github/scripts/run-browser-tests.sh scripts/check-browser.mjs --all
       - name: Find published versions for the performance comparison
-        if: matrix.node == 24 && github.repository == 'mburgst/BounceMe'
+        if: matrix.quality && github.repository == 'mburgst/BounceMe'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh api 'repos/mburgst/BounceMe/releases?per_page=100' > "$RUNNER_TEMP/releases.json"
           echo "BOUNCEME_RELEASES=$RUNNER_TEMP/releases.json" >> "$GITHUB_ENV"
       - name: Check visual output, full exports, performance, memory and rapid edits
-        if: matrix.node == 24
+        if: matrix.quality
         run: bash .github/scripts/run-browser-tests.sh verification/quality-browser.mjs
       - name: Check repeated export timings and historical runs
-        if: matrix.node == 24
+        if: matrix.quality
         env:
           GH_TOKEN: ${{ github.token }}
         run: node verification/record-trends.mjs
       - name: Compare uncompressed JavaScript with the preceding release
-        if: matrix.node == 24
+        if: matrix.quality
         run: |
           node --input-type=commonjs <<'NODE' >> "$GITHUB_STEP_SUMMARY"
           const {scripts,reference}=require('./coverage/browser.json');
           console.log(`JavaScript compared with v${reference.version} changed from ${scripts.previous} to ${scripts.current} bytes (${scripts.change > 0 ? '+' : ''}${scripts.change} bytes).`);
           NODE
       - name: Save coverage, screenshots and browser measurements
-        if: ${{ !cancelled() && matrix.node == 24 && hashFiles('coverage/**') != '' }}
+        if: ${{ !cancelled() && matrix.quality && hashFiles('coverage/**') != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: BounceMe-Quality
@@ -120,6 +131,7 @@ jobs:
           overwrite: true
       - name: Compare 51 large exports, 22 boundary cases, mixer and interactions with the pinned release
         id: comparison
+        if: matrix.engine != ''
         run: bash .github/scripts/run-browser-tests.sh verification/compare-browsers.mjs "$COMPARE_ENGINE"
       - name: Save browser comparison
         # Keep partial reports on failure. A successful comparison must produce its report.
@@ -133,7 +145,7 @@ jobs:
           if-no-files-found: error
           overwrite: true
       - name: Save ready-to-host site
-        if: matrix.node == 24
+        if: matrix.quality
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: BounceMe-Web-Static
@@ -141,7 +153,7 @@ jobs:
           if-no-files-found: error
           overwrite: true
       - name: Prepare Pages deployment
-        if: matrix.node == 24 && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        if: matrix.quality && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist/
@@ -164,6 +176,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p coverage
+          gh run download "$GITHUB_RUN_ID" --name BounceMe-Web-Static --dir dist
           for engine in chromium firefox webkit; do
             directory="$RUNNER_TEMP/$engine"
             gh run download "$GITHUB_RUN_ID" --name "BounceMe-Comparison-$engine" --dir "$directory"

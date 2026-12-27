@@ -150,6 +150,28 @@ test('a steady 5% regression survives reference drift and a half-nanosecond medi
   assert.deepEqual(exportTrends(report).warnings, ['csv elapsed']);
 });
 
+test('confirmation cost counts each file once and never changes the timing verdict', () => {
+  const input = timingReport(Array(8).fill(210));
+  input.exports.csv.samples.worker = [220, 220, 220];
+  input.confirmation.exports.csv.samples.worker = Array(8).fill(220);
+  const report = (wallMs: number) =>
+    exportTrends({
+      ...input,
+      confirmation: { ...input.confirmation, wallMs },
+    });
+  const trends = report(42345);
+  assert.deepEqual(trends.warnings, ['csv worker', 'csv elapsed']);
+  assert.equal(trends.confirmationPairs, 8);
+  assert.equal(trends.confirmationMs, 42345);
+  assert.match(confirmationSummary(trends).join('\n'), /8 additional pairs took 42.3 s/);
+  assert.deepEqual(trends.warnings, exportTrends(input).warnings);
+  assert.equal(exportTrends(input).confirmationMs, null);
+  for (const bad of [NaN, -1, Infinity]) assert.throws(() => report(bad), /Invalid confirmation time/);
+  const quiet = exportTrends({ ...input, exports: input.previous.exports, confirmation: undefined });
+  assert.equal(quiet.confirmationPairs, 0);
+  assert.equal(quiet.confirmationMs, 0);
+});
+
 test('confirmed increases use the fresh values and tolerate one reversed pair', () => {
   for (const metric of ['worker', 'validation', 'elapsed']) {
     const trends = exportTrends(timingReport([210, 210, 210, 210, 210, 202, 201, 199], metric));
@@ -209,6 +231,7 @@ test('a broad slowdown below 8 ms per file requires a fresh majority of the same
       confirmation: { order, previous: build([20, 20, 20], 8), ...build(values, 8) },
     });
   const trends = repeat([23, 23, 22]);
+  assert.equal(trends.confirmationPairs, 24);
   assert.deepEqual(trends.warnings, []);
   assert.deepEqual(trends.groupWarnings, ['decimal validation']);
   assert.match(confirmationSummary(trends).join('\n'), /decimal validation \(3\/3 files\) \| 60 \| 68/);
