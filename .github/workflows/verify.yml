@@ -64,6 +64,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Only the quality job checks the versions of up to six earlier builds.
+          fetch-depth: ${{ matrix.quality && 7 || 1 }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
@@ -80,8 +82,17 @@ jobs:
             exit 1
           fi
           npm pkg set "version=$version"
-      - run: npm run verify
+      - name: Verify the project and fetch the browser image
         if: matrix.engine != 'chromium'
+        shell: bash
+        run: |
+          # Join the download even if verification fails. Benchmarks run later.
+          bash .github/scripts/install-browsers.sh --prefetch &
+          pull_pid=$!
+          status=0
+          npm run verify || status=$?
+          wait "$pull_pid"
+          exit "$status"
       - name: Build the same site for the independent Chromium comparison
         if: matrix.engine == 'chromium'
         run: npm run build && node scripts/check-build.mjs

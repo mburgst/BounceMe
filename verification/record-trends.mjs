@@ -10,6 +10,22 @@ const report = await read('coverage/browser.json');
 const history = [];
 const gh = (...args) => execFileSync('gh', args, { encoding: 'utf8', timeout: 30000 });
 
+// Pushes to main build the version in package.json. An equal version cannot
+// contribute a historical median, so avoid downloading its entire archive.
+function sameVersion(sha) {
+  if (!/^[0-9a-f]{40}$/.test(sha)) return false;
+  try {
+    const manifest = execFileSync('git', ['cat-file', 'blob', sha + ':package.json'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    return JSON.parse(manifest).version === report.version;
+  } catch {
+    // A previous push may lie outside the shallow checkout. Read its report.
+    return false;
+  }
+}
+
 // Archives expire. The paired measurements in browser.json remain mandatory.
 async function previousRuns() {
   const runs = JSON.parse(
@@ -27,12 +43,13 @@ async function previousRuns() {
       '--limit',
       '6',
       '--json',
-      'databaseId',
+      'databaseId,headSha',
     ),
   );
   const order = new Intl.Collator('en', { numeric: true });
-  for (const { databaseId } of runs) {
+  for (const { databaseId, headSha } of runs) {
     if (history.length === 3) break;
+    if (sameVersion(headSha)) continue;
     try {
       const old = await withTestDirectory(directory => {
         gh('run', 'download', String(databaseId), '--name', 'BounceMe-Quality', '--dir', directory);

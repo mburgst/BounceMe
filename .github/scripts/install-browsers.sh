@@ -6,8 +6,33 @@ set -euo pipefail
 # registry is unavailable. Test failures are never retried here.
 version=$(node -p "require('playwright/package.json').version")
 image='mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199'
-if [[ "$version" == 1.66.1 && -n "${GITHUB_ENV:-}" ]] && command -v docker >/dev/null &&
-   timeout --kill-after=10s 150s docker pull "$image" &&
+can_use_image() {
+  [[ "$version" == 1.66.1 && -n "${GITHUB_ENV:-}" ]] && command -v docker >/dev/null
+}
+
+pull_image() {
+  timeout --kill-after=10s 150s docker pull "$image"
+}
+
+# Leave the smoke test and native fallback in the regular installation step.
+if [[ "${1:-}" == --prefetch ]]; then
+  if ! can_use_image; then exit 0; fi
+  pulled=failed
+  if pull_image; then pulled=$image; fi
+  echo "BOUNCEME_IMAGE_PULL=$pulled" >> "$GITHUB_ENV"
+  exit 0
+fi
+
+# Chromium-only jobs and release checks still install in a single step.
+image_ready() {
+  case "${BOUNCEME_IMAGE_PULL:-}" in
+    "$image") return 0 ;;
+    failed) return 1 ;;
+    *) pull_image ;;
+  esac
+}
+
+if can_use_image && image_ready &&
    BOUNCEME_PLAYWRIGHT_IMAGE="$image" timeout --kill-after=10s 60s bash .github/scripts/run-browser-tests.sh \
      --input-type=module -e '
        import { chromium, firefox, webkit } from "playwright";
