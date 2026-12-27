@@ -23,7 +23,17 @@ if [[ "${1:-}" == --prefetch ]]; then
   exit 0
 fi
 
-# Chromium-only jobs and release checks still install in a single step.
+# The independent Chromium runner needs just one executable. A version
+# change or a failed setup leaves the existing image and native paths intact.
+if [[ "${COMPARE_ENGINE:-}" == chromium && "${GITHUB_JOB:-}" == verify &&
+      "${RUNNER_OS:-}" == Linux && "${RUNNER_ARCH:-}" == X64 &&
+      "$version" == 1.66.1 && -n "${GITHUB_ENV:-}" && -n "${RUNNER_TEMP:-}" ]]; then
+  if timeout --kill-after=5s 30s bash .github/scripts/prepare-chromium.sh; then
+    exit 0
+  fi
+  echo "Chromium-only setup unavailable. Continuing with the standard Playwright installation."
+fi
+
 image_ready() {
   case "${BOUNCEME_IMAGE_PULL:-}" in
     "$image") return 0 ;;
