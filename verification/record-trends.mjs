@@ -1,8 +1,8 @@
 import { validationPeaks } from './browser-samples.mjs';
 import { execFileSync } from 'node:child_process';
-import { appendFile, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { appendFile, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { withTestDirectory } from '../scripts/test-temp.mjs';
 import { exportTrends } from './export-trends.mjs';
 
 const read = async file => JSON.parse(await readFile(file, 'utf8'));
@@ -33,10 +33,11 @@ async function previousRuns() {
   const order = new Intl.Collator('en', { numeric: true });
   for (const { databaseId } of runs) {
     if (history.length === 3) break;
-    const directory = await mkdtemp(join(tmpdir(), 'bounceme-trends-'));
     try {
-      gh('run', 'download', String(databaseId), '--name', 'BounceMe-Quality', '--dir', directory);
-      const old = await read(join(directory, 'browser.json'));
+      const old = await withTestDirectory(directory => {
+        gh('run', 'download', String(databaseId), '--name', 'BounceMe-Quality', '--dir', directory);
+        return read(join(directory, 'browser.json'));
+      });
       if (
         old.passed &&
         old.exports &&
@@ -47,8 +48,6 @@ async function previousRuns() {
         history.push({ version: old.version, exports: old.exports, databaseId });
     } catch {
       console.log('No readable archive for run ' + databaseId);
-    } finally {
-      await rm(directory, { force: true, recursive: true });
     }
   }
 }

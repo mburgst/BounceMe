@@ -5,11 +5,11 @@
  * No compiler is downloaded; this is separate from the standard Node test suite.
  */
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { withTestDirectory } from '../scripts/test-temp.mjs';
 import { compilerSource, workerValues } from './worker-download.mjs';
 
 /** @type {[string, number[]][]} */
@@ -28,7 +28,6 @@ const compilers = [
   { id: 'c', executable: process.env.BOUNCEME_CC || 'gcc', standard: 'c99' },
   { id: 'cpp', executable: process.env.BOUNCEME_CXX || 'g++', standard: 'c++11' },
 ];
-const directory = mkdtempSync(join(tmpdir(), 'bounceme-native-export-'));
 const reportPath = fileURLToPath(new URL('./native-export-audit.local.json', import.meta.url));
 const report = {
   date: new Date().toISOString().slice(0, 10),
@@ -48,21 +47,23 @@ const report = {
   ],
 };
 
-function execute(executable, args) {
-  const result = spawnSync(executable, args, {
-    cwd: directory,
-    encoding: 'utf8',
-    timeout: 60_000,
-    maxBuffer: 4 * 1024 * 1024,
-  });
-  if (result.error) throw result.error;
-  if (result.status !== 0) {
-    throw new Error(`${executable} failed (${result.signal || result.status}): ${result.stderr || result.stdout}`);
+async function audit(directory) {
+  function execute(executable, args) {
+    const result = spawnSync(executable, args, {
+      cwd: directory,
+      encoding: 'utf8',
+      timeout: 60_000,
+      maxBuffer: 4 * 1024 * 1024,
+    });
+    if (result.error) throw result.error;
+    if (result.status !== 0) {
+      throw new Error(
+        `${executable} failed (${result.signal || result.status}): ${result.stderr || result.stdout}`,
+      );
+    }
+    return result.stdout;
   }
-  return result.stdout;
-}
 
-try {
   for (const compiler of compilers) {
     report.compilerVersions[compiler.id] = execute(compiler.executable, ['--version']).split(/\r?\n/)[0];
   }
@@ -122,12 +123,15 @@ try {
     }
   }
   report.status = 'passed';
+}
+
+try {
+  await withTestDirectory(audit);
 } catch (error) {
   report.status = 'failed';
   report.error = error instanceof Error ? error.message : String(error);
   process.exitCode = 1;
 } finally {
-  rmSync(directory, { recursive: true, force: true });
   writeFileSync(reportPath, JSON.stringify(report, null, 2) + '\n');
 }
 

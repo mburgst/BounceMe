@@ -2,14 +2,13 @@
 // Requires a JDK with com.sun.tools.javac.Main; set BOUNCEME_JAVA if needed.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { withTestDirectory } from '../scripts/test-temp.mjs';
 import { compilerSource, workerCount, workerValues } from './worker-download.mjs';
 
 const java = process.env.BOUNCEME_JAVA || 'java';
-const directory = mkdtempSync(join(tmpdir(), 'bounceme-java-audit-'));
 const reportPath = new URL('./java-export-audit.local.json', import.meta.url);
 const report = {
   date: new Date().toISOString().slice(0, 10),
@@ -79,7 +78,7 @@ ${declaration}
 `;
 }
 
-try {
+async function audit(directory) {
   const version = run(['-version']);
   report.javaVersion = version.stderr || version.stdout;
   for (const count of [4096, 4097, workerCount, 12000, 999999]) {
@@ -111,11 +110,14 @@ try {
     }
   }
   report.status = 'passed';
+}
+
+try {
+  await withTestDirectory(audit);
 } catch (error) {
   report.status = 'failed';
   report.error = error instanceof Error ? error.message : String(error);
   throw error;
 } finally {
   writeFileSync(reportPath, JSON.stringify(report, null, 2) + '\n');
-  rmSync(directory, { recursive: true, force: true });
 }

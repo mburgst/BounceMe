@@ -67,6 +67,13 @@ To catch ESLint errors before pushing to `main` or publishing a version tag, run
 | `npm run profile:worker` | Sample Node CPU time for preview and export work on 50 verified signed fixtures. The per-file medians cover full generation reuse, encoding and reply preparation. Inspect `coverage/worker-profile.json` in the quality artifact. |
 | `npm run benchmark:exports` | Compare worker and validation time for 50 signed Int8, Int16 and Int32 text exports of 999,999 values. Each row includes the exact byte count and SHA-256 digest. |
 | `npm run test:exports` | Run C, C++, JavaScript and Java worker downloads through GCC, G++, Node and a JDK. Check 50 large text files against the hashes from v2.0.98 |
+| `npm run test:temp -- <executable> [arguments...]` | Run an additional test or release check with its own temporary directory |
+
+### Temporary test files
+
+The Node and browser tests, compiler audits and release comparisons clean up their temporary directories on success and failure. Each run owns a new directory. Existing tools in `bounceme-tools` and reports in `coverage/` stay in place.
+
+For a custom batch, run `node scripts/test-temp.mjs pwsh -NoProfile -File ./check.ps1` with your own script. Store downloads, logs and other scratch files under `$env:BOUNCEME_TEST_DIR`. The child process also receives this directory as `TEMP`, `TMP` and `TMPDIR`. Wait for child tasks to finish before the script exits. A forced shutdown of the wrapper can interrupt cleanup.
 
 For all browser checks, run `npx playwright install chromium firefox webkit --only-shell` after installing dependencies. For Chromium alone, use `npx playwright install chromium --only-shell` or set `BOUNCEME_BROWSER_CHANNEL=msedge` to use an installed Microsoft Edge. See the [verification report](docs/VERIFICATION.md) for the test and benchmark scope.
 

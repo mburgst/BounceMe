@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { withTestDirectory } from '../scripts/test-temp.mjs';
 import { withSite } from './measure-browser.mjs';
 
 // Keep the visual baseline stable across releases, even when the performance reference advances.
@@ -31,8 +31,7 @@ export function previousRelease(releases, version) {
 }
 
 export async function withReference({ version, digest }, check, archive) {
-  const temp = await mkdtemp(join(tmpdir(), 'bounceme-reference-'));
-  try {
+  return withTestDirectory(async temp => {
     if (!archive) {
       archive = join(temp, 'reference.zip');
       const url = `https://github.com/mburgst/BounceMe/releases/download/v${version}/${filename(version)}`;
@@ -59,8 +58,6 @@ export async function withReference({ version, digest }, check, archive) {
     );
     const site = join(temp, 'site');
     execFileSync(process.platform === 'win32' ? 'python' : 'python3', ['-m', 'zipfile', '-e', archive, site]);
-    return await withSite(site, check);
-  } finally {
-    await rm(temp, { recursive: true, force: true });
-  }
+    return withSite(site, check);
+  });
 }
