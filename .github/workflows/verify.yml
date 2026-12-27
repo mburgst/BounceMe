@@ -82,25 +82,29 @@ jobs:
             exit 1
           fi
           npm pkg set "version=$version"
-      - name: Verify the project and fetch the browser image
+      # Split the Node 24 checks across the two existing runners. Both build
+      # and check their own site. The consistency job compares all site files.
+      - name: Build and check the deployment site
+        if: matrix.quality
+        run: npm run build && node scripts/check-build.mjs
+      - name: ${{ matrix.quality && 'Measure TypeScript test coverage and fetch the browser image' || 'Verify the project and fetch the browser image' }}
         if: matrix.engine != 'chromium'
         shell: bash
+        env:
+          PROJECT_CHECK: ${{ matrix.quality && 'test:coverage' || 'verify' }}
         run: |
-          # Join the download even if verification fails. Benchmarks run later.
+          # Join the download even if the check fails. Benchmarks run later.
           bash .github/scripts/install-browsers.sh --prefetch &
           pull_pid=$!
           status=0
-          npm run verify || status=$?
+          npm run "$PROJECT_CHECK" || status=$?
           wait "$pull_pid"
           exit "$status"
-      - name: Build the same site for the independent Chromium comparison
+      - name: Verify the project on Node.js 24 and build the Chromium comparison site
         if: matrix.engine == 'chromium'
-        run: npm run build && node scripts/check-build.mjs
-      - name: Measure TypeScript test coverage
-        if: matrix.quality
-        run: npm run test:coverage
+        run: npm run verify
       - name: Compile and run generated C, C++, JavaScript and Java
-        if: matrix.quality
+        if: matrix.engine == 'chromium'
         run: npm run test:exports
       - name: Profile worker export loops with verified signed fixtures
         if: matrix.quality
