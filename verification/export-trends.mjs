@@ -39,11 +39,14 @@ export function compareRounds(previous, current) {
   return compareNanos(previous.map(nanos), current.map(nanos));
 }
 
-// Check only after complete A/B and B/A cycles. Give every remaining pair
-// a material slowdown in its own order, the best possible case for a warning.
+// Give every remaining pair a material slowdown. The eighth pair is B/A,
+// so an odd number of remaining pairs gives B/A one extra opportunity.
 function enoughPairs({ positive, slower, byOrder }, remaining) {
   return (
-    positive + remaining >= 7 && slower + remaining >= 5 && byOrder.every(count => count + remaining / 2 >= 2)
+    positive + remaining >= 7 &&
+    slower + remaining >= 5 &&
+    byOrder[0] + Math.floor(remaining / 2) >= 2 &&
+    byOrder[1] + Math.ceil(remaining / 2) >= 2
   );
 }
 
@@ -57,7 +60,7 @@ function pairCounts(previous, deltas) {
 
 function ruledOut(counts, rounds) {
   const remaining = confirmationRounds - rounds;
-  return rounds > 0 && remaining > 0 && rounds % 2 === 0 && !enoughPairs(counts, remaining);
+  return rounds >= 2 && remaining > 0 && !enoughPairs(counts, remaining);
 }
 
 // A file can contribute to multiple group and individual signals. Every
@@ -212,7 +215,11 @@ function checkConfirmation(report, files, confirmation, screen) {
     const rounds = early ? stopped[name] : confirmationRounds;
     if (early)
       assert.ok(
-        screen && Number.isInteger(rounds) && rounds > 0 && rounds < confirmationRounds && rounds % 2 === 0,
+        screen &&
+          Number.isInteger(rounds) &&
+          rounds >= 2 &&
+          rounds < confirmationRounds &&
+          (!screen.groupWarnings.length || rounds % 2 === 0),
         'Invalid early stop',
       );
     for (const build of [confirmation.previous, confirmation]) {

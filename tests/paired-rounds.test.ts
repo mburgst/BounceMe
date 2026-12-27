@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { confirmExports, needsWaveformReset, pairedRounds } from '../verification/browser-exports.mjs';
-import { remainingDownloadPause } from '../verification/browser-boundaries.mjs';
+import {
+  confirmExports,
+  downloadGap,
+  needsWaveformReset,
+  pairedRounds,
+} from '../verification/browser-exports.mjs';
 
 test('only skip waveform resets when every selected file exceeds the cache in both builds', () => {
   const limit = 4 * 1024 * 1024;
@@ -19,14 +23,44 @@ test('only skip waveform resets when every selected file exceeds the cache in bo
   assert.ok(needsWaveformReset([large, large], ['missing']));
 });
 
-test('preview preparation counts toward the 250 ms minimum download gap', () => {
+test('only completed work between downloads counts toward the shared 250 ms gap', async () => {
+  let time = 0;
+  const gap = downloadGap(() => time);
+  const page = {
+    waitForTimeout: async (ms: number) => {
+      time += ms;
+    },
+  };
+  let saved = 0;
   for (const duration of [0, 0.1, 75.4, 125, 249.999, 250, 280, 1000]) {
-    const pause = remainingDownloadPause(duration);
-    assert.ok(duration + pause >= 250);
-    assert.ok(Number.isInteger(pause) && pause >= 0);
-    if (duration >= 250) assert.equal(pause, 0);
-    else assert.ok(duration + pause < 251);
+    const end = time;
+    time += duration;
+    await gap.wait(page);
+    const pause = Math.max(0, Math.ceil(250 - duration));
+    assert.ok(time - end >= 250);
+    assert.equal(time, end + duration + pause);
+    saved += 250 - pause;
+    assert.equal(gap.savedMs, saved);
+    time += 350; // the next timed download takes longer than the entire gap
+    gap.restart();
   }
+});
+
+test('an early timer wakeup on the other page cannot shorten the download gap', async () => {
+  let time = 0;
+  const gap = downloadGap(() => time);
+  const waits: number[] = [];
+  time = 400;
+  gap.restart();
+  time += 30.5;
+  await gap.wait({
+    async waitForTimeout(ms: number) {
+      time += ms - (waits.length ? 0 : 1);
+      waits.push(ms);
+    },
+  });
+  assert.deepEqual(waits, [220, 1]);
+  assert.ok(time >= 650);
 });
 
 test('no browser work is scheduled without timing candidates', async () => {

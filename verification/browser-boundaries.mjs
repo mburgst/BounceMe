@@ -2,20 +2,14 @@ import { metrics, summarizeSamples } from './browser-samples.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { ready } from './browser-helpers.mjs';
-import { download, pairedRounds } from './browser-exports.mjs';
+import { download, downloadGap, pairedRounds } from './browser-exports.mjs';
 
 // Pin the public file and preview boundaries independently of application code.
 const counts = [8191, 8192, 8193, 32768, 65536];
 const formats = ['c', 'csv', 'java', 'masm'];
 
-// Start the download gap after the preceding case has fully finished. The
-// next preview can use this time. Keep it outside the download measurement.
-export function remainingDownloadPause(previewMs) {
-  return Math.max(0, Math.ceil(250 - previewMs));
-}
-
 async function measure(page, count, label) {
-  const preparing = performance.now();
+  const gap = downloadGap();
   // A new count invalidates the previous output and its download history.
   const before = await page.evaluate(() => window.samples.length);
   await page.locator('#point-count').fill(String(count));
@@ -28,8 +22,7 @@ async function measure(page, count, label) {
   assert.equal(first.previewCount, Math.min(count, 8192), label);
   assert.equal(first.elementType, 'int32', label);
   assert.ok(first.minimum < 0 && first.maximum > 0, label);
-  const pause = remainingDownloadPause(performance.now() - preparing);
-  if (pause) await page.waitForTimeout(pause);
+  await gap.wait(page);
   const start = performance.now();
   const bytes = await download(page, label);
   const elapsed = performance.now() - start;

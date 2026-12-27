@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { confirmExports } from '../verification/browser-exports.mjs';
 import {
   canEndConfirmation,
   compareRounds,
@@ -128,10 +129,10 @@ function timingReport(times: number[], metric = 'elapsed') {
   };
 }
 
-test('every balanced prefix stops only when even the best remaining pairs cannot meet all counts', () => {
+test('every prefix stops only when even the best remaining pairs cannot meet all counts', () => {
   const screen = screenExports(timingReport([]));
   // Each pair is either flat/faster, slower below the threshold, or material.
-  for (const n of [2, 4, 6]) {
+  for (const n of [2, 3, 4, 5, 6, 7]) {
     for (let code = 0; code < 3 ** n; code++) {
       const elapsed = Array.from({ length: n }, (_, i) => [200, 209.999999, 210][Math.floor(code / 3 ** i) % 3]!);
       const best = elapsed.concat(Array(8 - n).fill(210));
@@ -155,11 +156,50 @@ function stoppedReport(values: number[]) {
   };
 }
 
+test('individual rechecks stop at the decisive pair and keep a possible last-pair warning', async () => {
+  for (const [stop, values] of [
+    [3, [200, 210, 199, 210, 210, 210, 210, 210]],
+    [5, [201, 210, 201, 210, 201, 210, 210, 210]],
+    [7, [210, 210, 210, 210, 210, 199, 199, 210]],
+    [8, [210, 201, 210, 201, 210, 210, 210, 210]],
+  ] as const) {
+    const report = timingReport([...values]);
+    const screen = screenExports(report);
+    const versions = [{ version: 'old' }, { version: 'new' }];
+    const visits: string[][] = [];
+    type Build = { version: string; rows: Record<string, unknown> };
+    const confirmation = await confirmExports(
+      versions,
+      screen.files,
+      screen,
+      async (sequence: Build[], active: string[], _type: string, round: number) => {
+        assert.deepEqual(active, ['csv']);
+        visits.push(sequence.map(b => b.version));
+        for (const build of sequence) {
+          const batch = report.confirmation;
+          const { samples, bytes, sha256 } = (build.version === 'old' ? batch.previous : batch).exports.csv;
+          const prefix = Object.entries(samples).map(([key, row]) => [key, row.slice(0, round + 1)]);
+          build.rows.csv = { bytes, sha256, ...Object.fromEntries(prefix) };
+        }
+        return 0;
+      },
+    );
+    assert.deepEqual(visits, order.slice(0, stop));
+    const result = exportTrends(JSON.parse(JSON.stringify({ ...report, confirmation })));
+    assert.equal(result.confirmationPairs, stop);
+    assert.deepEqual(result.warnings, stop === 8 ? ['csv elapsed'] : []);
+    assert.deepEqual(result.warnings, exportTrends(report).warnings);
+  }
+});
+
 test('only proven early stops may shorten a report and never trigger a warning', () => {
   for (const values of [
     [200, 199], // at most six slower pairs
+    [199, 210, 199], // the third pair rules out seven increases
     [201, 202, 203, 204], // at most four material pairs
+    [201, 210, 201, 210, 201], // only one remaining A/B pair
     [201, 210, 201, 210, 201, 210], // at most one material pair in the first order
+    [210, 210, 210, 210, 210, 199, 199], // the eighth pair cannot restore seven increases
   ]) {
     const report = stoppedReport(values);
     const trends = exportTrends(report);
@@ -172,9 +212,11 @@ test('only proven early stops may shorten a report and never trigger a warning',
   for (const values of [
     [],
     [199],
-    [199, 199, 199],
+    [199, 210, 201],
     [199, 210],
+    [210, 201, 210, 201, 210], // both remaining B/A pairs can still qualify
     [210, 210, 201, 199, 210, 201],
+    [210, 210, 210, 201, 210, 201, 210],
     Array(8).fill(199),
   ])
     assert.throws(() => exportTrends(stoppedReport(values)));

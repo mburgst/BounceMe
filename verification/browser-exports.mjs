@@ -7,6 +7,27 @@ import { readFile } from 'node:fs/promises';
 
 const formats = ['csv', 'kick', 'turbo', 'acme', 'dasm', 'masm', 'c', 'java', 'javascript', 'binary'];
 
+// One clock for both pages. Only work after a completed download can count
+// toward the next gap. No preparation or waiting enters the timed interval.
+export function downloadGap(now = () => performance.now()) {
+  const intervalMs = 250;
+  let deadline = now() + intervalMs;
+  return {
+    savedMs: 0,
+    restart() {
+      deadline = now() + intervalMs;
+    },
+    async wait(page) {
+      let pause = Math.ceil(deadline - now());
+      this.savedMs += intervalMs - Math.max(0, pause);
+      while (pause > 0) {
+        await page.waitForTimeout(pause);
+        pause = Math.ceil(deadline - now());
+      }
+    },
+  };
+}
+
 export async function download(page, label) {
   const button = page.getByRole('button', { name: 'Download', exact: true });
   const [file] = await Promise.all([page.waitForEvent('download'), button.click()]).catch(async error => {
@@ -64,29 +85,32 @@ export async function pairedRounds(pair, measure, reverse = false) {
 }
 
 export async function measureExports(pair, signedType) {
+  const gap = downloadGap();
   const source = formats.filter(name => name !== 'binary' && !(signedType && name === 'turbo'));
   const variants = [...source, ...source.map(name => name + '-hex')];
   if (!signedType) variants.push('binary');
-  const batch = pair.map(({ page, version, stats }) => ({ page, version, stats, rows: {} }));
+  const batch = pair.map(({ page, version, stats }) => ({ page, version, stats, rows: {}, gap }));
   const order = await pairedRounds(
     batch,
-    async ({ page, rows }, round) => {
+    async (build, round) => {
+      const { page } = build;
       await page.bringToFront();
       if (round === 0) {
         if (signedType) await prepareSigned(page, signedType, signedType === 'int16' ? 30000 : 999999);
         else await prepareUnsigned(page);
       }
-      await measureRound(page, variants, signedType, rows, round);
+      await measureRound(build, variants, signedType, round);
     },
     signedType === 'int16',
   );
   for (const { stats, rows } of batch) {
     for (const [name, row] of Object.entries(rows)) stats.exports[name] = summarize(row);
   }
+  console.log(signedType || 'unsigned', 'export download pauses saved (ms)', gap.savedMs);
   return order;
 }
 
-async function measureRound(page, variants, signedType, stats, round) {
+async function measureRound({ page, rows: stats, gap }, variants, signedType, round) {
   const select = page.locator('#export-format');
   const base = page.locator('#number-base');
   let numberBase = await base.inputValue();
@@ -100,9 +124,7 @@ async function measureRound(page, variants, signedType, stats, round) {
       numberBase = desired;
       await ready(page);
     }
-    // Separate consecutive browser downloads even on very fast runners.
-    // Leave this pause outside both timing measurements.
-    await page.waitForTimeout(250);
+    await gap.wait(page);
     const before = await page.evaluate(() => window.samples.length);
     const start = performance.now();
     await select.selectOption(format);
@@ -110,6 +132,7 @@ async function measureRound(page, variants, signedType, stats, round) {
     if (format !== 'binary') assert.equal(await base.inputValue(), variant.endsWith('-hex') ? 'hex' : 'decimal');
     const bytes = await download(page, `${variant}, round ${round + 1} at ${page.url()}`);
     const elapsed = performance.now() - start;
+    gap.restart();
     const replies = await page.evaluate(i => window.samples.slice(i), before);
     const result = replies.at(-1);
     assert.equal(result?.deferred, false, format + ' did not produce a new complete file');
@@ -185,7 +208,8 @@ async function prepareRecheck(page, type, round) {
   }
 }
 
-async function repeatFile({ page, rows }, name, type, round) {
+async function repeatFile(build, name, type, round) {
+  const { page } = build;
   await page.bringToFront();
   const variant = type ? name.slice(type.length + 1) : name;
   const format = variant.split('-')[0];
@@ -197,7 +221,7 @@ async function repeatFile({ page, rows }, name, type, round) {
     await select.selectOption(format === 'kick' ? 'csv' : 'kick');
     await ready(page);
   }
-  await measureRound(page, [variant], type, rows, round);
+  await measureRound(build, [variant], type, round);
 }
 
 async function measureRecheckRound(sequence, active, type, round, changedType) {
@@ -223,7 +247,8 @@ function samplesFor({ rows }) {
 export async function confirmExports(pair, files, screen, measure = measureRecheckRound) {
   if (!files.length) return undefined;
   const started = performance.now();
-  const builds = pair.map(({ page, version }) => ({ page, version, rows: {} }));
+  const gap = downloadGap();
+  const builds = pair.map(({ page, version }) => ({ page, version, rows: {}, gap }));
   const sequences = Array.from({ length: confirmationRounds }, (_, i) => (i % 2 ? [...builds].reverse() : builds));
   const stopped = {};
   let longest = 0;
@@ -236,23 +261,24 @@ export async function confirmExports(pair, files, screen, measure = measureReche
   // Group totals require the same two rounds from every type before we can
   // stop any member. Otherwise finish one type at a time as before.
   const grouped = screen?.groupWarnings.length;
+  const stride = grouped ? 2 : 1;
   let previousType;
   for (const series of grouped ? [batches] : batches.map(batch => [batch])) {
-    for (let first = 0; first < confirmationRounds; first += 2) {
+    for (let first = 0; first < confirmationRounds; first += stride) {
       const measured = [];
       for (const { type, names } of series) {
         const active = names.filter(name => !Object.hasOwn(stopped, name));
         if (!active.length) continue;
-        for (const round of [first, first + 1]) {
+        for (let round = first; round < first + stride; round++) {
           waveformResets += await measure(sequences[round], active, type, round, previousType !== type);
           previousType = type;
         }
         measured.push(...active);
       }
       if (!measured.length) break;
-      const completed = first + 2;
+      const completed = first + stride;
       longest = Math.max(longest, completed);
-      if (!screen || completed === confirmationRounds) continue;
+      if (!screen || completed < 2 || completed === confirmationRounds) continue;
       const groups = grouped ? familyTrends(samples(), true) : {};
       for (const name of measured) {
         if (canEndConfirmation(screen, name, builds[0].rows[name], builds[1].rows[name], groups))
@@ -265,6 +291,7 @@ export async function confirmExports(pair, files, screen, measure = measureReche
     ...(Object.keys(stopped).length ? { stopped } : {}),
     ...samples(),
     waveformResets,
+    downloadPauseSavedMs: gap.savedMs,
     wallMs: Math.round(performance.now() - started),
   };
 }
