@@ -153,8 +153,19 @@ function summarize(row) {
   return { bytes, sha256, ...summarizeSamples('exports', samples) };
 }
 
-// Short lists can otherwise hit the two-file download cache. Change the
-// waveform between rounds, then restore the exact fixture outside the timer.
+// ExportHistory keeps at most 4 MiB including preview text. Check the actual
+// downloads from both builds. If even one file might fit, clear both histories.
+// Oversized files survive only as the active output, so repeatFile still
+// switches formats and measureRound requires fresh worker responses.
+export function needsWaveformReset(builds, names) {
+  return builds.some(({ rows }) =>
+    names.some(name => {
+      const bytes = rows[name]?.bytes;
+      return !Number.isSafeInteger(bytes) || bytes <= 4 * 1024 * 1024;
+    }),
+  );
+}
+
 async function setCount(page, count) {
   await page.locator('#point-count').fill(String(count));
   await ready(page);
@@ -194,11 +205,15 @@ export async function confirmExports(pair, files) {
   const started = performance.now();
   const builds = pair.map(({ page, version }) => ({ page, version, rows: {} }));
   const sequences = Array.from({ length: confirmationRounds }, (_, i) => (i % 2 ? [...builds].reverse() : builds));
+  let waveformResets = 0;
   for (const type of ['', 'int16', 'int32']) {
     const names = files.filter(name => (name.match(/^(int16|int32)-/)?.[1] ?? '') === type);
     if (!names.length) continue;
     for (const [round, sequence] of sequences.entries()) {
-      for (const { page } of sequence) await prepareRecheck(page, type, round);
+      if (round === 0 || needsWaveformReset(builds, names)) {
+        for (const { page } of sequence) await prepareRecheck(page, type, round);
+        if (round > 0) waveformResets += sequence.length;
+      }
       // Measure corresponding files back-to-back to limit drift within a pair.
       for (const name of names) {
         for (const build of sequence) await repeatFile(build, name, type, round);
@@ -216,6 +231,7 @@ export async function confirmExports(pair, files) {
     order: sequences.map(sequence => sequence.map(build => build.version)),
     previous: { exports: samplesFor(builds[0]) },
     exports: samplesFor(builds[1]),
+    waveformResets,
     wallMs: Math.round(performance.now() - started),
   };
 }

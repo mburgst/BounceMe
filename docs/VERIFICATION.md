@@ -5,7 +5,7 @@
 The browser quality run and the three browser comparisons measure worker, validation and elapsed time for each export. A timing difference must reach both 8 ms and 5% of the reference. Each pair uses its own reference time. The difference between the two medians must also reach both limits.
 
 1. Three alternating pairs screen all files. Two pairs must reach the limits. A decimal or hexadecimal group uses per-round sums and must also slow down in a majority of its files. Binary is checked separately.
-2. Only candidates incur extra work. For a group, repeat every file in that group. On the same runner, measure eight fresh pairs per selected file, switching the starting build each time. Reset the waveform outside the timed interval to prevent cache hits. Verify the bytes and SHA-256 digests again.
+2. Only candidates incur extra work. For a group, repeat every file in that group. On the same runner, measure eight fresh pairs per selected file, switching the starting build each time. Verify the bytes and SHA-256 digests again.
 3. Only the fresh pairs can confirm a warning. At least seven must be slower and at least five must reach both limits, including at least two in each order. The median and group checks still apply. To guard against highly variable timings, divide each paired difference by its own threshold. The median of these ratios (`effect`) must reach their scaled median absolute deviation (`spread`, 1.4826 × MAD).
 
 The browser JSON retains the initial measurements and `exportOrder`. When needed, `confirmation` records the new samples and order. The trend report lists `candidates` and `groupCandidates` alongside confirmed `warnings` and `groupWarnings`. The job summary uses the fresh timings. Historical runs provide context only. Missing or inconsistent confirmation data fails verification. Existing correctness checks, hard performance limits and stall reporting stay in force.
@@ -13,6 +13,10 @@ The browser JSON retains the initial measurements and `exportOrder`. When needed
 The quality run and the three browser comparisons run on four independent GitHub runners. Each pair stays on one runner and executes sequentially. Every comparison records the SHA-256 digest of each site file. Before deployment the consistency job checks the three manifests against the Node.js 24 quality job's site artifact.
 
 The job summaries report the number of additional pairs (`confirmationPairs`) and their elapsed time (`confirmationMs`), including setup, cache resets, download spacing and hash checks. A file selected by multiple metrics counts once per round. These durations overlap between jobs. To estimate the delay, subtract each job's confirmation time from its finish time and compare the latest adjusted finish with the actual last finish. Summing all four confirmation times measures their combined runner usage.
+
+For each element type, reset both waveforms between repetitions if any selected download can fit in the 4 MiB export history. If all downloads in both builds exceed that budget, switching formats discards the active file. Every timed export still requires a fresh worker response. The browser report records the number of waveform resets in `confirmation.waveformResets`.
+
+The boundary tests use the 250 ms minimum interval between downloads to prepare the next preview. The timer starts only after the preview is ready, its worker response has been checked and the interval has elapsed. The large export timing procedure keeps its full 250 ms pause.
 
 ## Version 2.0.127 · December 26, 2026
 
