@@ -65,6 +65,10 @@ async function run() {
   }
   for (const { engine, trends } of reports) {
     summary.push('', '#### ' + engine + ' export timings', '', ...confirmationSummary(trends));
+    if (trends.crossCheck?.quiet)
+      console.log(
+        `::notice::${engine} ${trends.crossCheck.label} slowdown did not repeat in fresh browser contexts.`,
+      );
     const confirmed = [...trends.warnings, ...trends.groupWarnings];
     if (confirmed.length)
       console.log(

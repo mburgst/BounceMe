@@ -7,6 +7,34 @@ import { benchmarkMixer } from './browser-mixer.mjs';
 
 /** @typedef {{url: string, directory: string, version: string}} Site */
 
+async function openBuild(browser, { url, version }, pair, errors) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  page.on('pageerror', error => errors.push(error.message));
+  const stats = { version, exports: {} };
+  pair.push({ page, version, stats });
+  await preparePage(page, url);
+  assert.equal(await page.locator('.version-label').innerText(), 'WEB / ' + version);
+  return { page, stats };
+}
+
+// Called only after the original pages have closed. Each newPage creates
+// a separate context with a fresh worker and no prior export history.
+export async function crossCheckExport(browser, previous, current, name) {
+  const started = performance.now();
+  const pair = [];
+  const errors = [];
+  let samples;
+  try {
+    for (const site of [previous, current]) await openBuild(browser, site, pair, errors);
+    samples = await confirmExports(pair, [name]);
+    assert.ok(samples);
+  } finally {
+    await Promise.all(pair.map(({ page }) => page.close()));
+  }
+  assert.deepEqual(errors, []);
+  return { ...samples, wallMs: Math.round(performance.now() - started) };
+}
+
 /**
  * Both builds stay warm in separate contexts. Only one page is measured at a time.
  * @param {import('playwright').Browser} browser
@@ -19,14 +47,9 @@ export async function measurePair(browser, previous, current, { checkCurrent, ch
   const pair = [];
   const errors = [];
   try {
-    for (const { url, directory, version } of [previous, current]) {
-      const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
-      page.on('pageerror', error => errors.push(error.message));
-      const stats = { version, exports: {} };
-      pair.push({ page, version, stats });
-      await preparePage(page, url);
-      assert.equal(await page.locator('.version-label').innerText(), 'WEB / ' + version);
-      stats.scriptBytes = await scriptBytes(directory);
+    for (const site of [previous, current]) {
+      const { page, stats } = await openBuild(browser, site, pair, errors);
+      stats.scriptBytes = await scriptBytes(site.directory);
       stats.timings = await benchmark(page);
     }
     const unsigned = await measureExports(pair);

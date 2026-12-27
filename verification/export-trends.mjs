@@ -154,8 +154,7 @@ export function screenExports(report, history = []) {
 
 // Only evidence from this run and the exact same exports can confirm a signal.
 // In particular, never infer a group result from the subset of slow files.
-function checkConfirmation(report, files) {
-  const { confirmation } = report;
+function checkConfirmation(report, files, confirmation) {
   assert.ok(confirmation, 'Missing export confirmation');
   const versions = [report.reference.version, report.version];
   assert.deepEqual(
@@ -174,6 +173,69 @@ function checkConfirmation(report, files) {
   return measureTrends(confirmation, [], true);
 }
 
+// Only revisit a lone WebKit download warning with conflicting evidence.
+// The initial timing signal came from one execution order, then validation
+// suddenly became expensive in the same contexts during confirmation.
+export function webkitCrossCheckFile(report, trends) {
+  if (report.engine !== 'webkit' || trends.warnings.length !== 1 || trends.groupWarnings.length) return;
+  const [name, metric] = trends.warnings[0].split(' ');
+  if (metric !== 'elapsed' || !trends.comparisons[name + ' elapsed'].byOrder.includes(0)) return;
+  if (['worker', 'validation'].some(key => trends.candidates.includes(name + ' ' + key))) return;
+  const samples = (build, metric) => build.exports[name].samples[metric].map(nanos);
+  const { confirmation } = report;
+  const initial = samples(report, 'validation');
+  const reference = samples(confirmation.previous, 'validation');
+  const repeated = samples(confirmation, 'validation');
+  if (
+    middle(repeated) >= 2 * Math.max(middle(initial), middle(reference)) &&
+    compareNanos(reference, repeated, true).warn &&
+    !compareNanos(samples(confirmation.previous, 'worker'), samples(confirmation, 'worker'), true).warn
+  )
+    return name;
+}
+
+// A slower reference in fresh contexts must not make a regression disappear.
+// If individual pairs still cross the threshold, require a clear improvement
+// (half the warning threshold) over both reference medians.
+function elapsedRecovered(original, previous, current, slower) {
+  const baseline = Math.min(middle(original), middle(previous));
+  const margin = slower ? threshold(baseline) / 2 : 0;
+  const deltas = current.map((value, i) => value - previous[i]);
+  return (
+    middle(current) <= baseline - margin &&
+    deltas.reduce((sum, delta) => sum + delta, 0) <= 0 &&
+    [0, 1].every(parity => deltas.filter((delta, i) => i % 2 === parity && delta > 0).length <= 1)
+  );
+}
+
+function assessCrossCheck(report, trends) {
+  const name = webkitCrossCheckFile(report, trends);
+  assert.ok(name, 'Unexpected WebKit cross-check');
+  const batch = report.crossCheck;
+  const { comparisons } = checkConfirmation(report, [name], batch);
+  assert.ok(Number.isSafeInteger(batch.wallMs) && batch.wallMs > 0, 'Invalid cross-check time');
+  const label = name + ' elapsed';
+  const current = batch.exports[name].samples;
+  const reference = batch.previous.exports[name].samples;
+  const original = report.confirmation.previous.exports[name].samples;
+  const quiet = metrics.every(key => {
+    const prior = reference[key].map(nanos);
+    const fresh = current[key].map(nanos);
+    const row = comparisons[name + ' ' + key];
+    if (key === 'elapsed') return elapsedRecovered(original.elapsed.map(nanos), prior, fresh, row.slower);
+    const before =
+      key === 'validation' ? Math.min(middle(prior), middle(original.validation.map(nanos))) : middle(prior);
+    return middle(fresh) - before < threshold(before) && row.slower <= row.rounds / 4;
+  });
+  if (quiet) {
+    trends.comparisons[label].warn = false;
+    trends.warnings = [];
+  }
+  trends.crossCheck = { label, comparisons, quiet, wallMs: batch.wallMs };
+  trends.confirmationPairs += confirmationRounds;
+  if (trends.confirmationMs !== null) trends.confirmationMs += batch.wallMs;
+}
+
 export function exportTrends(report, history = []) {
   const {
     comparisons,
@@ -183,7 +245,7 @@ export function exportTrends(report, history = []) {
     files,
   } = screenExports(report, history);
   if (files.length === 0) assert.ok(!report.confirmation, 'Unexpected export confirmation');
-  const repeated = files.length ? checkConfirmation(report, files) : undefined;
+  const repeated = files.length ? checkConfirmation(report, files, report.confirmation) : undefined;
   const wallMs = report.confirmation?.wallMs;
   if (wallMs !== undefined) assert.ok(Number.isSafeInteger(wallMs) && wallMs >= 0, 'Invalid confirmation time');
   function decide(labels, initial, fresh) {
@@ -194,7 +256,7 @@ export function exportTrends(report, history = []) {
       return row.warn;
     });
   }
-  return {
+  const trends = {
     version: report.version,
     reference: report.reference.version,
     comparisons,
@@ -206,6 +268,8 @@ export function exportTrends(report, history = []) {
     warnings: decide(candidates, comparisons, repeated?.comparisons),
     groupWarnings: decide(groupCandidates, groups, repeated?.groups),
   };
+  if (report.crossCheck !== undefined) assessCrossCheck(report, trends);
+  return trends;
 }
 
 export function confirmationSummary(trends) {
@@ -216,6 +280,17 @@ export function confirmationSummary(trends) {
     lines.push(
       `${trends.confirmationPairs} additional pairs took ${(trends.confirmationMs / 1000).toFixed(1)} s on this runner, including setup and download pauses.`,
     );
+  if (trends.crossCheck) {
+    const { label, comparisons, quiet, wallMs } = trends.crossCheck;
+    const first = trends.comparisons[label].confirmation;
+    const row = comparisons[label];
+    const outcome = quiet ? 'The slowdown did not repeat.' : 'The warning stands.';
+    lines.push(
+      '',
+      `WebKit measured ${label} at ${first.before} → ${first.after} ms in the first confirmation.`,
+      `Fresh contexts took ${(wallMs / 1000).toFixed(1)} s for ${row.rounds} more pairs (${row.before} → ${row.after} ms). ${outcome}`,
+    );
+  }
   if (!confirmed) return lines;
   lines.push(
     '',

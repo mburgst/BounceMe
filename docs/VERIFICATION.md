@@ -8,6 +8,16 @@ The browser quality run and the three browser comparisons measure worker, valida
 2. Only candidates incur extra work. For a group, repeat every file in that group. On the same runner, measure eight fresh pairs per selected file, switching the starting build each time. Verify the bytes and SHA-256 digests again.
 3. Only the fresh pairs can confirm a warning. At least seven must be slower and at least five must reach both limits, including at least two in each order. The median and group checks still apply. To guard against highly variable timings, divide each paired difference by its own threshold. The median of these ratios (`effect`) must reach their scaled median absolute deviation (`spread`, 1.4826 × MAD).
 
+WebKit makes one extra check for a single elapsed-time warning with conflicting evidence. The initial signal must occur in only one execution order, with no worker or validation signal for that file. During confirmation, validation must independently meet the warning criteria and at least double relative to both the initial current build and the confirmation reference. A confirmed worker slowdown or any other warning rules out this check.
+
+After closing the original pages, the same WebKit runner measures only that file in two fresh browser contexts. This adds eight alternating pairs, recorded in `crossCheck` and included in the reported time and pair count. The original measurements remain in the report. The job issues a notice in place of the warning only when all of the following hold.
+
+- At least three of four downloads in each execution order are as fast as the reference or faster. Total elapsed time does not increase across the eight pairs.
+- The current elapsed median is at most the lower of the two reference medians from confirmation and the extra check. If any fresh pair still reaches the slowdown threshold, the median must beat that lower reference by at least half the threshold.
+- Worker and validation times each have at most two pairs reaching the threshold. Neither median reaches its slowdown threshold. Validation must also recover relative to the original confirmation reference.
+
+An inconclusive result keeps the warning. There is no further retry. The summary shows both sets of medians and the extra time. Other browsers and normal WebKit runs do no additional browser work.
+
 The browser JSON retains the initial measurements and `exportOrder`. When needed, `confirmation` records the new samples and order. The trend report lists `candidates` and `groupCandidates` alongside confirmed `warnings` and `groupWarnings`. The job summary uses the fresh timings. Historical runs provide context only. Missing or inconsistent confirmation data fails verification. Existing correctness checks, hard performance limits and stall reporting stay in force.
 
 The quality run and the three browser comparisons run on four independent GitHub runners. Each pair stays on one runner and executes sequentially. Every comparison records the SHA-256 digest of each site file. Before deployment the consistency job checks the three manifests against the Node.js 24 quality job's site artifact.
