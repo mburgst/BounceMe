@@ -1,5 +1,5 @@
 import { summarizeSamples } from './browser-samples.mjs';
-import { confirmationRounds } from './export-trends.mjs';
+import { canEndConfirmation, confirmationRounds } from './export-trends.mjs';
 import { ready } from './browser-helpers.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -200,24 +200,33 @@ async function repeatFile({ page, rows }, name, type, round) {
   await measureRound(page, [variant], type, rows, round);
 }
 
-export async function confirmExports(pair, files) {
+// The independent WebKit cross-check has no screening pass and always runs in full.
+/** @param {ReturnType<typeof import('./export-trends.mjs').screenExports>} [screen] */
+export async function confirmExports(pair, files, screen) {
   if (!files.length) return undefined;
   const started = performance.now();
   const builds = pair.map(({ page, version }) => ({ page, version, rows: {} }));
   const sequences = Array.from({ length: confirmationRounds }, (_, i) => (i % 2 ? [...builds].reverse() : builds));
+  const stopped = {};
+  let longest = 0;
   let waveformResets = 0;
   for (const type of ['', 'int16', 'int32']) {
     const names = files.filter(name => (name.match(/^(int16|int32)-/)?.[1] ?? '') === type);
     if (!names.length) continue;
     for (const [round, sequence] of sequences.entries()) {
-      if (round === 0 || needsWaveformReset(builds, names)) {
+      const active = names.filter(name => !Object.hasOwn(stopped, name));
+      if (!active.length) break;
+      if (round === 0 || needsWaveformReset(builds, active)) {
         for (const { page } of sequence) await prepareRecheck(page, type, round);
         if (round > 0) waveformResets += sequence.length;
       }
       // Measure corresponding files back-to-back to limit drift within a pair.
-      for (const name of names) {
+      for (const name of active) {
         for (const build of sequence) await repeatFile(build, name, type, round);
+        if (screen && canEndConfirmation(screen, name, builds[0].rows[name], builds[1].rows[name]))
+          stopped[name] = round + 1;
       }
+      longest = Math.max(longest, round + 1);
     }
   }
   const samplesFor = ({ rows }) =>
@@ -228,7 +237,8 @@ export async function confirmExports(pair, files) {
       }),
     );
   return {
-    order: sequences.map(sequence => sequence.map(build => build.version)),
+    order: sequences.slice(0, longest).map(sequence => sequence.map(build => build.version)),
+    ...(Object.keys(stopped).length ? { stopped } : {}),
     previous: { exports: samplesFor(builds[0]) },
     exports: samplesFor(builds[1]),
     waveformResets,

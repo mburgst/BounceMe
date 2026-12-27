@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  canEndConfirmation,
   compareRounds,
   confirmationSummary,
   exportTrends,
@@ -126,6 +127,85 @@ function timingReport(times: number[], metric = 'elapsed') {
     confirmation: { order, previous: build(Array(8).fill(200)), ...build(times) },
   };
 }
+
+test('every balanced prefix stops only when even the best remaining pairs cannot meet all counts', () => {
+  const screen = screenExports(timingReport([]));
+  // Each pair is either flat/faster, slower below the threshold, or material.
+  for (const n of [2, 4, 6]) {
+    for (let code = 0; code < 3 ** n; code++) {
+      const elapsed = Array.from({ length: n }, (_, i) => [200, 209.999999, 210][Math.floor(code / 3 ** i) % 3]!);
+      const best = elapsed.concat(Array(8 - n).fill(210));
+      const possible =
+        best.filter(v => v > 200).length >= 7 &&
+        best.filter(v => v >= 210).length >= 5 &&
+        [0, 1].every(p => best.filter((v, i) => i % 2 === p && v >= 210).length >= 2);
+      assert.equal(canEndConfirmation(screen, 'csv', { elapsed: Array(n).fill(200) }, { elapsed }), !possible);
+    }
+  }
+});
+
+function stoppedReport(values: number[]) {
+  const input = timingReport(values);
+  const n = values.length;
+  const previous = input.confirmation.previous.exports.csv.samples;
+  for (const row of Object.values(previous)) row.length = n;
+  return {
+    ...input,
+    confirmation: { ...input.confirmation, order: order.slice(0, n), stopped: { csv: n }, wallMs: 2000 },
+  };
+}
+
+test('only proven early stops may shorten a report and never trigger a warning', () => {
+  for (const values of [
+    [200, 199], // at most six slower pairs
+    [201, 202, 203, 204], // at most four material pairs
+    [201, 210, 201, 210, 201, 210], // at most one material pair in the first order
+  ]) {
+    const report = stoppedReport(values);
+    const trends = exportTrends(report);
+    assert.deepEqual(trends.warnings, []);
+    assert.equal(trends.confirmationPairs, values.length);
+    assert.match(confirmationSummary(trends).join('\n'), new RegExp('Skipped ' + (8 - values.length) + ' pairs'));
+    assert.deepEqual(exportTrends(JSON.parse(JSON.stringify(report))), trends);
+    assert.throws(() => exportTrends({ ...report, confirmation: { ...report.confirmation, stopped: {} } }));
+  }
+  for (const values of [
+    [],
+    [199],
+    [199, 199, 199],
+    [199, 210],
+    [210, 210, 201, 199, 210, 201],
+    Array(8).fill(199),
+  ])
+    assert.throws(() => exportTrends(stoppedReport(values)));
+  const report = stoppedReport([200, 199]);
+  const check = (change: object) =>
+    exportTrends({ ...report, confirmation: { ...report.confirmation, ...change } });
+  assert.throws(() => check({ order }), /order/);
+  assert.throws(() => check({ stopped: { csv: 2, c: 2 } }), /Unknown/);
+  assert.throws(() => check({ stopped: { csv: 4 } }), /Incomplete/);
+  report.confirmation.exports.csv.samples.worker.pop();
+  assert.throws(() => check({}), /Incomplete/);
+});
+
+test('all metrics for a file must be ruled out and group confirmations stay complete', () => {
+  const input = stoppedReport([200, 199]);
+  input.exports.csv.samples.worker = [220, 220, 200];
+  input.confirmation.exports.csv.samples.worker = [220, 220];
+  assert.throws(() => exportTrends(input), /Premature/);
+  input.confirmation.exports.csv.samples.worker = [199, 199];
+  assert.equal(exportTrends(input).confirmationPairs, 2);
+  const screen = { ...screenExports(input), groupWarnings: ['decimal elapsed'] };
+  assert.equal(
+    canEndConfirmation(
+      screen,
+      'csv',
+      input.confirmation.previous.exports.csv.samples,
+      input.confirmation.exports.csv.samples,
+    ),
+    false,
+  );
+});
 
 test('a noisy initial comparison never warns without sustained fresh evidence in both orders', () => {
   for (const times of [

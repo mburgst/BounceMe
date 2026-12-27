@@ -39,34 +39,62 @@ export function compareRounds(previous, current) {
   return compareNanos(previous.map(nanos), current.map(nanos));
 }
 
+// Check only after complete A/B and B/A cycles. Give every remaining pair
+// a material slowdown in its own order, the best possible case for a warning.
+function enoughPairs({ positive, slower, byOrder }, remaining) {
+  return (
+    positive + remaining >= 7 && slower + remaining >= 5 && byOrder.every(count => count + remaining / 2 >= 2)
+  );
+}
+
+function pairCounts(previous, deltas) {
+  const material = deltas.map((value, i) => value >= threshold(previous[i]));
+  const slower = material.filter(Boolean).length;
+  const positive = deltas.filter(value => value > 0).length;
+  const byOrder = [0, 1].map(parity => material.filter((hit, i) => hit && i % 2 === parity).length);
+  return { slower, positive, byOrder };
+}
+
+// All signals for this file must be impossible to confirm. Group sums
+// need complete rounds across all their files, even for an individual miss.
+export function canEndConfirmation(screen, name, prior, current) {
+  if (screen.groupWarnings.some(label => label.startsWith(exportGroup(name) + ' '))) return false;
+  const keys = metrics.filter(key => screen.warnings.includes(name + ' ' + key));
+  return (
+    keys.length > 0 &&
+    keys.every(key => {
+      const remaining = confirmationRounds - current[key].length;
+      if (remaining <= 0 || remaining >= confirmationRounds || remaining % 2 !== 0) return false;
+      const before = prior[key].map(nanos);
+      const deltas = current[key].map((value, i) => nanos(value) - before[i]);
+      return !enoughPairs(pairCounts(before, deltas), remaining);
+    })
+  );
+}
+
 function compareNanos(previous, current, confirm = false) {
   assert.equal(current.length, previous.length);
-  if (confirm) assert.equal(current.length, confirmationRounds, 'Incomplete confirmation');
-  else assert.ok(current.length >= 3 && current.length % 2 === 1);
+  if (!confirm) assert.ok(current.length >= 3 && current.length % 2 === 1);
   assert.ok([...previous, ...current].every(Number.isSafeInteger));
   const before = middle(previous);
   const after = middle(current);
   const deltas = current.map((value, i) => value - previous[i]);
-  const material = deltas.map((value, i) => value >= threshold(previous[i]));
-  const slower = material.filter(Boolean).length;
-  const positive = deltas.filter(value => value > 0).length;
+  const counts = pairCounts(previous, deltas);
   // The first three pairs select candidates only. On fresh data require a
   // consistent direction and material differences in both execution orders.
-  const byOrder = [0, 1].map(parity => material.filter((hit, i) => hit && i % 2 === parity).length);
   const { effect, spread } = pairedSpread(previous, deltas);
-  const sustained = !confirm || (positive >= 7 && byOrder.every(count => count >= 2) && effect >= spread);
+  const sustained =
+    !confirm || (current.length === confirmationRounds && enoughPairs(counts, 0) && effect >= spread);
   return {
     before: round(before / nsPerMs),
     after: round(after / nsPerMs),
     changeMs: round((after - before) / nsPerMs),
     changePercent: before ? round((100 * (after - before)) / before) : null,
-    slower,
-    positive,
-    byOrder,
+    ...counts,
     effect,
     spread,
     rounds: current.length,
-    warn: after - before >= threshold(before) && slower > current.length / 2 && sustained,
+    warn: after - before >= threshold(before) && counts.slower > current.length / 2 && sustained,
   };
 }
 
@@ -83,6 +111,7 @@ function familyTrends(report, confirm) {
   for (const group of ['decimal', 'hex']) {
     const names = Object.keys(report.exports).filter(id => exportGroup(id) === group);
     if (names.length < 3) continue;
+    if (confirm && names.some(name => Object.hasOwn(report.stopped ?? {}, name))) continue;
     for (const key of metrics) {
       const samples = files => names.map(name => files[name].samples[key].map(nanos));
       const before = samples(report.previous.exports);
@@ -154,23 +183,54 @@ export function screenExports(report, history = []) {
 
 // Only evidence from this run and the exact same exports can confirm a signal.
 // In particular, never infer a group result from the subset of slow files.
-function checkConfirmation(report, files, confirmation) {
+/** @param {ReturnType<typeof screenExports>} [screen] */
+function checkConfirmation(report, files, confirmation, screen) {
   assert.ok(confirmation, 'Missing export confirmation');
-  const versions = [report.reference.version, report.version];
-  assert.deepEqual(
-    confirmation.order,
-    Array.from({ length: confirmationRounds }, (_, i) => (i % 2 ? [...versions].reverse() : versions)),
-    'Unexpected confirmation order',
-  );
   for (const build of [confirmation.previous, confirmation]) {
     assert.deepEqual(Object.keys(build.exports).sort(), [...files].sort(), 'Unexpected confirmation files');
-    for (const name of files) {
+  }
+  const stopped = confirmation.stopped ?? {};
+  assert.ok(
+    Object.keys(stopped).every(name => files.includes(name)),
+    'Unknown stopped export',
+  );
+  let pairs = 0;
+  let longest = 0;
+  for (const name of files) {
+    const early = Object.hasOwn(stopped, name);
+    const rounds = early ? stopped[name] : confirmationRounds;
+    if (early)
+      assert.ok(
+        screen && Number.isInteger(rounds) && rounds > 0 && rounds < confirmationRounds && rounds % 2 === 0,
+        'Invalid early stop',
+      );
+    for (const build of [confirmation.previous, confirmation]) {
       const row = build.exports[name];
       assert.equal(row.sha256, report.exports[name].sha256, name + ' confirmation digest');
       assert.equal(row.bytes, report.exports[name].bytes, name + ' confirmation size');
+      for (const values of Object.values(row.samples))
+        assert.ok(Array.isArray(values) && values.length === rounds, 'Incomplete confirmation');
     }
+    if (early)
+      assert.ok(
+        canEndConfirmation(
+          screen,
+          name,
+          confirmation.previous.exports[name].samples,
+          confirmation.exports[name].samples,
+        ),
+        'Premature confirmation stop for ' + name,
+      );
+    pairs += rounds;
+    longest = Math.max(longest, rounds);
   }
-  return measureTrends(confirmation, [], true);
+  const versions = [report.reference.version, report.version];
+  assert.deepEqual(
+    confirmation.order,
+    Array.from({ length: longest }, (_, i) => (i % 2 ? [...versions].reverse() : versions)),
+    'Unexpected confirmation order',
+  );
+  return { ...measureTrends(confirmation, [], true), pairs };
 }
 
 // Only revisit a lone WebKit download warning with conflicting evidence.
@@ -237,15 +297,10 @@ function assessCrossCheck(report, trends) {
 }
 
 export function exportTrends(report, history = []) {
-  const {
-    comparisons,
-    groups,
-    warnings: candidates,
-    groupWarnings: groupCandidates,
-    files,
-  } = screenExports(report, history);
+  const screen = screenExports(report, history);
+  const { comparisons, groups, warnings: candidates, groupWarnings: groupCandidates, files } = screen;
   if (files.length === 0) assert.ok(!report.confirmation, 'Unexpected export confirmation');
-  const repeated = files.length ? checkConfirmation(report, files, report.confirmation) : undefined;
+  const repeated = files.length ? checkConfirmation(report, files, report.confirmation, screen) : undefined;
   const wallMs = report.confirmation?.wallMs;
   if (wallMs !== undefined) assert.ok(Number.isSafeInteger(wallMs) && wallMs >= 0, 'Invalid confirmation time');
   function decide(labels, initial, fresh) {
@@ -256,6 +311,8 @@ export function exportTrends(report, history = []) {
       return row.warn;
     });
   }
+  const confirmationPairs = repeated?.pairs ?? 0;
+  const skippedPairs = files.length * confirmationRounds - confirmationPairs;
   const trends = {
     version: report.version,
     reference: report.reference.version,
@@ -263,11 +320,12 @@ export function exportTrends(report, history = []) {
     groups,
     candidates,
     groupCandidates,
-    confirmationPairs: files.length * confirmationRounds,
+    confirmationPairs,
     confirmationMs: wallMs ?? (files.length ? null : 0),
     warnings: decide(candidates, comparisons, repeated?.comparisons),
     groupWarnings: decide(groupCandidates, groups, repeated?.groups),
   };
+  if (skippedPairs) trends.skippedPairs = skippedPairs;
   if (report.crossCheck !== undefined) assessCrossCheck(report, trends);
   return trends;
 }
@@ -279,6 +337,10 @@ export function confirmationSummary(trends) {
   if (trends.confirmationPairs && trends.confirmationMs !== null)
     lines.push(
       `${trends.confirmationPairs} additional pairs took ${(trends.confirmationMs / 1000).toFixed(1)} s on this runner, including setup and download pauses.`,
+    );
+  if (trends.skippedPairs)
+    lines.push(
+      `Skipped ${trends.skippedPairs} pairs after the remaining measurements could no longer produce a warning.`,
     );
   if (trends.crossCheck) {
     const { label, comparisons, quiet, wallMs } = trends.crossCheck;
