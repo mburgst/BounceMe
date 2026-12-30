@@ -2,9 +2,16 @@
 
 [![Verify and publish](https://github.com/mburgst/BounceMe/actions/workflows/verify.yml/badge.svg)](https://github.com/mburgst/BounceMe/actions/workflows/verify.yml)
 
-**[Open BounceMe](https://mburgst.github.io/BounceMe/)** · [Download the latest release](https://github.com/mburgst/BounceMe/releases/latest) · [Generator reference](docs/GENERATOR.md) · [Changelog](docs/CHANGELOG.md) · [Verification](docs/VERIFICATION.md)
+**[Open BounceMe](https://mburgst.github.io/BounceMe/)** · [Download the latest release](https://github.com/mburgst/BounceMe/releases/latest) · [Project gallery](https://mburgst.github.io/) · [Generator reference](docs/GENERATOR.md) · [Changelog](docs/CHANGELOG.md) · [Verification](docs/VERIFICATION.md)
 
 Build sine and pattern tables for demos, games and retro hardware. Choose from 45 waveforms, mix two signals, adjust the amplitude envelope and add reproducible noise. Preview and export up to 999,999 values. A Web Worker calculates the table locally in your browser.
+
+<details><summary>Animated example · Blending a sine wave and its third harmonic</summary>
+
+![Blending a sine wave and its third harmonic (illustration)](https://mburgst.github.io/images/BounceMe-demo.gif)
+
+</details>
+
 
 ## Stable reference
 
@@ -173,3 +180,8 @@ Pattern IDs and historical reference labels retain the original catalog identifi
 - https://vite.dev/guide/build
 
 Existing rights to the original project remain unchanged. See [third-party notices](THIRD_PARTY_NOTICES.md) for further details.
+
+## Related projects
+
+- [Fluxelier](https://github.com/mburgst/Fluxelier) — Mix video for the stage.
+- [TrainerMenuKit](https://github.com/mburgst/TrainerMenuKit) — Build a joystick-driven menu.
